@@ -154,6 +154,50 @@ replaced with equivalent clouding tests (net test count unchanged).
 WS2 (Material Maker authoring), WS3 (sourced), and WS4 (recolor + selector UI, which both
 brick's color params and the wood presets are waiting on) not started.
 
+**Wood grain rework, 2026-07-19** (owner: "both wood textures look pretty bad," shared a real
+oak/walnut veneer reference photo). Root cause was the same class of bug drywall/brick both had:
+`grainValue` fed a plain `sin((y+warp)*ringFrequency)` into the color ramp -- domain-warping the
+phase made bands wander left-right, but every cycle still had identical spacing, amplitude, and
+a symmetric light/dark split, which read as corrugated cardboard. Real growth rings are none of
+those things: ring-to-ring spacing varies with fast/slow growth years (fixed frequency is wrong
+regardless of phase warp), rings are asymmetric (a thin dense dark latewood line + a much wider
+soft pale earlywood zone, not a symmetric sine), and ring *visibility* is patchy -- most of a
+real board is calm, nearly ring-free straight grain, with rings clustering only near cathedral
+peaks. Rewrote `grainValue` in three iterations, rendering + self-inspecting via
+`yarn preview:materials` after each: (1) frequency-modulated, sharpened triangle wave fixed the
+spacing/symmetry but produced a topographic-contour-map look (every ring equally visible
+everywhere); (2) added a slow, separate `visibility` noise field that mutes rings to near-zero
+across most of the board and lets them spike through in patches, plus a soft "base" darkening
+under the sharp peak lines (screen-blended) so cathedral zones read as a smudgy cluster, not
+just isolated hairlines; (3) added anisotropic fiber-grain noise (elongated along the length,
+not across it -- the original had this backwards) and a slow warm/cool tint independent of the
+brightness ramp, for color richness. All 7 wood-paneling tests + full suite (1078) stayed green
+throughout (structural assertions, not exact-pixel).
+
+**Native top-to-bottom reorientation + seam rework, same day** (owner: the dark plank-boundary
+bars "read as window blinds," asked whether they're meant to be plank separators, and asked for
+the painter to default to rendering top-to-bottom instead of relying on rotation). The painter
+had always authored the pattern sideways (`numPlanks` divided `height` into bands, board length
+running along the full-width X axis) and relied on `SharedMaterialManager`/the preview script
+rotating the finished texture 90° to display planks vertically -- a working but needlessly
+confusing indirection. Transposed `wood-paneling.ts` to natively divide `width` into plank
+columns with board length running along Y (top-to-bottom, no rotation needed); removed the
+`texture.rotation = Math.PI/2` + `.center` calls from `prewarmWallWood` and the `rotate90` flag
+from the preview script's wood entries. Fixed the "window blinds" read directly: the seam
+transition band was cut from a `0.035`-fraction to `0.03` (thin, but a first pass at `0.012`
+proved too thin -- sub-pixel at test resolution, causing an asymmetric one-sided darkening at
+plank boundaries that also failed the tiling test; measured before re-tuning rather than
+re-guessing), and two irregularities were added that uniform window-blind slats don't have: a
+shared `seamWobble` (slow per-row drift applied identically to diffuse and normal so a board
+edge gently wavers over its length instead of running ruler-straight) and `seamIntensity`
+(per-seam darkness variance, since real board edges aren't all equally tight/shadowed). Updated
+`prewarmWallWood`'s and the preview script's repeat to `(6, 1)` -- boards run the full wall
+height in one piece (no vertical repeat), tiling several plank groups across the width -- same
+"not yet dimension-aware, not wired to a real wall" placeholder status as `WallBrick`'s repeat.
+Two boundary-dependent unit tests (edge-darkening, normal-map groove dip) updated to sample
+along the new column axis instead of the old row axis; all 7 wood-paneling tests + full suite
+(1078) green.
+
 ---
 
 ## Framing (revised 2026-07-06 per owner direction)

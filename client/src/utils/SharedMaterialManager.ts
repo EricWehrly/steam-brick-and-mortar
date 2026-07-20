@@ -239,16 +239,14 @@ export class SharedMaterialManager {
             worker.generate('wood_paneling', { ...WALL_WOOD_DIFFUSE_OPTIONS }),
             worker.generate('wood_paneling_normal', { ...WALL_WOOD_NORMAL_OPTIONS }),
         ])
-        // Texture Y = plank bands. Rotated 90deg so planks run vertically on wall.
-        // repeat(1, 4): visually verified against the domain-warped grain's natural scale
-        // (the old wood_planks/wood_normal painters used repeat(1, 12), tuned for a
-        // completely different, much higher raw sine frequency -- not applicable here).
-        const diffuse = this.bitmapToTexture(d, 1, 4)
-        const normal  = this.bitmapToTexture(n, 1, 4)
-        diffuse.rotation = Math.PI / 2
-        normal.rotation  = Math.PI / 2
-        diffuse.center.set(0.5, 0.5)
-        normal.center.set(0.5, 0.5)
+        // The painter natively renders plank columns running top-to-bottom -- no rotation
+        // needed (a previous version authored the pattern sideways and rotated the texture
+        // 90deg to compensate, which was needlessly confusing to reason about). repeat(6, 1):
+        // like WallBrick, not yet dimension-aware (WallWood isn't wired to a real wall in
+        // RoomManager) -- boards run the full wall height in one piece (repeatY 1), tiling
+        // several plank groups across the width (repeatX).
+        const diffuse = this.bitmapToTexture(d, 6, 1)
+        const normal  = this.bitmapToTexture(n, 6, 1)
 
         FrameBudgetScheduler.getInstance().schedule(
             () => this.upsertMaterial(MaterialType.WallWood,

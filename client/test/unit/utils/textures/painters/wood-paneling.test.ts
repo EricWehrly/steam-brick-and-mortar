@@ -56,16 +56,21 @@ describe('wood-paneling', () => {
             }
         })
 
-        it('darkens at plank boundaries (edge grooves visible in color)', () => {
+        it('darkens at plank boundaries (edge seams visible in color)', () => {
             const numPlanks = 4
             const data = new Uint8ClampedArray(width * height * 4)
             paintWoodPaneling(data, width, height, { numPlanks, edgeColor: '#000000' })
 
-            const plankHeight = height / numPlanks
-            const edgeY = Math.floor(plankHeight) - 1 // just before a plank boundary
-            const midY = Math.floor(plankHeight / 2)  // middle of a plank
-            const edgeAvg = (data[(edgeY * width) * 4] + data[(edgeY * width) * 4 + 1] + data[(edgeY * width) * 4 + 2]) / 3
-            const midAvg = (data[(midY * width) * 4] + data[(midY * width) * 4 + 1] + data[(midY * width) * 4 + 2]) / 3
+            // Planks are columns (numPlanks divides width; boards run top-to-bottom) --
+            // sample a fixed row and compare a column right at a plank boundary against one
+            // mid-plank. Row 0 avoids the seamWobble drift picking a slightly different
+            // boundary position than expected.
+            const plankWidth = width / numPlanks
+            const edgeX = Math.floor(plankWidth) - 1 // just before a plank boundary
+            const midX = Math.floor(plankWidth / 2)  // middle of a plank
+            const y = 0
+            const edgeAvg = (data[(y * width + edgeX) * 4] + data[(y * width + edgeX) * 4 + 1] + data[(y * width + edgeX) * 4 + 2]) / 3
+            const midAvg = (data[(y * width + midX) * 4] + data[(y * width + midX) * 4 + 1] + data[(y * width + midX) * 4 + 2]) / 3
             expect(edgeAvg).toBeLessThan(midAvg)
         })
     })
@@ -95,15 +100,14 @@ describe('wood-paneling', () => {
             const data = new Uint8ClampedArray(width * height * 4)
             paintWoodPanelingNormal(data, width, height, { numPlanks })
 
-            // Sample on the SLOPE of the groove, not its exact center -- a V-shaped dip has
-            // near-zero derivative at its deepest point (by construction) and its strongest
-            // derivative just to either side, where the surface is steepest. Measured: ~128
-            // (saturated) at boundary-2, vs ~1-3 mid-plank -- the old wood-normal.ts had no
-            // groove concept at all, so this is a real, large effect, not a marginal one.
-            const plankHeight = height / numPlanks
-            const slopeY = Math.floor(plankHeight) - 2
-            const idx = (slopeY * width + Math.floor(width / 2)) * 4
-            expect(Math.abs(data[idx + 1] - 128)).toBeGreaterThan(50)
+            // Planks are columns now -- the groove runs along X, so its derivative shows up
+            // in the R channel (dX), not G. Sample on the SLOPE of the groove, not its exact
+            // center: a V-shaped dip has near-zero derivative at its deepest point (by
+            // construction) and its strongest derivative just to either side.
+            const plankWidth = width / numPlanks
+            const slopeX = Math.floor(plankWidth) - 2
+            const idx = (Math.floor(height / 2) * width + slopeX) * 4
+            expect(Math.abs(data[idx] - 128)).toBeGreaterThan(50)
         })
     })
 })
