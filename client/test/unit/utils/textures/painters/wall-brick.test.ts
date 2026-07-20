@@ -61,13 +61,13 @@ describe('wall-brick', () => {
 
         it('does not show a slow gradient across a single brick face (regression: fine-noise frequency was too low relative to brick size, read as "half one color, half the other")', () => {
             const data = new Uint8ClampedArray(width * height * 4)
-            paintWallBrick(data, width, height, { colorVariation: 0, pockmarkDensity: 0 })
+            paintWallBrick(data, width, height, { colorVariation: 0, cloudingIntensity: 0 })
 
             const pitchX = width / 8
             const pitchY = height / 16
             const rowY = Math.floor(pitchY / 2)
             // Sample across the interior of the first brick's face (avoiding the mortar band
-            // at each end). With per-brick tint and pockmarks disabled, the only remaining
+            // at each end). With per-brick tint and clouding disabled, the only remaining
             // variation is fine surface noise, which should be small pixel-to-pixel -- not a
             // slow left-to-right sweep across the whole face.
             const leftIdx = (rowY * width + Math.floor(pitchX * 0.15)) * 4
@@ -75,9 +75,12 @@ describe('wall-brick', () => {
             expect(Math.abs(data[leftIdx] - data[rightIdx])).toBeLessThan(20)
         })
 
-        it('has sparse pockmarks on brick faces', () => {
+        it('has fire clouding (soft, irregular darkening) on brick faces', () => {
             const data = new Uint8ClampedArray(width * height * 4)
-            paintWallBrick(data, width, height, { colorVariation: 0, pockmarkDensity: 0.9 })
+            // Threshold pushed low to guarantee visible clouding within a small test canvas --
+            // production defaults are tuned so only some regions show it (see the painter's
+            // fireClouding doc comment).
+            paintWallBrick(data, width, height, { colorVariation: 0, cloudingThreshold: -0.5, cloudingIntensity: 0.6 })
 
             const brickBase = hexToRgb('#963C2E')
             const pitchX = width / 8
@@ -87,8 +90,6 @@ describe('wall-brick', () => {
                 const idx = (Math.floor(pitchY / 2) * width + dx) * 4
                 darkestDeviation = Math.max(darkestDeviation, brickBase.r - data[idx])
             }
-            // A pockmark reads noticeably darker than fine surface noise alone; with density
-            // this high the first brick's face should contain at least one.
             expect(darkestDeviation).toBeGreaterThan(15)
         })
     })

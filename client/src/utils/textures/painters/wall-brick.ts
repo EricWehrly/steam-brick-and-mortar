@@ -7,8 +7,9 @@ export interface WallBrickOptions {
     rows?: number
     mortarFraction?: number
     colorVariation?: number
-    pockmarkDensity?: number
-    pockmarkGridScale?: number
+    cloudingScale?: number
+    cloudingThreshold?: number
+    cloudingIntensity?: number
     seed?: number
 }
 
@@ -19,9 +20,6 @@ export interface WallBrickNormalOptions {
     mortarRecess?: number
     faceRoughness?: number
     mortarRoughness?: number
-    pockmarkDensity?: number
-    pockmarkGridScale?: number
-    pockmarkDepth?: number
     seed?: number
 }
 
@@ -32,8 +30,7 @@ interface BrickCell {
     row: number
 }
 
-/** Deterministic per-brick hash -> pseudo-random [0,1), for per-brick color variation and
- *  (with a different seed offset) pockmark placement/presence. */
+/** Deterministic per-brick hash -> pseudo-random [0,1), for per-brick color variation. */
 function brickHash(col: number, row: number, seed: number): number {
     let h = (col * 374761393 + row * 668265263 + seed * 2147483647) | 0
     h = Math.imul(h ^ (h >>> 13), 1274126177)
@@ -69,46 +66,27 @@ function brickFaceMask(cell: BrickCell, mortarFraction: number): number {
 }
 
 /**
- * Sparse, randomly-scattered circular pockmarks on brick faces -- a real firing/manufacturing
- * imperfection, not present on every brick. Uses a fine sub-grid (gridScale cells per brick,
- * wrapped per-cell so it tiles) where each cell independently rolls whether it holds a mark
- * (`density`), so marks appear scattered rather than in a uniform grid. Returns [0,1]. 0 = no
- * mark at this point.
+ * "Fire clouding" -- the soft, irregular dark patches real fired brick shows from uneven
+ * kiln conditions (flame/smoke contact, "kiln kiss" between stacked bricks, temperature
+ * gradients across the kiln). This was baked into each brick BEFORE it was ever laid in a
+ * wall, so unlike the per-brick tint (brickHash, which legitimately IS discrete per brick --
+ * each brick's own clay mix), clouding must be a continuous field sampled in raw pixel space,
+ * completely ignorant of the brick grid -- it can span several bricks, or land mid-brick with
+ * no relationship to that brick's edges. A low-frequency multi-octave noise field is the
+ * standard technique for this kind of soft, blobby, irregular patchiness (the same "clouds"
+ * application Perlin noise is classically used for). Thresholded so most of the wall stays
+ * clean, with only some regions showing it -- not universal texture everywhere.
  */
-function pockmarkField(u: number, v: number, columns: number, rows: number, gridScale: number, density: number, seed: number): number {
-    const cellsX = columns * gridScale
-    const cellsY = rows * gridScale
-    const gx = u * cellsX
-    const gy = v * cellsY
-    const cx = Math.floor(gx)
-    const cy = Math.floor(gy)
-    let best = 0
-    for (let oy = -1; oy <= 1; oy++) {
-        for (let ox = -1; ox <= 1; ox++) {
-            const ix = cx + ox
-            const iy = cy + oy
-            if (brickHash(ix, iy, seed + 900) >= density) continue // this cell has no mark
-            const jitterX = brickHash(ix, iy, seed + 901)
-            const jitterY = brickHash(ix, iy, seed + 902)
-            const radiusJitter = 0.3 + brickHash(ix, iy, seed + 903) * 0.5 // varying mark size
-            const fx = ix + 0.2 + jitterX * 0.6 // keep marks away from cell edges
-            const fy = iy + 0.2 + jitterY * 0.6
-            const dx = gx - fx
-            const dy = gy - fy
-            const dist = Math.sqrt(dx * dx + dy * dy)
-            const t = Math.max(0, 1 - dist / radiusJitter)
-            const shaped = t * t * (3 - 2 * t)
-            if (shaped > best) best = shaped
-        }
-    }
-    return best
+function fireClouding(x: number, y: number, scale: number, threshold: number, seed: number): number {
+    const n = octaveNoise(x * scale + seed * 13, y * scale, 4, 0.55, 1) // roughly [-0.7, 0.7]
+    return Math.max(0, n - threshold)
 }
 
 /**
  * Brick + mortar diffuse texture -- a running-bond grid (see brickCellAt) with independently
- * adjustable brick and mortar colors, per-brick random tint (hashed by row/column, so
- * individual bricks read as distinct rather than a uniformly-colored repeating stamp), sparse
- * pockmarks on brick faces, and fine noise texture on both faces and mortar.
+ * adjustable brick and mortar colors, per-brick random tint (hashed by row/column -- each
+ * brick's own clay mix), fire clouding (see fireClouding -- a separate, grid-independent
+ * layer), and fine noise texture on both faces and mortar (actual clay/mortar surface grain).
  */
 export function paintWallBrick(data: Uint8ClampedArray, width: number, height: number, opts: WallBrickOptions = {}): void {
     const brickRgb = hexToRgb(opts.brickColor ?? '#963C2E')
@@ -117,8 +95,9 @@ export function paintWallBrick(data: Uint8ClampedArray, width: number, height: n
     const rows = opts.rows ?? 16
     const mortarFraction = opts.mortarFraction ?? 0.09
     const colorVariation = opts.colorVariation ?? 0.14
-    const pockmarkDensity = opts.pockmarkDensity ?? 0.35
-    const pockmarkGridScale = opts.pockmarkGridScale ?? 2.5
+    const cloudingScale = opts.cloudingScale ?? 0.012
+    const cloudingThreshold = opts.cloudingThreshold ?? 0.15
+    const cloudingIntensity = opts.cloudingIntensity ?? 0.55
     const seed = opts.seed ?? 42
 
     for (let y = 0; y < height; y++) {
@@ -132,15 +111,18 @@ export function paintWallBrick(data: Uint8ClampedArray, width: number, height: n
             if (face > 0.5) {
                 // Fine surface grain -- frequency chosen relative to actual pixel scale, not
                 // brick scale, so it reads as texture, not a slow light/dark sweep across the
-                // whole face (the previous 0.12 was under one full cycle per ~64px brick,
-                // which is exactly what a visible half-light/half-dark split looks like).
+                // whole face (a previous version used 0.12, under one full cycle per ~64px
+                // brick, which read as a visible half-light/half-dark split).
                 const fine = octaveNoise(x * 0.6, y * 0.6, 3, 0.5, 1)
-                const mark = pockmarkField(u, v, columns, rows, pockmarkGridScale, pockmarkDensity, seed)
                 const tint = (brickHash(cell.col, cell.row, seed) - 0.5) * 2 * colorVariation
-                const shade = 1 + tint + fine * 0.05 - mark * 0.18
-                data[i]     = Math.max(0, Math.min(255, brickRgb.r * shade))
-                data[i + 1] = Math.max(0, Math.min(255, brickRgb.g * shade))
-                data[i + 2] = Math.max(0, Math.min(255, brickRgb.b * shade))
+                const cloud = fireClouding(x, y, cloudingScale, cloudingThreshold, seed) * cloudingIntensity
+                // Clouding darkens and shifts toward a cooler/grayer cast (real flashing reads
+                // closer to purple-black than a simply-dimmed red) -- blue channel darkens
+                // least, so the residual color cools as clouding increases.
+                const shadeBase = 1 + tint + fine * 0.05
+                data[i]     = Math.max(0, Math.min(255, brickRgb.r * shadeBase * (1 - cloud)))
+                data[i + 1] = Math.max(0, Math.min(255, brickRgb.g * shadeBase * (1 - cloud * 0.85)))
+                data[i + 2] = Math.max(0, Math.min(255, brickRgb.b * shadeBase * (1 - cloud * 0.5)))
             } else {
                 const fine = octaveNoise(x * 0.5 + 137, y * 0.5, 3, 0.5, 1)
                 const shade = 1 + fine * 0.09
@@ -155,9 +137,10 @@ export function paintWallBrick(data: Uint8ClampedArray, width: number, height: n
 
 /**
  * Normal map for brick + mortar -- mortar joints are genuinely RECESSED (a real height dip,
- * not just a darker color); brick faces get fine noise-driven roughness plus sparse
- * pockmark divots; mortar gets its OWN fine roughness too (previously exactly flat --
- * `face` multiplied out any mortar-region height contribution entirely).
+ * not just a darker color); brick faces and mortar each get their own fine noise-driven
+ * roughness (actual clay/mortar surface grain). Fire clouding is deliberately NOT represented
+ * here -- it's a surface chemistry/color effect from the kiln, not a real change in the clay's
+ * physical shape, so it belongs in the diffuse map only.
  */
 export function paintWallBrickNormal(data: Uint8ClampedArray, width: number, height: number, opts: WallBrickNormalOptions = {}): void {
     const columns = opts.columns ?? 8
@@ -166,10 +149,6 @@ export function paintWallBrickNormal(data: Uint8ClampedArray, width: number, hei
     const mortarRecess = opts.mortarRecess ?? 5
     const faceRoughness = opts.faceRoughness ?? 0.5
     const mortarRoughness = opts.mortarRoughness ?? 0.8
-    const pockmarkDensity = opts.pockmarkDensity ?? 0.35
-    const pockmarkGridScale = opts.pockmarkGridScale ?? 2.5
-    const pockmarkDepth = opts.pockmarkDepth ?? 3.5
-    const seed = opts.seed ?? 42
 
     const heightAt = (px: number, py: number): number => {
         const u = px / width
@@ -177,15 +156,10 @@ export function paintWallBrickNormal(data: Uint8ClampedArray, width: number, hei
         const cell = brickCellAt(u, v, columns, rows)
         const face = brickFaceMask(cell, mortarFraction)
 
-        // Fine roughness, sampled at pixel scale (not brick scale) on both faces -- same
-        // frequency-choice fix as the diffuse painter.
         const faceNoise = octaveNoise(px * 0.6, py * 0.6, 2, 0.5, 1) * faceRoughness
-        const mark = pockmarkField(u, v, columns, rows, pockmarkGridScale, pockmarkDensity, seed)
-        const faceHeight = faceNoise - mark * pockmarkDepth
-
         const mortarNoise = octaveNoise(px * 0.5 + 137, py * 0.5, 2, 0.5, 1) * mortarRoughness
 
-        return -mortarRecess + face * (mortarRecess + faceHeight) + (1 - face) * mortarNoise
+        return -mortarRecess + face * (mortarRecess + faceNoise) + (1 - face) * mortarNoise
     }
 
     for (let y = 0; y < height; y++) {

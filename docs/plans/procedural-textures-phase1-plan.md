@@ -130,13 +130,26 @@ real bug -- `paintWallBrick`'s fine-noise frequency (`x*0.12`) was under one ful
 grain (exactly what "half and half" describes). Also found and fixed a second bug in the normal
 map: `octaveNoise(..., seed)` was passing `seed` into the function's `scale` parameter (it has
 no seed parameter at all -- the codebase convention, used correctly elsewhere, is to offset a
-coordinate by the seed instead). Fixed the frequency, added sparse randomly-scattered pockmarks
-to brick faces (density-gated per sub-cell, varying size, both diffuse darkening and real
-normal-map divots), and gave mortar its own independent bump texture (previously exactly
-flat -- `face` zeroed out all height contribution in the mortar region, so "recessed but flat
-plane" was the best it could read as). Two existing tests broke as a direct, expected
-consequence of adding pockmarks (a fixed single-pixel sample can now legitimately land on one);
-fixed by averaging across multiple known-safe sample points instead of trusting one pixel.
+coordinate by the seed instead). Fixed the frequency; first attempt at the requested
+imperfections used small randomly-scattered circular "pockmark" divots (both diffuse darkening
+and normal-map dips), and gave mortar its own independent bump texture (previously exactly
+flat -- `face` zeroed out all height contribution in the mortar region).
+
+**Pockmark rework, same day** (owner: pockmarks didn't look convincing; shared two real brick
+reference photos and asked where the irregularity actually comes from). Circular divots model
+physical damage (spalling) -- the wrong mechanism. Real brick discoloration is "fire clouding"
+(flashing/kiln kiss): uneven flame/smoke contact and temperature gradients across a kiln baked
+irregular, soft-edged dark patches into each brick *before* it was ever laid in a wall, so the
+pattern is continuous and grid-independent -- it can span several bricks or land mid-brick with
+no relationship to that brick's edges, and it's a surface-chemistry/color effect with no real
+depth change. Replaced `pockmarkField` with `fireClouding`: a low-frequency multi-octave noise
+field sampled in raw pixel space (not per-brick-hashed, unlike the legitimately-discrete
+per-brick clay-mix tint), thresholded so most of the wall stays clean, applied to the diffuse
+map only (not the normal map -- kiln atmosphere doesn't change the clay's shape), and shifted
+toward a cooler/grayer cast as it darkens (real flashing reads closer to purple-black than a
+dimmed red). Rendered and compared directly against the owner's reference photos before
+reporting back; matches the soft, irregular, multi-brick-spanning character. Two pockmark tests
+replaced with equivalent clouding tests (net test count unchanged).
 
 WS2 (Material Maker authoring), WS3 (sourced), and WS4 (recolor + selector UI, which both
 brick's color params and the wood presets are waiting on) not started.
