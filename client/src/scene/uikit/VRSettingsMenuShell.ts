@@ -26,11 +26,12 @@ import { signal } from '@preact/signals-core'
 import { EventManager } from '../../core/EventManager'
 import { AppSettings, type SettingChangedEvent } from '../../core/AppSettings'
 import { AppSettingsEventTypes, UIEventTypes, WebXREventTypes, type MenuPanelChangedEvent } from '../../types/InteractionEvents'
-import { VR_MENU_SCHEMAS, DEFAULT_VR_MENU_TAB_PANEL_ID, findVRMenuSchema } from './VRMenuTabRegistry'
-import { schemaTabTitle, type SettingsPanelSchema } from '../../ui/settings/SettingsSchema'
+import { VR_MENU_SCHEMAS, VR_MENU_DOM_TABS, DEFAULT_VR_MENU_TAB_PANEL_ID, findVRMenuSchema, findVRMenuDomTab, type VRDomTab } from './VRMenuTabRegistry'
+import { schemaTabTitle } from '../../ui/settings/SettingsSchema'
 import { buildSettingsPanel, type SettingsPanelContext, type SettingsSchemaPanel } from './SettingsSchemaUIKitRenderer'
 import { toUikitSafeText } from './UikitTextSanitizer'
 import { VRMenuConfirmDialog } from './VRMenuConfirmDialog'
+import { buildDomPanelContent, type VRDomPanelContentHandle } from './VRDomPanelContent'
 import { MENU_CLASS } from './VRMenuStyleSheet'
 import { resolveMenuPixelSize } from './VRMenuPixelSize'
 
@@ -46,7 +47,7 @@ export class VRSettingsMenuShell {
      *  actions hide the moment a session starts even with the menu already open. */
     private readonly immersiveSession = signal(false)
     private readonly panelContext: SettingsPanelContext
-    private activeContent: SettingsSchemaPanel | null = null
+    private activeContent: SettingsSchemaPanel | VRDomPanelContentHandle | null = null
 
     constructor(
         private readonly eventManager: EventManager,
@@ -81,7 +82,10 @@ export class VRSettingsMenuShell {
         const tabs = new Tabs({ value: this.activePanelIdSignal, onValueChange: this.selectTab.bind(this) })
         const tabList = new TabsList(undefined, [MENU_CLASS.menuTabRow])
         for (const schema of VR_MENU_SCHEMAS) {
-            tabList.add(this.buildTabTrigger(schema))
+            tabList.add(this.buildTabTrigger(schema.id, schema.icon, schemaTabTitle(schema)))
+        }
+        for (const tab of VR_MENU_DOM_TABS) {
+            tabList.add(this.buildTabTrigger(tab.id, tab.icon, tab.title))
         }
         tabs.add(tabList)
         container.add(tabs)
@@ -95,10 +99,10 @@ export class VRSettingsMenuShell {
         return { container, contentArea }
     }
 
-    private buildTabTrigger(schema: SettingsPanelSchema): TabsTrigger {
-        const trigger = new TabsTrigger({ value: schema.id })
+    private buildTabTrigger(panelId: string, icon: string, title: string): TabsTrigger {
+        const trigger = new TabsTrigger({ value: panelId })
         trigger.add(new Text(
-            { text: toUikitSafeText(`${schema.icon} ${schemaTabTitle(schema)}`) },
+            { text: toUikitSafeText(`${icon} ${title}`) },
             [MENU_CLASS.menuTabLabel]
         ))
         return trigger
@@ -121,7 +125,8 @@ export class VRSettingsMenuShell {
 
     private showTab(panelId: string, options: { readonly emit: boolean }): void {
         const schema = findVRMenuSchema(panelId)
-        if (!schema) {
+        const domTab = findVRMenuDomTab(panelId)
+        if (!schema && !domTab) {
             // The DOM menu switched to a panel VR doesn't have a tab for yet (Story 5 territory)
             // - leave whatever VR tab is currently shown rather than clearing the content area.
             return
@@ -132,9 +137,13 @@ export class VRSettingsMenuShell {
 
         this.activePanelIdSignal.value = panelId
 
+        // Dispose first: a DOM tab's element is only handed back to the DOM menu on dispose, and
+        // the next tab may need that same element.
         this.activeContent?.container.removeFromParent()
         this.activeContent?.dispose()
-        this.activeContent = buildSettingsPanel(schema, this.appSettings, this.panelContext)
+        this.activeContent = schema
+            ? buildSettingsPanel(schema, this.appSettings, this.panelContext)
+            : buildDomPanelContent(domTab as VRDomTab)
         this.contentArea.add(this.activeContent.container)
 
         if (options.emit) {

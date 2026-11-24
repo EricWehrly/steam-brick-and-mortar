@@ -373,3 +373,29 @@
     }
 }
 
+/* A panel drawn into VR as a texture has no real pointer: DomPanelPointerInput mirrors hover onto
+   [data-vr-hover] and replaces the native <select> popup with .vr-dom-select-popup. */
+.pause-menu-panel [data-vr-hover] {
+    outline: 1px solid var(--color-accent-bright);
+}
+
+.vr-dom-select-popup {
+    background: var(--color-surface-2);
+    border: 1px solid var(--color-border-bright);
+    border-radius: 4px;
+    color: var(--color-text-primary);
+}
+
+.vr-dom-select-option {
+    padding: 6px 10px;
+    white-space: nowrap;
+}
+
+.vr-dom-select-option[data-vr-hover] {
+    background: var(--color-surface-3);
+    outline: none;
+}
+
+.vr-dom-select-option[data-vr-selected] {
+    color: var(--color-accent-bright);
+}
