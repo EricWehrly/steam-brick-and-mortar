@@ -34,3 +34,27 @@ export const DEFAULT_VR_MENU_TAB_PANEL_ID = VR_MENU_SCHEMAS[0].id
 export function findVRMenuSchema(panelId: string): SettingsPanelSchema | undefined {
     return VR_MENU_SCHEMAS.find(schema => schema.id === panelId)
 }
+
+/** A tab with no schema: the DOM pause-menu panel `elementId`, drawn into the VR menu as a live
+ *  texture (VRDomPanelContent). `id` matches the DOM panel's own id so the menus sync on it.
+ *  Width/height are CSS px of the texture, i.e. the size the DOM panel is laid out at in VR. */
+export interface VRDomTab {
+    readonly id: string
+    readonly icon: string
+    readonly title: string
+    readonly elementId: string
+    readonly width: number
+    readonly height: number
+}
+
+const VR_DOM_TAB_WIDTH = 820
+const VR_DOM_TAB_HEIGHT = 640
+
+export const VR_MENU_DOM_TABS: readonly VRDomTab[] = [
+    { id: 'controls', icon: '⌨️', title: 'Input', elementId: 'panel-controls', width: VR_DOM_TAB_WIDTH, height: VR_DOM_TAB_HEIGHT },
+    { id: 'debug', icon: '🔧', title: 'Debug', elementId: 'panel-debug', width: VR_DOM_TAB_WIDTH, height: VR_DOM_TAB_HEIGHT }
+]
+
+export function findVRMenuDomTab(panelId: string): VRDomTab | undefined {
+    return VR_MENU_DOM_TABS.find(tab => tab.id === panelId)
+}

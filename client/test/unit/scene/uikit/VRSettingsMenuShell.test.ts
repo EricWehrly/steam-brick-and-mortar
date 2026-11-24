@@ -17,7 +17,7 @@ import {
 } from '../../../../src/types/InteractionEvents'
 import { resolvedProps } from '../../../utils/settings-panel-context'
 import { VRSettingsMenuShell } from '../../../../src/scene/uikit/VRSettingsMenuShell'
-import { VR_MENU_SCHEMAS, DEFAULT_VR_MENU_TAB_PANEL_ID } from '../../../../src/scene/uikit/VRMenuTabRegistry'
+import { VR_MENU_SCHEMAS, VR_MENU_DOM_TABS, DEFAULT_VR_MENU_TAB_PANEL_ID } from '../../../../src/scene/uikit/VRMenuTabRegistry'
 
 describe('VRSettingsMenuShell', () => {
     let eventManager: EventManager
@@ -36,7 +36,24 @@ describe('VRSettingsMenuShell', () => {
         const [tabs, contentArea, dialog] = shell.container.children
         expect(dialog).toBeInstanceOf(AlertDialog)
         expect(tabs).toBeInstanceOf(Tabs)
-        expect(tabs.children[0].children).toHaveLength(VR_MENU_SCHEMAS.length)
+        expect(tabs.children[0].children).toHaveLength(VR_MENU_SCHEMAS.length + VR_MENU_DOM_TABS.length)
+        expect(contentArea.children).toHaveLength(1)
+    })
+
+    it('selecting a DOM tab swaps in its content (a notice when the page cannot draw it) and back again', () => {
+        const shell = new VRSettingsMenuShell(eventManager, appSettings)
+        const [, contentArea] = shell.container.children
+        const applicationContent = contentArea.children[0]
+        const domTab = VR_MENU_DOM_TABS[0]
+
+        shell.selectTab(domTab.id)
+
+        expect(shell.activeTabPanelId).toBe(domTab.id)
+        expect(contentArea.children).toHaveLength(1)
+        expect(contentArea.children[0]).not.toBe(applicationContent)
+
+        shell.selectTab(DEFAULT_VR_MENU_TAB_PANEL_ID)
+        expect(shell.activeTabPanelId).toBe(DEFAULT_VR_MENU_TAB_PANEL_ID)
         expect(contentArea.children).toHaveLength(1)
     })
 
