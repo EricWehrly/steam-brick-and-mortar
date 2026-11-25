@@ -67,6 +67,7 @@ class VRDomPanelContent implements VRDomPanelContentHandle {
             width: `${tab.width}px`,
             height: `${tab.height}px`,
             overflowY: 'auto',
+            scrollbarWidth: 'none',
             background: 'var(--color-surface-1)'
         })
 
