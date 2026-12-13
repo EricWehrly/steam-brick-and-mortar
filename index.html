@@ -8,7 +8,7 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Steam Blockbuster Shelf - WebXR</title>
+    <title>Steam Brick and Mortar - WebXR</title>
     <meta name="description" content="VR game launcher for your Steam library">
     
     <!-- TODO: Before showing to anyone, serve webxr shim internally -->
@@ -18,14 +18,14 @@
     <!-- Main application styles -->
     
     <!-- Preload main script to start download early -->
-    <link rel="modulepreload" href="data:video/mp2t;base64,LyoqCiAqIFN0ZWFtIEJyaWNrIGFuZCBNb3J0YXIgLSBXZWJYUiBNYWluIEVudHJ5IFBvaW50CiAqIAogKiBUaGlzIGlzIHRoZSBhcHBsaWNhdGlvbiBlbnRyeSBwb2ludCB0aGF0IGluaXRpYWxpemVzIHRoZSBTdGVhbSBCcmljayBhbmQgTW9ydGFyCiAqIFdlYlhSIGVudmlyb25tZW50LiBUaGUgYWN0dWFsIGFwcGxpY2F0aW9uIGxvZ2ljIGlzIGhhbmRsZWQgYnkgdGhlIAogKiBTdGVhbUJyaWNrQW5kTW9ydGFyQXBwIG9yY2hlc3RyYXRvciBjbGFzcy4KICovCgppbXBvcnQgJy4vc3R5bGVzL21haW4uY3NzJwppbXBvcnQgeyBTdGVhbUJyaWNrQW5kTW9ydGFyQXBwIH0gZnJvbSAnLi9jb3JlJwppbXBvcnQgJy4vZGVidWcvR2FtZUZpbmRlcicgIC8vIFNlbGYtZXhlY3V0aW5nIG9uIEdhbWVTdGFydAppbXBvcnQgJy4vZGVidWcvR2FtZUFydHdvcmtJbnNwZWN0b3InICAvLyBTZWxmLWV4ZWN1dGluZyBvbiBHYW1lU3RhcnQKCi8vIFRyYWNrIGlmIGluaXRpYWxpemF0aW9uIGlzIGFscmVhZHkgaW4gcHJvZ3Jlc3Mgb3IgY29tcGxldGVkCmxldCBpc0luaXRpYWxpemluZyA9IGZhbHNlCmxldCBpc0luaXRpYWxpemVkID0gZmFsc2UKCi8qKgogKiBJbml0aWFsaXplIHRoZSBTdGVhbSBCcmljayBhbmQgTW9ydGFyIGFwcGxpY2F0aW9uCiAqLwpleHBvcnQgYXN5bmMgZnVuY3Rpb24gaW5pdGlhbGl6ZUFwcCgpOiBQcm9taXNlPHZvaWQ+IHsKICAgIC8vIFByZXZlbnQgZHVwbGljYXRlIGluaXRpYWxpemF0aW9uCiAgICBpZiAoaXNJbml0aWFsaXppbmcgfHwgaXNJbml0aWFsaXplZCkgewogICAgICAgIGNvbnNvbGUuZGVidWcoJ+KaoO+4jyBBcHAgaW5pdGlhbGl6YXRpb24gYWxyZWFkeSBpbiBwcm9ncmVzcyBvciBjb21wbGV0ZWQsIHNraXBwaW5nIGR1cGxpY2F0ZSBhdHRlbXB0JykKICAgICAgICByZXR1cm4KICAgIH0KICAgIAogICAgaXNJbml0aWFsaXppbmcgPSB0cnVlCiAgICAKICAgIHRyeSB7CiAgICAgICAgLy8gQ29yZUluaXQgYmVnaW5zIGluIHRoZSBTdGVhbUJyaWNrQW5kTW9ydGFyQXBwIGNvbnN0cnVjdG9yOyBub3RoaW5nIHRvIG1hcmsgaGVyZS4KICAgICAgICAKICAgICAgICAKICAgICAgICAKICAgICAgICBjb25zdCBhcHAgPSBuZXcgU3RlYW1Ccmlja0FuZE1vcnRhckFwcCh7CiAgICAgICAgICAgIHNjZW5lOiB7CiAgICAgICAgICAgICAgICBhbnRpYWxpYXM6IHRydWUKICAgICAgICAgICAgfSwKICAgICAgICAgICAgc3RlYW06IHsKICAgICAgICAgICAgICAgIGFwaUJhc2VVcmw6ICdodHRwczovL3N0ZWFtLWFwaS1kZXYud2Vocmx5LmNvbScKICAgICAgICAgICAgICAgIC8vIG1heEdhbWVzIHdpbGwgYmUgZGV0ZXJtaW5lZCBieSBBcHBTZXR0aW5ncyBkZXZlbG9wbWVudE1vZGUgZGVmYXVsdCAoMjAgd2hlbiBkZXYgbW9kZSBpcyBlbmFibGVkKQogICAgICAgICAgICB9LAogICAgICAgICAgICBpbnB1dDogewogICAgICAgICAgICAgICAgc3BlZWQ6IDAuMSwKICAgICAgICAgICAgICAgIG1vdXNlU2Vuc2l0aXZpdHk6IDAuMDA1CiAgICAgICAgICAgIH0KICAgICAgICB9KQogICAgICAgIAogICAgICAgIGF3YWl0IGFwcC5pbml0KCkKICAgICAgICAKICAgICAgICAvLyBTdG9yZSBhcHAgcmVmZXJlbmNlIGdsb2JhbGx5IGZvciBkZWJ1Z2dpbmcKICAgICAgICBpZiAodHlwZW9mIHdpbmRvdyAhPT0gJ3VuZGVmaW5lZCcpIHsKICAgICAgICAgICAgOyh3aW5kb3cgYXMgdHlwZW9mIHdpbmRvdyAmIHsgc3RlYW1Ccmlja0FuZE1vcnRhckFwcDogU3RlYW1Ccmlja0FuZE1vcnRhckFwcCB9KS5zdGVhbUJyaWNrQW5kTW9ydGFyQXBwID0gYXBwCiAgICAgICAgfQogICAgICAgIAogICAgICAgIGlzSW5pdGlhbGl6ZWQgPSB0cnVlCiAgICAgICAgCiAgICB9IGNhdGNoIChlcnJvcikgewogICAgICAgIGNvbnNvbGUuZXJyb3IoJ/CfkqUgRmFpbGVkIHRvIGluaXRpYWxpemUgU3RlYW0gQnJpY2sgYW5kIE1vcnRhcjonLCBlcnJvcikKICAgICAgICAKICAgICAgICAvLyBTaG93IHVzZXItZnJpZW5kbHkgZXJyb3IgbWVzc2FnZQogICAgICAgIGNvbnN0IGVycm9yRWxlbWVudCA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdsb2FkaW5nLXN0YXR1cycpCiAgICAgICAgaWYgKGVycm9yRWxlbWVudCkgewogICAgICAgICAgICBlcnJvckVsZW1lbnQudGV4dENvbnRlbnQgPSAnRmFpbGVkIHRvIGluaXRpYWxpemUgYXBwbGljYXRpb24uIFBsZWFzZSByZWZyZXNoIHRvIHRyeSBhZ2Fpbi4nCiAgICAgICAgICAgIGVycm9yRWxlbWVudC5zdHlsZS5jb2xvciA9ICcjZmY2YjZiJwogICAgICAgIH0KICAgICAgICAKICAgICAgICAvLyBSZXNldCBmbGFncyBzbyB1c2VyIGNhbiB0cnkgYWdhaW4KICAgICAgICBpc0luaXRpYWxpemluZyA9IGZhbHNlCiAgICAgICAgaXNJbml0aWFsaXplZCA9IGZhbHNlCiAgICB9IGZpbmFsbHkgewogICAgICAgIGlzSW5pdGlhbGl6aW5nID0gZmFsc2UKICAgIH0KfQoKLy8gSW5pdGlhbGl6ZSB3aGVuIERPTSBpcyByZWFkeQpkb2N1bWVudC5hZGRFdmVudExpc3RlbmVyKCdET01Db250ZW50TG9hZGVkJywgaW5pdGlhbGl6ZUFwcCkKCi8vIEFsc28gaW5pdGlhbGl6ZSBpbW1lZGlhdGVseSBpZiBET00gaXMgYWxyZWFkeSBsb2FkZWQKaWYgKGRvY3VtZW50LnJlYWR5U3RhdGUgIT09ICdsb2FkaW5nJykgewogICAgLy8gRE9NIGlzIGFscmVhZHkgbG9hZGVkLCBpbml0aWFsaXplIGltbWVkaWF0ZWx5CiAgICBpbml0aWFsaXplQXBwKCkKfQo=">
-  <script type="module" crossorigin src="/steam-brick-and-mortar/assets/main-Cc-WBrfW.js"></script>
-  <link rel="modulepreload" crossorigin href="/steam-brick-and-mortar/assets/Logger-BtX1NUHT.js">
-  <link rel="stylesheet" crossorigin href="/steam-brick-and-mortar/assets/main-BtvJ3_k5.css">
+    <link rel="modulepreload" href="data:video/mp2t;base64,LyoqCiAqIFN0ZWFtIEJyaWNrIGFuZCBNb3J0YXIgLSBXZWJYUiBNYWluIEVudHJ5IFBvaW50CiAqIAogKiBUaGlzIGlzIHRoZSBhcHBsaWNhdGlvbiBlbnRyeSBwb2ludCB0aGF0IGluaXRpYWxpemVzIHRoZSBTdGVhbSBCcmljayBhbmQgTW9ydGFyCiAqIFdlYlhSIGVudmlyb25tZW50LiBUaGUgYWN0dWFsIGFwcGxpY2F0aW9uIGxvZ2ljIGlzIGhhbmRsZWQgYnkgdGhlIAogKiBTdGVhbUJyaWNrQW5kTW9ydGFyQXBwIG9yY2hlc3RyYXRvciBjbGFzcy4KICovCgppbXBvcnQgJy4vc3R5bGVzL21haW4uY3NzJwppbXBvcnQgeyBTdGVhbUJyaWNrQW5kTW9ydGFyQXBwIH0gZnJvbSAnLi9jb3JlJwppbXBvcnQgJy4vZGVidWcvR2FtZUZpbmRlcicgIC8vIFNlbGYtZXhlY3V0aW5nIG9uIEdhbWVTdGFydAppbXBvcnQgJy4vZGVidWcvR2FtZUFydHdvcmtJbnNwZWN0b3InICAvLyBTZWxmLWV4ZWN1dGluZyBvbiBHYW1lU3RhcnQKCi8vIFRyYWNrIGlmIGluaXRpYWxpemF0aW9uIGlzIGFscmVhZHkgaW4gcHJvZ3Jlc3Mgb3IgY29tcGxldGVkCmxldCBpc0luaXRpYWxpemluZyA9IGZhbHNlCmxldCBpc0luaXRpYWxpemVkID0gZmFsc2UKCi8qKgogKiBJbml0aWFsaXplIHRoZSBTdGVhbSBCcmljayBhbmQgTW9ydGFyIGFwcGxpY2F0aW9uCiAqLwpleHBvcnQgYXN5bmMgZnVuY3Rpb24gaW5pdGlhbGl6ZUFwcCgpOiBQcm9taXNlPHZvaWQ+IHsKICAgIC8vIFByZXZlbnQgZHVwbGljYXRlIGluaXRpYWxpemF0aW9uCiAgICBpZiAoaXNJbml0aWFsaXppbmcgfHwgaXNJbml0aWFsaXplZCkgewogICAgICAgIGNvbnNvbGUuZGVidWcoJ+KaoO+4jyBBcHAgaW5pdGlhbGl6YXRpb24gYWxyZWFkeSBpbiBwcm9ncmVzcyBvciBjb21wbGV0ZWQsIHNraXBwaW5nIGR1cGxpY2F0ZSBhdHRlbXB0JykKICAgICAgICByZXR1cm4KICAgIH0KICAgIAogICAgaXNJbml0aWFsaXppbmcgPSB0cnVlCiAgICAKICAgIHRyeSB7CiAgICAgICAgLy8gQ29yZUluaXQgYmVnaW5zIGluIHRoZSBTdGVhbUJyaWNrQW5kTW9ydGFyQXBwIGNvbnN0cnVjdG9yOyBub3RoaW5nIHRvIG1hcmsgaGVyZS4KICAgICAgICAKICAgICAgICAKICAgICAgICAKICAgICAgICBjb25zdCBhcHAgPSBuZXcgU3RlYW1Ccmlja0FuZE1vcnRhckFwcCgpCiAgICAgICAgCiAgICAgICAgYXdhaXQgYXBwLmluaXQoKQogICAgICAgIAogICAgICAgIC8vIFN0b3JlIGFwcCByZWZlcmVuY2UgZ2xvYmFsbHkgZm9yIGRlYnVnZ2luZwogICAgICAgIGlmICh0eXBlb2Ygd2luZG93ICE9PSAndW5kZWZpbmVkJykgewogICAgICAgICAgICA7KHdpbmRvdyBhcyB0eXBlb2Ygd2luZG93ICYgeyBzdGVhbUJyaWNrQW5kTW9ydGFyQXBwOiBTdGVhbUJyaWNrQW5kTW9ydGFyQXBwIH0pLnN0ZWFtQnJpY2tBbmRNb3J0YXJBcHAgPSBhcHAKICAgICAgICB9CiAgICAgICAgCiAgICAgICAgaXNJbml0aWFsaXplZCA9IHRydWUKICAgICAgICAKICAgIH0gY2F0Y2ggKGVycm9yKSB7CiAgICAgICAgY29uc29sZS5lcnJvcign8J+SpSBGYWlsZWQgdG8gaW5pdGlhbGl6ZSBTdGVhbSBCcmljayBhbmQgTW9ydGFyOicsIGVycm9yKQogICAgICAgIAogICAgICAgIC8vIFNob3cgdXNlci1mcmllbmRseSBlcnJvciBtZXNzYWdlCiAgICAgICAgY29uc3QgZXJyb3JFbGVtZW50ID0gZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ2xvYWRpbmctc3RhdHVzJykKICAgICAgICBpZiAoZXJyb3JFbGVtZW50KSB7CiAgICAgICAgICAgIGVycm9yRWxlbWVudC50ZXh0Q29udGVudCA9ICdGYWlsZWQgdG8gaW5pdGlhbGl6ZSBhcHBsaWNhdGlvbi4gUGxlYXNlIHJlZnJlc2ggdG8gdHJ5IGFnYWluLicKICAgICAgICAgICAgZXJyb3JFbGVtZW50LnN0eWxlLmNvbG9yID0gJyNmZjZiNmInCiAgICAgICAgfQogICAgICAgIAogICAgICAgIC8vIFJlc2V0IGZsYWdzIHNvIHVzZXIgY2FuIHRyeSBhZ2FpbgogICAgICAgIGlzSW5pdGlhbGl6aW5nID0gZmFsc2UKICAgICAgICBpc0luaXRpYWxpemVkID0gZmFsc2UKICAgIH0gZmluYWxseSB7CiAgICAgICAgaXNJbml0aWFsaXppbmcgPSBmYWxzZQogICAgfQp9CgovLyBJbml0aWFsaXplIHdoZW4gRE9NIGlzIHJlYWR5CmRvY3VtZW50LmFkZEV2ZW50TGlzdGVuZXIoJ0RPTUNvbnRlbnRMb2FkZWQnLCBpbml0aWFsaXplQXBwKQoKLy8gQWxzbyBpbml0aWFsaXplIGltbWVkaWF0ZWx5IGlmIERPTSBpcyBhbHJlYWR5IGxvYWRlZAppZiAoZG9jdW1lbnQucmVhZHlTdGF0ZSAhPT0gJ2xvYWRpbmcnKSB7CiAgICAvLyBET00gaXMgYWxyZWFkeSBsb2FkZWQsIGluaXRpYWxpemUgaW1tZWRpYXRlbHkKICAgIGluaXRpYWxpemVBcHAoKQp9Cg==">
+  <script type="module" crossorigin src="/steam-brick-and-mortar/assets/main-B4OIkFdS.js"></script>
+  <link rel="modulepreload" crossorigin href="/steam-brick-and-mortar/assets/Logger-B94NwABx.js">
+  <link rel="stylesheet" crossorigin href="/steam-brick-and-mortar/assets/main-BYV93Wsy.css">
 </head>
 <body>
     <div id="loading">
-        <h1>Steam Blockbuster Shelf</h1>
+        <h1>Steam Brick and Mortar</h1>
         <p>Setting up your shop...</p>
     </div>
     
@@ -38,10 +38,10 @@
                 <div id="controls-help" class="hidden">
                     <strong>Controls:</strong><br>
                     WASD - Move around<br>
-                    Mouse - Look left/right<br>
-                    Q/E - Roll camera
+                    Mouse - Look left/right
                 </div>
                 <hr class="controls-separator">
+                <div id="vr-headset-status" class="hidden"></div>
                 <button id="webxr-button" class="hidden">Enter VR</button>
             </div>
         </div>
@@ -49,32 +49,56 @@
             <div id="ui-right-center-group" class="ui-right-center-group"></div>
         </div>
         <div id="ui-slot-center-top" class="ui-slot ui-slot-center-top">
-            <div id="steam-ui" class="hidden">
-                <label for="steam-user-input">SteamID or (Custom or profile) URL:</label>
-                <div class="input-row">
-                    <input 
-                        type="text" 
-                        id="steam-user-input" 
-                        placeholder="e.g. 76561197960287930 / steamcommunity.com/id/GabeLoganNewell / steamcommunity.com/profiles/76561197960287930"
-                        autocomplete="off"
-                    />
-                    <!-- Supports: Custom URL, Steam ID (17-digit number), or profile URLs -->
-                    <button id="load-steam-games" class="load-button">Load Games</button>
-                </div>
-                <div class="button-group">
-                    <button id="load-from-cache" class="hidden button-cache">Load from Cache</button>
-                </div>
-                
-                <!-- Progressive loading indicator -->
-                <div id="loading-progress" class="hidden">
-                    <div class="progress-bar">
-                        <div class="progress-fill" id="progress-fill"></div>
+            <div id="steam-ui" class="hidden ui-panel vertically-collapsible vertically-collapsed">
+                <div class="panel-header clickable-header" id="steam-ui-header">
+                    <h3>Load Library From Steam</h3>
+                    <div class="header-controls">
+                        <span class="toggle-indicator" id="steam-ui-toggle-indicator">&#9654;</span>
                     </div>
-                    <div class="progress-text" id="progress-text">Loading games...</div>
-                    <div class="progress-game" id="progress-game"></div>
                 </div>
-                
-                <div id="steam-status" class="status-hidden"></div>
+                <div class="panel-content" id="steam-ui-content">
+                    <div class="library-option">
+                        <p class="library-option-label">Load from steam profile</p>
+                        <label for="steam-user-input">SteamID or (Custom or profile) URL:</label>
+                        <div class="input-row">
+                            <input
+                                type="text"
+                                id="steam-user-input"
+                                placeholder="e.g. 76561197960287930 / steamcommunity.com/id/GabeLoganNewell / steamcommunity.com/profiles/76561197960287930"
+                                autocomplete="off"
+                            />
+                            <!-- Supports: Custom URL, Steam ID (17-digit number), or profile URLs -->
+                            <button id="load-steam-games" class="load-button">Load Games</button>
+                        </div>
+                        <div class="button-group">
+                            <button id="load-from-cache" class="hidden button-cache">Load from Cache</button>
+                        </div>
+                    </div>
+
+                    <!-- Manual library import: bookmarklet-driven, no Lambda call.
+                         See docs/plans/manual-library-export-feasibility.md.
+                         A userscript packaging of the same bookmarklet exists but is intentionally
+                         not wired up here (client/public/bookmarklets/export-library.user.js) —
+                         left in place as a "could have been" for a use case we don't expect to hit;
+                         see build-bookmarklets.mjs for why it's excluded from the build/validate step. -->
+                    <div class="library-option">
+                        <p class="library-option-label">Load from bookmarklet export</p>
+                        <p>Drag this bookmarklet to your bookmarks bar: <a id="bookmarklet-install-link" href="#" class="bookmarklet-link" draggable="true">📥 Steam Library Export</a>
+                            <br />Clicking will navigate to your Steam games page. Once there, click it again and it will automatically export the data to this page. If it couldn't deliver directly, it downloads <code>steam-library.json</code> instead. <a id="import-from-file-link" href="#" class="import-file-link">Use this link to import that file</a>.</p>
+                        <input type="file" id="import-file-input" accept="application/json,.json" class="hidden" />
+                    </div>
+
+                    <!-- Progressive loading indicator -->
+                    <div id="loading-progress" class="hidden">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-fill"></div>
+                        </div>
+                        <div class="progress-text" id="progress-text">Loading games...</div>
+                        <div class="progress-game" id="progress-game"></div>
+                    </div>
+
+                    <div id="steam-status" class="status-hidden"></div>
+                </div>
             </div>
         </div>
         <div id="ui-slot-center" class="ui-slot ui-slot-center"></div>
