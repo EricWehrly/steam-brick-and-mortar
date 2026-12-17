@@ -312,7 +312,8 @@ describe('Artwork Selection Resolution Integration', () => {
 
     describe('Cross-scenario edge cases', () => {
         it('should surface cached artwork state when the panel opens', async () => {
-            SteamArtworkStateManager.setSelection(10001, 'header', 'https://cdn.akamai.steamstatic.com/steam/apps/10001/header.jpg')
+            // The panel details the first game by name until a row is picked
+            SteamArtworkStateManager.setSelection(10003, 'header', 'https://cdn.akamai.steamstatic.com/steam/apps/10003/header.jpg')
 
             const originalBody = document.body.innerHTML
             document.body.innerHTML = '<div id="ui-right-center-group"></div>'
