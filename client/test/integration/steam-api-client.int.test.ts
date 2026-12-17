@@ -8,15 +8,16 @@ import { SteamApiClient } from '../../src/steam/SteamApiClient'
 import { 
     setupFetchMock, 
     setupLocalStorageMock,
-    createMockBlob, 
-    createMockFetchResponse,
     mockGame,
     mockUser 
 } from '../utils/test-helpers'
 import { setupIndexedDBMock } from '../mocks/indexeddb.mock'
+import { BakedCacheLoader } from '../../src/steam/cache/BakedCacheLoader'
+import { ArtworkPackSeeder } from '../../src/scene/game-box/instancing/ArtworkPackSeeder'
 import { EventManager } from '../../src/core/EventManager'
 import { SteamEventTypes } from '../../src/types/InteractionEvents'
 import type { SteamCacheClearEvent } from '../../src/types/InteractionEvents'
+import { AppDetailsCache } from '../../src/steam/cache/AppDetailsCache'
 
 describe('SteamApiClient Integration Tests', () => {
     let client: SteamApiClient
@@ -52,7 +53,10 @@ describe('SteamApiClient Integration Tests', () => {
         timestamp: new Date().toISOString()
     })
 
-    beforeEach(() => {
+    beforeEach(async () => {
+        // AppDetailsCache holds its database handle across tests, so a fresh mock alone won't empty it
+        await AppDetailsCache.clear()
+
         // Setup all mocks
         setupIndexedDBMock()
         fetchMock = setupFetchMock()
@@ -83,6 +87,9 @@ describe('SteamApiClient Integration Tests', () => {
         localStorageMock.storage.clear()
         
         // Create fresh client instance
+        // Startup seeding fetches baked assets, which would consume the queued fetch responses
+        vi.spyOn(BakedCacheLoader.prototype, 'seedIfNeeded').mockResolvedValue()
+        vi.spyOn(ArtworkPackSeeder.prototype, 'seedIfNeeded').mockResolvedValue()
         SteamApiClient.dispose()
         client = SteamApiClient.getInstance()
     })

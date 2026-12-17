@@ -14,6 +14,8 @@ import {
     setupFetchMock, 
     mockGame 
 } from '../utils/test-helpers'
+import { BakedCacheLoader } from '../../src/steam/cache/BakedCacheLoader'
+import { ArtworkPackSeeder } from '../../src/scene/game-box/instancing/ArtworkPackSeeder'
 import { EventManager } from '../../src/core/EventManager'
 import { SteamEventTypes } from '../../src/types/InteractionEvents'
 
@@ -30,6 +32,9 @@ describe('Progressive Loading Integration Tests', () => {
         vi.clearAllMocks()
         
         // Create fresh Steam client
+        // Startup seeding fetches baked assets, which would consume the queued fetch responses
+        vi.spyOn(BakedCacheLoader.prototype, 'seedIfNeeded').mockResolvedValue()
+        vi.spyOn(ArtworkPackSeeder.prototype, 'seedIfNeeded').mockResolvedValue()
         SteamApiClient.dispose()
         steamClient = SteamApiClient.getInstance()
     })

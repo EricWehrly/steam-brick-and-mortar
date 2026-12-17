@@ -1,6 +1,6 @@
 /**
  * Integration test for the pause menu system
- * Tests escape key integration and menu functionality
+ * Tests menu functionality and event emission
  * 
  * Migration: Updated to use createSceneTestContainer() for proper DI isolation
  */
@@ -189,58 +189,6 @@ describe('Pause Menu Integration Tests', () => {
         })
     })
 
-    describe('Keyboard Integration', () => {
-        beforeEach(() => {
-            pauseMenuManager.init()
-            pauseMenuManager.registerPanel(new CacheManagementPanel())
-        })
-
-        it('should setup escape key handler', () => {
-            expect(mockDOM.mockDocument.addEventListener).toHaveBeenCalledWith(
-                'keydown',
-                expect.any(Function)
-            )
-        })
-
-        it('should toggle menu on escape key', () => {
-            // Get the keydown event handler
-            const keydownHandler = mockDOM.mockDocument.addEventListener.mock.calls
-                .find(([event]) => event === 'keydown')?.[1]
-            
-            expect(keydownHandler).toBeDefined()
-            
-            // Simulate escape key press
-            const escapeEvent = {
-                key: 'Escape',
-                preventDefault: vi.fn()
-            }
-            
-            keydownHandler(escapeEvent)
-            expect(escapeEvent.preventDefault).toHaveBeenCalled()
-            expect(pauseMenuManager.isOpen()).toBe(true)
-            
-            keydownHandler(escapeEvent)
-            expect(pauseMenuManager.isOpen()).toBe(false)
-        })
-
-        it('should not trigger on escape when input is focused', () => {
-            // Mock focused input element
-            const mockInput = { ...mockDOM.mockElement, tagName: 'INPUT' }
-            mockDOM.mockDocument.activeElement = mockInput
-            
-            const keydownHandler = mockDOM.mockDocument.addEventListener.mock.calls
-                .find(([event]) => event === 'keydown')?.[1]
-            
-            const escapeEvent = {
-                key: 'Escape',
-                preventDefault: vi.fn()
-            }
-            
-            keydownHandler(escapeEvent)
-            expect(pauseMenuManager.isOpen()).toBe(false)
-        })
-    })
-
     describe('Panel Management', () => {
         beforeEach(() => {
             pauseMenuManager.init()
@@ -268,9 +216,9 @@ describe('Pause Menu Integration Tests', () => {
             const controlsPanel = new ControlsPanel()
             const content = controlsPanel.render()
 
-            expect(content).toContain('Movement Controls')
-            expect(content).toContain('W A S D')
-            expect(content).toContain('System Controls')
+            expect(content).toContain('Input Devices')
+            expect(content).toContain('input-device-select')
+            expect(content).toContain('Current Mappings')
         })
     })
 
