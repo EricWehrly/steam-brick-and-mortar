@@ -2,10 +2,25 @@
  * Tests for enhanced procedural texture generation
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { NoiseGenerator } from '../../../src/utils/NoiseGenerator'
 import { SharedMaterialManager, MaterialType } from '../../../src/utils/SharedMaterialManager'
 import * as THREE from 'three'
+
+const GENERATED_TEXTURE_SIZE = 512
+
+// Stand in for the off-thread generator and the frame loop, neither of which runs under test
+vi.mock('../../../src/utils/textures/ProceduralTextureWorker', () => {
+  const worker = {
+    generate: () => Promise.resolve({ width: GENERATED_TEXTURE_SIZE, height: GENERATED_TEXTURE_SIZE }),
+    dispose: () => {}
+  }
+  return { ProceduralTextureWorker: { getInstance: () => worker } }
+})
+vi.mock('../../../src/utils/FrameBudgetScheduler', () => {
+  const scheduler = { schedule: (task: () => void) => task() }
+  return { FrameBudgetScheduler: { getInstance: () => scheduler } }
+})
 
 describe('NoiseGenerator', () => {
   describe('perlin noise', () => {
@@ -85,7 +100,23 @@ describe('SharedMaterialManager Enhanced', () => {
     materialManager.dispose()
   })
 
+  describe('before prewarm', () => {
+    it('should return a flat colour fallback that prewarm later textures in place', async () => {
+      const fallback = materialManager.getMaterial(MaterialType.WallWood)
+      expect(fallback.map).toBeNull()
+
+      await materialManager.generateTexturesAsync()
+
+      expect(materialManager.getMaterial(MaterialType.WallWood)).toBe(fallback)
+      expect(fallback.map).toBeInstanceOf(THREE.Texture)
+    })
+  })
+
   describe('enhanced procedural materials', () => {
+    beforeEach(async () => {
+      await materialManager.generateTexturesAsync()
+    })
+
     it('should create enhanced wood material', () => {
       const material = materialManager.getMaterial(MaterialType.WallWood)
       
@@ -154,8 +185,9 @@ describe('SharedMaterialManager Enhanced', () => {
 describe('VR Performance Considerations', () => {
   let materialManager: SharedMaterialManager
 
-  beforeEach(() => {
+  beforeEach(async () => {
     materialManager = SharedMaterialManager.getInstance()
+    await materialManager.generateTexturesAsync()
   })
 
   afterEach(() => {
@@ -167,10 +199,8 @@ describe('VR Performance Considerations', () => {
     
     expect(material.map?.wrapS).toBe(THREE.RepeatWrapping)
     expect(material.map?.wrapT).toBe(THREE.RepeatWrapping)
-    if (material.normalMap) {
-      expect(material.normalMap?.wrapS).toBe(THREE.RepeatWrapping)
-      expect(material.normalMap?.wrapT).toBe(THREE.RepeatWrapping)
-    }
+    expect(material.normalMap?.wrapS).toBe(THREE.RepeatWrapping)
+    expect(material.normalMap?.wrapT).toBe(THREE.RepeatWrapping)
   })
 
   it('should use reasonable texture dimensions for VR', () => {
