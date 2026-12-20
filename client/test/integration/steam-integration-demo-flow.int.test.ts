@@ -73,7 +73,7 @@ describe('SteamIntegration demo flow integration', () => {
         const firstBatch = placementBatches[0]
         expect(firstBatch.batchIndex).toBe(0)
         expect(firstBatch.totalBatches).toBeGreaterThan(0)
-        expect(firstBatch.games.length).toBeGreaterThan(0)
+        expect(firstBatch.games.map(game => game.appid).sort()).toEqual(FREE_DEMO_APPIDS)
 
         batchCoordinator.dispose?.()
     })
