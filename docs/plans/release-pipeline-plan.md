@@ -54,9 +54,9 @@ scripts/repack-steam-cache.sh .release-cache/raw client/public/steam-cache
 scripts/fold-contributions.sh client/public/steam-cache/app-details.json.gz data/contributions
 
 # 2.5. Filter is_free == true from that bundle, bake the F2P/anonymous-store artwork set
-#      (library_600x900.jpg per F2P appid) into one grid image so it ships with the release
+#      (one portrait per F2P appid) into one grid image so it ships with the release
 #      and never touches Steam's CDN for those games, and write undesirable_for_demo: true
-#      back onto any appid whose artwork 404'd. Requires ImageMagick (magick/montage) on
+#      back onto any appid left without art. Requires ImageMagick (magick/montage) on
 #      whatever machine runs this. Now prefers an already-known real artwork.library URL (from
 #      2.4, if present) over downloading its own guessed path - see docs/plans/f2p-artwork-bake-plan.md.
 #    release.sh syncs .release-cache/artwork/ with s3://.../artwork/ around this call.

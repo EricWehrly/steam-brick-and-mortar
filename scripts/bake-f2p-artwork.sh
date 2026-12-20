@@ -15,8 +15,9 @@ set -euo pipefail
 #   out-dir receives pack.jpg (one grid image, TILE_WIDTHxTILE_HEIGHT cells, no gaps) and
 #   pack-index.json (appid -> pixel offset within the grid, plus tile size).
 #   artwork-dir is the per-appid store (release.sh mirrors it to S3). Steam is asked only for an
-#   appid with neither <appid>.jpg nor <appid>.missing (a recorded 404) in it. To retry a 404,
-#   delete its marker both there and in S3.
+#   appid with neither <appid>.jpg nor <appid>.no-art (Steam has none) in it. To retry one,
+#   delete its marker both there and in S3. A .jpg may hold PNG bytes; montage reads by content.
+#   Stores also hold <appid>.missing files: they only mean the guessed URL 404'd, so ignore them.
 #
 # Why a grid image instead of N separate files or a bespoke concatenated-bytes bundle: fewer
 # requests (1 instead of N), a real size win from unifying JPEG quality across all tiles in one
@@ -29,13 +30,14 @@ set -euo pipefail
 # library image CDN reality check" comment there), so normalizing every tile to that size loses
 # nothing the renderer would have kept anyway.
 #
-# A single download failure doesn't fail the run. A missing library_600x900.jpg means the game
-# has no usable portrait artwork on Steam's CDN at all (not just that we skipped baking it - a
-# runtime fetch would hit the same 404), so rather than silently falling back to a degraded box
-# in what's meant to be the app's showcase, this writes undesirable_for_demo: true back onto
-# that appid's entry in the bundle itself. GamesLoader.getDemoGames() filters on that flag
-# alongside is_free, so the exclusion travels with the appdetails data through the same seed
-# path everything else already uses - no separate runtime check needed.
+# The portrait is usually at .../library_600x900.jpg, but many apps only have it under a hashed
+# or differently named path that just the store API (IStoreBrowseService/GetItems, no key) lists.
+#
+# A single download failure doesn't fail the run. A game left with no image would render as a
+# degraded box in what's meant to be the app's showcase, so this writes undesirable_for_demo:
+# true back onto that appid's entry in the bundle itself. GamesLoader.getDemoGames() filters on
+# that flag alongside is_free, so the exclusion travels with the appdetails data through the same
+# seed path everything else already uses - no separate runtime check needed.
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$REPO_ROOT/scripts/common.sh"
@@ -85,7 +87,7 @@ main() {
     local baked=() failed=()
     local appid
     for appid in $f2p_appids; do
-        if [ ! -f "$ARTWORK_DIR/${appid}.jpg" ] && [ ! -f "$ARTWORK_DIR/${appid}.missing" ]; then
+        if [ ! -f "$ARTWORK_DIR/${appid}.jpg" ] && [ ! -f "$ARTWORK_DIR/${appid}.no-art" ]; then
             fetch_from_steam "$appid"
         fi
 
@@ -117,18 +119,43 @@ main() {
     fi
 }
 
-# Only a 404 is remembered: a timeout or 5xx says nothing about whether the art exists.
+# Only a definite "no art" is remembered: a timeout or 5xx says nothing about whether it exists.
 fetch_from_steam() {
-    local appid="$1" status
-    local url="https://cdn.akamai.steamstatic.com/steam/apps/${appid}/library_600x900.jpg"
-    # curl's exit code catches a 200 whose body was cut off.
-    status="$(curl -s --max-time 15 -o "$WORK_DIR/download.jpg" -w '%{http_code}' "$url")" || status="error"
+    local appid="$1" status url
+    status="$(download "https://cdn.akamai.steamstatic.com/steam/apps/${appid}/library_600x900.jpg")" || status="error"
+
+    if [ "$status" = 404 ]; then
+        if ! url="$(store_portrait_url "$appid")"; then
+            status="no answer from store API"
+        elif [ -n "$url" ]; then
+            status="$(download "$url")" || status="error"
+        fi
+    fi
 
     case "$status" in
         200) mv "$WORK_DIR/download.jpg" "$ARTWORK_DIR/${appid}.jpg" ;;
-        404) : > "$ARTWORK_DIR/${appid}.missing" ;;
+        404) : > "$ARTWORK_DIR/${appid}.no-art" ;;
         *) log_warning "Download failed for appid ${appid} (${status}), will retry next run" ;;
     esac
+}
+
+# Prints the HTTP status. curl's exit code catches a 200 whose body was cut off.
+download() {
+    curl -s --max-time 15 -o "$WORK_DIR/download.jpg" -w '%{http_code}' "$1"
+}
+
+# Prints the portrait URL the store lists for an appid, or nothing if it lists none.
+# Fails when the API gave no answer about the appid.
+store_portrait_url() {
+    local query="{\"ids\":[{\"appid\":$1}],\"context\":{\"language\":\"english\",\"country_code\":\"US\"},\"data_request\":{\"include_assets\":true}}"
+    curl -sf --max-time 15 -o "$WORK_DIR/item.json" -G --data-urlencode "input_json=$query" \
+        "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/" || return 1
+    jq -r '.response.store_items[0] // error("no item")
+        | .assets
+        | if .library_capsule then
+              .library_capsule as $file
+              | "https://shared.akamai.steamstatic.com/store_item_assets/" + (.asset_url_format | sub("\\$\\{FILENAME\\}"; $file))
+          else empty end' "$WORK_DIR/item.json" | tr -d '\r'
 }
 
 # Stitches every baked appid's image into one grid ("pack") JPEG, sorted ascending by appid so
