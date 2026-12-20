@@ -9,11 +9,14 @@ set -euo pipefail
 # repack-steam-cache.sh no longer splits F2P out on its own, so this script reads the single
 # combined bundle and filters is_free == true itself.
 #
-# Usage: bake-f2p-artwork.sh <app-details-bundle-gz> <out-dir>
+# Usage: bake-f2p-artwork.sh <app-details-bundle-gz> <out-dir> <artwork-dir>
 #   app-details-bundle-gz is client/public/steam-cache/app-details.json.gz, produced by
 #   repack-steam-cache.sh (release.sh Step 2).
 #   out-dir receives pack.jpg (one grid image, TILE_WIDTHxTILE_HEIGHT cells, no gaps) and
 #   pack-index.json (appid -> pixel offset within the grid, plus tile size).
+#   artwork-dir is the per-appid store (release.sh mirrors it to S3). Steam is asked only for an
+#   appid with neither <appid>.jpg nor <appid>.missing (a recorded 404) in it. To retry a 404,
+#   delete its marker both there and in S3.
 #
 # Why a grid image instead of N separate files or a bespoke concatenated-bytes bundle: fewer
 # requests (1 instead of N), a real size win from unifying JPEG quality across all tiles in one
@@ -37,8 +40,10 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$REPO_ROOT/scripts/common.sh"
 
-APP_DETAILS_BUNDLE="${1:?Usage: bake-f2p-artwork.sh <app-details-bundle-gz> <out-dir>}"
-OUT_DIR="${2:?Usage: bake-f2p-artwork.sh <app-details-bundle-gz> <out-dir>}"
+USAGE="Usage: bake-f2p-artwork.sh <app-details-bundle-gz> <out-dir> <artwork-dir>"
+APP_DETAILS_BUNDLE="${1:?$USAGE}"
+OUT_DIR="${2:?$USAGE}"
+ARTWORK_DIR="${3:?$USAGE}"
 
 TILE_WIDTH=300
 TILE_HEIGHT=450
@@ -67,7 +72,8 @@ main() {
         exit 1
     fi
 
-    mkdir -p "$OUT_DIR" "$WORK_DIR/images"
+    mkdir -p "$OUT_DIR" "$ARTWORK_DIR"
+    OUT_DIR="$(cd "$OUT_DIR" && pwd)" # build_pack runs magick from inside ARTWORK_DIR
 
     gunzip -c "$APP_DETAILS_BUNDLE" > "$WORK_DIR/bundle.json"
 
@@ -77,16 +83,15 @@ main() {
     f2p_appids="$(jq -r '.games | to_entries[] | select(.value.data.is_free == true) | .key' "$WORK_DIR/bundle.json" | tr -d '\r')"
 
     local baked=() failed=()
-    local appid url dest
+    local appid
     for appid in $f2p_appids; do
-        url="https://cdn.akamai.steamstatic.com/steam/apps/${appid}/library_600x900.jpg"
-        dest="$WORK_DIR/images/${appid}.jpg"
+        if [ ! -f "$ARTWORK_DIR/${appid}.jpg" ] && [ ! -f "$ARTWORK_DIR/${appid}.missing" ]; then
+            fetch_from_steam "$appid"
+        fi
 
-        if curl -sf --max-time 15 "$url" -o "$dest"; then
+        if [ -f "$ARTWORK_DIR/${appid}.jpg" ]; then
             baked+=("$appid")
         else
-            log_warning "Failed to download artwork for appid ${appid} (skipping)"
-            rm -f "$dest"
             failed+=("$appid")
         fi
     done
@@ -112,6 +117,20 @@ main() {
     fi
 }
 
+# Only a 404 is remembered: a timeout or 5xx says nothing about whether the art exists.
+fetch_from_steam() {
+    local appid="$1" status
+    local url="https://cdn.akamai.steamstatic.com/steam/apps/${appid}/library_600x900.jpg"
+    # curl's exit code catches a 200 whose body was cut off.
+    status="$(curl -s --max-time 15 -o "$WORK_DIR/download.jpg" -w '%{http_code}' "$url")" || status="error"
+
+    case "$status" in
+        200) mv "$WORK_DIR/download.jpg" "$ARTWORK_DIR/${appid}.jpg" ;;
+        404) : > "$ARTWORK_DIR/${appid}.missing" ;;
+        *) log_warning "Download failed for appid ${appid} (${status}), will retry next run" ;;
+    esac
+}
+
 # Stitches every baked appid's image into one grid ("pack") JPEG, sorted ascending by appid so
 # the index (computed here) and the montage's actual layout can never drift apart - both derive
 # from the same sorted list, same order, in the same function call.
@@ -122,7 +141,7 @@ build_pack() {
     local sorted_files=()
     local appid
     while IFS= read -r appid; do
-        sorted_files+=("$WORK_DIR/images/${appid}.jpg")
+        sorted_files+=("${appid}.jpg")
     done <<< "$sorted_appids"
 
     local n=${#sorted_files[@]}
@@ -132,12 +151,13 @@ build_pack() {
 
     log_info "Building ${columns}x${rows} artwork pack (${n} tiles, ${TILE_WIDTH}x${TILE_HEIGHT} each)..."
 
-    "$magick_bin" montage "${sorted_files[@]}" \
+    # Bare file names, not full paths: hundreds of full paths overrun Windows' 32k command line.
+    ( cd "$ARTWORK_DIR" && "$magick_bin" montage "${sorted_files[@]}" \
         -tile "${columns}x${rows}" \
         -geometry "${TILE_WIDTH}x${TILE_HEIGHT}+0+0" \
         -background black \
         -quality "$JPEG_QUALITY" \
-        "$OUT_DIR/pack.jpg"
+        "$OUT_DIR/pack.jpg" )
 
     local generated_at index
     generated_at="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"

@@ -22,7 +22,7 @@ export interface BakedCacheBundle {
     games: Record<string, BakedCacheEntry>
 }
 
-const BAKED_CACHE_BUNDLE_PATH = '/steam-cache/app-details.json.gz'
+const BAKED_CACHE_BUNDLE_PATH = `${import.meta.env.BASE_URL}steam-cache/app-details.json.gz`
 
 export class BakedCacheLoader {
     private static readonly logger = Logger.createLogFunctions(BakedCacheLoader.name)

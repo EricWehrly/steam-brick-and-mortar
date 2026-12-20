@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Manual publish flow for GitHub Pages.
+# Manual publish flow for GitHub Pages: pushes what scripts/release.sh left in release-out/web.
 # Intentionally explicit, like terraform apply.
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -17,14 +17,13 @@ if ! git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Building client for GitHub Pages path..."
-cd "$REPO_ROOT/client"
-# Skip tsc type-check for deploy; use vite build directly.
-# Run 'yarn type-check' separately if you want to gate on types before publishing.
-MSYS_NO_PATHCONV=1 yarn vite build --base=/steam-brick-and-mortar/ --sourcemap false
-cd "$REPO_ROOT"
+WEB_DIR="$REPO_ROOT/release-out/web"
+if [[ ! -f "$WEB_DIR/index.html" ]]; then
+  echo "Nothing to publish. Run: bash scripts/release.sh"
+  exit 1
+fi
 
-echo "Publishing client/dist to gh-pages via temporary clone..."
+echo "Publishing release-out/web to gh-pages via temporary clone..."
 ORIGIN_URL="$(git remote get-url origin)"
 TMP_PUBLISH_DIR="$(mktemp -d -t gh-pages-publish-XXXXXX)"
 
@@ -35,9 +34,9 @@ trap cleanup EXIT
 
 git clone --single-branch --branch gh-pages "$ORIGIN_URL" "$TMP_PUBLISH_DIR" >/dev/null 2>&1
 
-# Replace branch contents with current dist output.
+# Replace branch contents with the released web build.
 find "$TMP_PUBLISH_DIR" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-cp -R "$REPO_ROOT/client/dist/." "$TMP_PUBLISH_DIR/"
+cp -R "$WEB_DIR/." "$TMP_PUBLISH_DIR/"
 
 # Keep Pages static serving behavior explicit.
 touch "$TMP_PUBLISH_DIR/.nojekyll"

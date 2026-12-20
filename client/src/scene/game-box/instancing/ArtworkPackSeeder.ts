@@ -17,8 +17,8 @@ import { PixelDataCache } from './PixelDataCache'
 import { TextureWorker } from './TextureWorker'
 import type { ArtworkPackEntry } from './TextureWorker'
 
-const PACK_INDEX_PATH = '/artwork-cache/pack-index.json'
-const PACK_IMAGE_PATH = '/artwork-cache/pack.jpg'
+const PACK_INDEX_PATH = `${import.meta.env.BASE_URL}artwork-cache/pack-index.json`
+const PACK_IMAGE_PATH = `${import.meta.env.BASE_URL}artwork-cache/pack.jpg`
 
 // Matches getDefaultLodTierSpecs() in LodTypes.ts. Not read from AppSettings: a user who has
 // customized their LOD ratios away from default simply won't get pre-seeded entries at their
