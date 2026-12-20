@@ -90,7 +90,14 @@ export class LocalSteamDataWriter {
             return new Map()
         }
 
-        const metadata = await invoke<LocalAppMetadata[]>('read_local_app_metadata', { appids })
+        let metadata: LocalAppMetadata[]
+        try {
+            metadata = await invoke<LocalAppMetadata[]>('read_local_app_metadata', { appids })
+        } catch (error) {
+            // Rejecting here aborts the whole startup waterfall and leaves the store empty.
+            LocalSteamDataWriter.logger.warn('Failed to read local app metadata, proceeding without it:', error)
+            return new Map()
+        }
 
         const entries = new Map<number, AppDetailsData>()
         for (const item of metadata) {

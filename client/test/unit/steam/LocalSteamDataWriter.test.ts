@@ -167,6 +167,22 @@ describe('LocalSteamDataWriter', () => {
             expect(entries.size).toBe(0)
         })
 
+        it('resolves to nothing when Steam\'s app info cannot be read, instead of rejecting', async () => {
+            isTauriMock.mockReturnValue(true)
+            invokeMock.mockImplementation((command: string) => {
+                if (command === 'read_steam_playtimes') {
+                    return Promise.resolve([{ appid: 620, last_played: 1000, playtime_minutes: 60 }])
+                }
+                if (command === 'read_steam_collections') return Promise.resolve([])
+                if (command === 'read_local_app_metadata') return Promise.reject(new Error('failed to read appinfo.vdf'))
+                throw new Error(`unexpected command ${command}`)
+            })
+
+            const entries = await LocalSteamDataWriter.writeLocalAppMetadata()
+
+            expect(entries.size).toBe(0)
+        })
+
         it('writes resolved entries into AppDetailsCache, skipping nameless appids', async () => {
             isTauriMock.mockReturnValue(true)
             invokeMock.mockImplementation((command: string, args?: Record<string, unknown>) => {
