@@ -58,12 +58,17 @@ Steam," per its own footer), sorted by `copiesSold` descending.
 
 ## The bake script (built)
 
-`scripts/bake-f2p-artwork.sh <app-details-bundle-gz> <out-dir>` is the one place in the release
+`scripts/bake-f2p-artwork.sh <app-details-bundle-gz> <out-dir> <artwork-dir>` is the one place in the release
 pipeline with F2P-shaped domain knowledge — `repack-steam-cache.sh` no longer splits F2P out on its
 own (see [Release Pipeline](release-pipeline-plan.md)). It:
 
 1. Reads the single combined `app-details.json.gz` bundle and filters `is_free == true` itself.
-2. Downloads `library_600x900.jpg` per F2P appid into a scratch directory.
+2. Takes each F2P appid's `library_600x900.jpg` from `<artwork-dir>`, asking Steam only for an appid
+   with neither `<appid>.jpg` nor `<appid>.missing` (a recorded 404) there. Timeouts and 5xx leave no
+   marker, so they retry next run. `release.sh` mirrors the directory (`.release-cache/artwork/`) with
+   `s3://steam-brick-and-mortar-dev-game-cache/artwork/` using `aws s3 sync` (compares size and
+   timestamp), so each image comes from Steam once. To retry a 404, delete its marker in both places.
+   Test: `bash scripts/tests/test_bake_f2p_artwork.sh`.
 3. **Stitches every successfully-downloaded image into one grid ("pack") JPEG** via ImageMagick's
    `montage` (`client/public/artwork-cache/pack.jpg`), each tile a fixed 300×450 with zero gaps, plus
    `pack-index.json` (`{tileWidth, tileHeight, entries: {appid: {x, y}}}`) recording each appid's pixel
