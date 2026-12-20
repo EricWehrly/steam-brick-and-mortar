@@ -42,7 +42,12 @@ cp -R "$WEB_DIR/." "$TMP_PUBLISH_DIR/"
 touch "$TMP_PUBLISH_DIR/.nojekyll"
 
 cd "$TMP_PUBLISH_DIR"
-git add -A
+# Stage by name: empty the index, then add exactly the files the release holds.
+git rm -r -q --cached --ignore-unmatch .
+{
+  (cd "$WEB_DIR" && find . -type f -print0)
+  printf '%s\0' ./.nojekyll
+} | git add --pathspec-from-file=- --pathspec-file-nul
 
 if git diff --cached --quiet; then
   echo "No changes to publish."
