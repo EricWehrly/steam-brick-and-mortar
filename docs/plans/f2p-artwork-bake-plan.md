@@ -63,21 +63,24 @@ pipeline with F2P-shaped domain knowledge — `repack-steam-cache.sh` no longer 
 own (see [Release Pipeline](release-pipeline-plan.md)). It:
 
 1. Reads the single combined `app-details.json.gz` bundle and filters `is_free == true` itself.
-2. Takes each F2P appid's `library_600x900.jpg` from `<artwork-dir>`, asking Steam only for an appid
-   with neither `<appid>.jpg` nor `<appid>.missing` (a recorded 404) there. Timeouts and 5xx leave no
-   marker, so they retry next run. `release.sh` mirrors the directory (`.release-cache/artwork/`) with
+2. Takes each F2P appid's portrait image from `<artwork-dir>`, asking Steam only for an appid with
+   neither `<appid>.jpg` nor `<appid>.no-art` there. It tries `.../steam/apps/<appid>/library_600x900.jpg`
+   first; on a 404 it asks `IStoreBrowseService/GetItems` (no key) for `assets.library_capsule`, which
+   covers hashed paths (`<hash>/library_capsule.jpg`) and older names (`portrait.png`). Measured
+   2026-12-20: of 254 apps that 404'd on the first URL, 215 had art at the listed one. The marker is
+   written only when the store lists no portrait or the listed URL 404s; timeouts, 5xx and API failures
+   retry next run. `<appid>.missing` files in the store recorded only the first URL's 404 and are
+   ignored. `release.sh` mirrors the directory (`.release-cache/artwork/`) with
    `s3://steam-brick-and-mortar-dev-game-cache/artwork/` using `aws s3 sync` (compares size and
-   timestamp), so each image comes from Steam once. To retry a 404, delete its marker in both places.
-   Test: `bash scripts/tests/test_bake_f2p_artwork.sh`.
+   timestamp), so each image comes from Steam once. To retry a marked app, delete its marker in both
+   places. Test: `bash scripts/tests/test_bake_f2p_artwork.sh`.
 3. **Stitches every successfully-downloaded image into one grid ("pack") JPEG** via ImageMagick's
    `montage` (`client/public/artwork-cache/pack.jpg`), each tile a fixed 300×450 with zero gaps, plus
    `pack-index.json` (`{tileWidth, tileHeight, entries: {appid: {x, y}}}`) recording each appid's pixel
    offset in the grid. Individual per-appid files and the old runtime `manifest.json` are gone — see
    "Client-side consumption" for why this replaced the original per-file design.
 4. **Writes back** `undesirable_for_demo: true` onto any F2P appid's entry in the appdetails bundle
-   itself, for every appid whose `library_600x900.jpg` 404'd — a reliable signal the game has no usable
-   portrait artwork on Steam's CDN at all (a runtime fetch would hit the same 404), not just that we
-   skipped baking it. Non-F2P entries and successfully-baked F2P entries pass through untouched. The
+   itself, for every appid left without an image, so it doesn't render as a degraded box. Non-F2P entries and successfully-baked F2P entries pass through untouched. The
    bundle is then re-gzipped back to the same file.
 
 **Why a grid image and not N separate files or a bespoke bundle format**: fewer requests (1 instead of
