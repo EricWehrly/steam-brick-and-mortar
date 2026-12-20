@@ -29,18 +29,10 @@ codebase already uses for this exact kind of gating — see `AppSettings.ts:450`
 defaults (`enableStickers: !isDev`, `maxGames: isDev ? 20 : 9999`, etc.). No new toggle mechanism
 needed.
 
-**Blocking dependency**: there is nothing to link to yet. `scripts/release.sh`'s `build_desktop`
-(`cargo tauri build`) and `pack_release` (pack `release.zip`) steps are still stubbed
-(`scripts/release.sh` — see the `Later steps - not yet implemented` block). This feature can be
-fully built (UI, dev/release gating, tests) against a placeholder/fixture URL, but the actual
-download won't serve a real artifact until the release pipeline's Steps 3–5 land — see
-[Native Desktop App](desktop-app.md) and [Release Pipeline](../plans/release-pipeline-plan.md).
-Sequence: pipeline steps first (or at least a manually-built one-off `release.zip` to point at),
-UI second.
-
-Also unresolved: where the built zip is actually hosted/served from once it exists (S3 bucket?
-GitHub Releases? something else?) — not yet decided, needed before the download link can point
-anywhere real.
+**Blocking dependency**: there is nothing to link to yet. `scripts/release.sh` now produces
+`release-out/steam-brick-and-mortar-<version>-<sha>.exe` (see
+[Release Pipeline](../plans/release-pipeline-plan.md)), but where it is hosted (itch.io, S3, GitHub
+Releases) is not decided. The UI and dev/release gating can be built against a placeholder URL.
 
 ## Acceptance Criteria
 
@@ -50,18 +42,14 @@ anywhere real.
 - Release build (`import.meta.env.DEV === false`): `#steam-ui` panel shows **only** the
   "Download Desktop Client (Windows)" button; the other options are hidden or stripped
   (whichever's cheaper to implement and maintain — no strong preference either way)
-- The download button links to wherever the packaged `release.zip` (or installer) ends up hosted
+- The download button links to wherever the released exe ends up hosted
 - No regression to existing dev-mode flows (Steam ID connect, bookmarklet, file import) — they
   keep working exactly as today when `DEV` is true
 
 ## Stories / Tasks
 
-- **Decide artifact hosting** — where does the built `release.zip`/installer live once
-  `pack_release` produces it? (S3, GitHub Releases, something else) — needed before the download
+- **Decide artifact hosting** — where does the released exe live? (S3, GitHub Releases, something else) — needed before the download
   button has a real target
-- **Finish the release pipeline** — `scripts/release.sh`'s `build_desktop`/`pack_release` steps;
-  tracked as Act 2 Gate 1's own item, this feature is blocked on it (or at minimum a manual
-  one-off build to point the button at during development)
 - **Gate `SteamUIPanel`'s existing options on `import.meta.env.DEV`** — wrap the Steam ID/URL
   input, bookmarklet link, and file-import link so they only render in dev builds
 - **Add the desktop download option** — new button/link in the panel template
@@ -82,6 +70,6 @@ anywhere real.
 ## Related
 
 - [Native Desktop App](desktop-app.md) — the release vehicle this UI distributes
-- [Release Pipeline](../plans/release-pipeline-plan.md) — the build/pack steps this depends on
+- [Release Pipeline](../plans/release-pipeline-plan.md) — builds the exe this links to
 - `client/src/ui/SteamUIPanel.ts`, `client/index.html` (`#steam-ui`)
 - `client/src/core/AppSettings.ts` — existing `import.meta.env.DEV` gating precedent

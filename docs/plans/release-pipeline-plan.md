@@ -2,7 +2,7 @@
 
 **Parent features**: [Static Hosting](../features/static-hosting.md) · [Native Desktop App](../features/desktop-app.md)
 **Act**: 2
-**Status**: 🟢 Steps 1-2 and 2.5 implemented and run end-to-end. `scripts/release.sh` (`fetch_s3_cache` → `scripts/repack-steam-cache.sh`) pulls raw S3 objects and repacks them into one client-ready bundle: `app-details.json.gz` (1361 games, ~3.4 MiB), via single-corpus compression + tier dedup. Client-side consumption (`BakedCacheLoader`) implemented and wired into `SteamApiClient`. Step 2.5 (`bake_f2p_artwork` → `scripts/bake-f2p-artwork.sh`) filters `is_free == true` from that bundle itself, bakes F2P artwork, and writes an `undesirable_for_demo` flag back onto any appid whose artwork 404'd — see [F2P Artwork Bake](f2p-artwork-bake-plan.md). (2026-07-12: the earlier F2P/rest bundle split was removed — see "Split" section below, superseded.) Steps 3-5 (build/pack) still stubbed. **Step 2.4 proposed 2026-07-29, design decided, not yet implemented** — folding desktop-discovered dead-artwork-URLs and local-librarycache-derived real URLs back into the baked bundle (runs before Step 2.5, which now prefers a folded-in real URL over its own guess), developer-workflow scope for now: present in every desktop build (dev and release alike, gated on `isTauri()` so it doesn't render on web, not on build mode), triggered manually from a settings-menu action rather than running automatically. See section below.
+**Status**: 🟢 Steps 1-2 and 2.5 implemented and run end-to-end. `scripts/release.sh` (`fetch_s3_cache` → `scripts/repack-steam-cache.sh`) pulls raw S3 objects and repacks them into one client-ready bundle: `app-details.json.gz` (1361 games, ~3.4 MiB), via single-corpus compression + tier dedup. Client-side consumption (`BakedCacheLoader`) implemented and wired into `SteamApiClient`. Step 2.5 (`bake_f2p_artwork` → `scripts/bake-f2p-artwork.sh`) filters `is_free == true` from that bundle itself, bakes F2P artwork, and writes an `undesirable_for_demo` flag back onto any appid whose artwork 404'd — see [F2P Artwork Bake](f2p-artwork-bake-plan.md). (2026-07-12: the earlier F2P/rest bundle split was removed — see "Split" section below, superseded.) Steps 3-5 (web build, desktop build, collect) implemented 2026-12-20. **Step 2.4 proposed 2026-07-29, design decided, not yet implemented** — folding desktop-discovered dead-artwork-URLs and local-librarycache-derived real URLs back into the baked bundle (runs before Step 2.5, which now prefers a folded-in real URL over its own guess), developer-workflow scope for now: present in every desktop build (dev and release alike, gated on `isTauri()` so it doesn't render on web, not on build mode), triggered manually from a settings-menu action rather than running automatically. See section below.
 
 ## Why this exists (the actual goal)
 
@@ -28,7 +28,8 @@ The rest of this doc is about **release**. Deploy/publish lives in
 
 ## `release.sh`
 
-Implemented at `scripts/release.sh` (Steps 1-2 and 2.5 are real; Steps 3-5 are stubbed, matching the shape below):
+`scripts/release.sh [--installer] [--skip-data]`. All steps below are implemented except 2.4. It needs
+`client/.env` with `VITE_STEAM_API_BASE_URL` (gitignored, so a new worktree has none).
 
 ```bash
 #!/usr/bin/env bash
@@ -38,7 +39,7 @@ set -euo pipefail
 #    scratch dir OUTSIDE client/public/ (public/ should only ever hold what we actually serve).
 #    Read-only. No infrastructure change. No Terraform. Just the AWS CLI.
 aws s3 sync s3://steam-brick-and-mortar-dev-game-cache/ .release-cache/raw/ \
-  --exclude "hydrator_state/*"
+  --exclude "hydrator_state/*" --exclude "artwork/*"
 
 # 2. Repack: gunzip every per-appid object, merge into ONE JSON object keyed by appid
 #    (hydrated tier wins over base tier per-appid), gzip ONCE. Single-corpus compression
@@ -58,22 +59,23 @@ scripts/fold-contributions.sh client/public/steam-cache/app-details.json.gz data
 #      back onto any appid whose artwork 404'd. Requires ImageMagick (magick/montage) on
 #      whatever machine runs this. Now prefers an already-known real artwork.library URL (from
 #      2.4, if present) over downloading its own guessed path - see docs/plans/f2p-artwork-bake-plan.md.
-scripts/bake-f2p-artwork.sh client/public/steam-cache/app-details.json.gz client/public/artwork-cache
+#    release.sh syncs .release-cache/artwork/ with s3://.../artwork/ around this call.
+scripts/bake-f2p-artwork.sh client/public/steam-cache/app-details.json.gz client/public/artwork-cache \
+  .release-cache/artwork
 
-# 3. Build the web client — dist/ does NOT embed the cache (it's a public/ asset, fetched
-#    async at runtime, not part of the JS bundle).
+# 3. Build the web client twice: base "/" (client/dist, embedded in the exe) and base "./"
+#    (release-out/web, relocatable). Sourcemaps ship for now.
 ( cd client && yarn build )
+( cd client && yarn vite build --base=./ --outDir ../release-out/web --emptyOutDir )
 
-# 4. Wrap dist/ into the desktop installer. The cache files ride along as bundled resources.
-( cd desktop/tauri-app && cargo tauri build )
+# 4. Desktop build: a bare exe (--installer also makes an NSIS setup .exe).
+( cd desktop/tauri-app && cargo tauri build --no-bundle )
 
-# 5. Pack a self-contained release.
-zip -r release.zip \
-  client/dist \
-  desktop/tauri-app/target/release/bundle
+# 5. Collect release-out/steam-brick-and-mortar-<version>-<sha>.exe next to release-out/web/.
 ```
 
-(Steps 3-5 sketch — exact staging paths and zip contents still a detail to settle.)
+No combined zip: the two outputs go to different places. `scripts/deploy-to-github-pages.sh`
+publishes `release-out/web` to `gh-pages`. Zipping the exe saves only about 8%.
 
 ## Step 2.4 (proposed, 2026-07-29): folding in desktop-discovered contributions
 
@@ -324,7 +326,8 @@ place in the pipeline that actually has F2P-shaped domain knowledge.
   (its own future thread, see Traffic Safety Review).
 
 ## Open questions
-- Exact `release.zip` contents — desktop installer only, or installer + web `dist/` for publishing?
+- The exe's webview origin (`http://tauri.localhost`) is not in the API's `allowed_origins`, so its
+  Lambda calls fail CORS. Needs a Terraform change (see `desktop/tauri-app/README.md`).
 - Whether release re-runs the sync + repack every time or reuses a recent local pull (the sync is
   cheap; probably every time).
 - The real cache-buster (dump-all-cache-layers lever) — tracked, not designed yet. See
