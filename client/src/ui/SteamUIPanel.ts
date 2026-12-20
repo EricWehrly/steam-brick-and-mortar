@@ -20,7 +20,7 @@ import steamCacheStatsTemplate from '../templates/steam-ui/cache-stats.html?raw'
  *  source — a javascript: bookmark gets flattened to one line by many browsers when dragged
  *  to the bookmarks bar, and a `//` comment with no real newline left to end it would swallow
  *  everything after it. Fetched at runtime so the install link can't drift from what ships. */
-const BOOKMARKLET_SOURCE_URL = '/bookmarklets/export-library.min.js'
+const BOOKMARKLET_SOURCE_URL = `${import.meta.env.BASE_URL}bookmarklets/export-library.min.js`
 /** How long the panel can go unclicked before it starts the draw-attention pulse (ui-panel.css). */
 const ATTENTION_IDLE_MS = 40_000
 

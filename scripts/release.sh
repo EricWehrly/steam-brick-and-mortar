@@ -8,7 +8,12 @@ set -euo pipefail
 #   release -> this script: pull pre-baked data + build + pack a self-contained artifact
 #   deploy  -> pushing a release across the machine boundary (hosting, distributing installers)
 #
-# Implements Steps 1-2 (S3 cache draw + repack). Later steps are stubbed.
+# Output, in release-out/ (each is deployed separately, nothing is zipped together):
+#   web/                                           relocatable static site
+#   steam-brick-and-mortar-<version>-<sha>.exe     bare desktop exe
+# Usage: scripts/release.sh [--installer] [--skip-data]
+#   --installer  also emit the NSIS setup .exe
+#   --skip-data  skip the S3 pull/repack/artwork bake; reuse what's already in client/public
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$REPO_ROOT/scripts/common.sh"
@@ -19,6 +24,13 @@ RAW_CACHE_DIR="$REPO_ROOT/.release-cache/raw"
 BAKED_CACHE_DIR="$REPO_ROOT/client/public/steam-cache"
 APP_DETAILS_BUNDLE="$BAKED_CACHE_DIR/app-details.json.gz"
 F2P_ARTWORK_DIR="$REPO_ROOT/client/public/artwork-cache"
+ARTWORK_STORE_DIR="$REPO_ROOT/.release-cache/artwork"
+TAURI_DIR="$REPO_ROOT/desktop/tauri-app"
+RELEASE_OUT_DIR="$REPO_ROOT/release-out"
+WEB_OUT_DIR="$RELEASE_OUT_DIR/web"
+WITH_INSTALLER=false
+# Reuse the already-baked client/public/{steam-cache,artwork-cache}, for rebuilds that only touch code.
+SKIP_DATA=false
 
 # ---------------------------------------------------------------------------
 # Step 1: Pull the whole app-details cache the Lambda has already built in S3.
@@ -43,7 +55,8 @@ fetch_s3_cache() {
 
     aws s3 sync "s3://${CACHE_BUCKET}/" "$RAW_CACHE_DIR" \
         --region "$CACHE_REGION" \
-        --exclude "hydrator_state/*"
+        --exclude "hydrator_state/*" \
+        --exclude "artwork/*"
 
     local object_count total_bytes
     object_count=$(find "$RAW_CACHE_DIR" -type f | wc -l | tr -d ' ')
@@ -75,35 +88,105 @@ repack_cache() {
 # in this pipeline with F2P-shaped domain knowledge), then writes back
 # undesirable_for_demo: true onto any appid whose artwork 404'd. See
 # scripts/bake-f2p-artwork.sh and docs/plans/f2p-artwork-bake-plan.md.
+#
+# The per-appid images live in s3://$CACHE_BUCKET/artwork/, so Steam is asked for each one once.
+# sync skips files whose size and timestamp already match.
 # ---------------------------------------------------------------------------
 bake_f2p_artwork() {
     log_step "Baking F2P artwork set"
 
-    "$REPO_ROOT/scripts/bake-f2p-artwork.sh" "$APP_DETAILS_BUNDLE" "$F2P_ARTWORK_DIR"
+    local store="s3://${CACHE_BUCKET}/artwork/"
+    mkdir -p "$ARTWORK_STORE_DIR"
+    aws s3 sync "$store" "$ARTWORK_STORE_DIR" --region "$CACHE_REGION" --only-show-errors
+    "$REPO_ROOT/scripts/bake-f2p-artwork.sh" "$APP_DETAILS_BUNDLE" "$F2P_ARTWORK_DIR" "$ARTWORK_STORE_DIR"
+    aws s3 sync "$ARTWORK_STORE_DIR" "$store" --region "$CACHE_REGION" --only-show-errors
 }
 
 # ---------------------------------------------------------------------------
-# Later steps - not yet implemented. See docs/plans/release-pipeline-plan.md.
+# Step 3: Web build. Two outputs from one source:
+#   client/dist           base "/" - what the desktop exe embeds (tauri serves it from its own root)
+#   release-out/web       base "./" - relocatable: opens from any subpath (GitHub Pages project site,
+#                         itch.io HTML5 zip), no host-specific base needed
+# Sourcemaps ship in both on purpose while we expect bugs from friends.
+# The cache/artwork bundles are public/ assets, copied into both builds as-is.
 # ---------------------------------------------------------------------------
 build_web() {
-    log_step "build_web: not yet implemented (yarn build)"
+    log_step "Building web client"
+
+    ( cd "$REPO_ROOT/client" && yarn build )
+    ( cd "$REPO_ROOT/client" && yarn vite build --base=./ --outDir ../release-out/web --emptyOutDir )
 }
 
+# Without it the build still succeeds, with `undefined` as the API base URL.
+require_api_url() {
+    if [ -z "${VITE_STEAM_API_BASE_URL:-}" ] && ! grep -qs '^VITE_STEAM_API_BASE_URL=' "$REPO_ROOT/client/.env"; then
+        log_error "VITE_STEAM_API_BASE_URL is not set. Create client/.env (see .env.example); it is gitignored, so a new worktree has none."
+        exit 1
+    fi
+}
+
+# ---------------------------------------------------------------------------
+# Step 4: Desktop build - a bare exe, no installer (pass --installer for an NSIS setup .exe too).
+# Must run after build_web: tauri.conf.json's frontendDist is client/dist, embedded in the exe.
+# ---------------------------------------------------------------------------
 build_desktop() {
-    log_step "build_desktop: not yet implemented (cargo tauri build)"
+    log_step "Building desktop exe (cargo tauri build)"
+
+    if ! cargo tauri --version >/dev/null 2>&1; then
+        log_error "Tauri CLI not found. Run: cargo install tauri-cli --version \"^2\" --locked"
+        exit 1
+    fi
+
+    if [ "$WITH_INSTALLER" = true ]; then
+        ( cd "$TAURI_DIR" && cargo tauri build --bundles nsis )
+    else
+        ( cd "$TAURI_DIR" && cargo tauri build --no-bundle )
+    fi
 }
 
-pack_release() {
-    log_step "pack_release: not yet implemented (release.zip)"
+# ---------------------------------------------------------------------------
+# Step 5: Collect the exe next to web/. Deploy (GitHub Pages, itch.io) is a separate, explicit step:
+# scripts/deploy-to-github-pages.sh.
+# ---------------------------------------------------------------------------
+collect_release() {
+    log_step "Collecting release"
+
+    local version sha exe_path
+    version=$(jq -r .version "$TAURI_DIR/tauri.conf.json")
+    sha=$(git -C "$REPO_ROOT" rev-parse --short HEAD)
+    exe_path="$RELEASE_OUT_DIR/steam-brick-and-mortar-${version}-${sha}.exe"
+
+    cp "$TAURI_DIR/target/release/steam-brick-and-mortar-desktop.exe" "$exe_path"
+
+    if [ "$WITH_INSTALLER" = true ]; then
+        find "$TAURI_DIR/target/release/bundle/nsis" -name '*-setup.exe' -exec cp {} "$RELEASE_OUT_DIR/" \;
+    fi
+
+    log_success "Web:     $WEB_OUT_DIR ($(du -sk "$WEB_OUT_DIR" | cut -f1) KiB)"
+    log_success "Desktop: $exe_path ($(( $(wc -c < "$exe_path") / 1024 )) KiB)"
 }
 
 main() {
-    fetch_s3_cache
-    repack_cache
-    bake_f2p_artwork
-    # build_web
-    # build_desktop
-    # pack_release
+    for arg in "$@"; do
+        case "$arg" in
+            --installer) WITH_INSTALLER=true ;;
+            --skip-data) SKIP_DATA=true ;;
+            *) log_error "Unknown argument: $arg (supported: --installer, --skip-data)"; exit 1 ;;
+        esac
+    done
+
+    require_api_url
+    rm -rf "$RELEASE_OUT_DIR"
+    mkdir -p "$RELEASE_OUT_DIR"
+
+    if [ "$SKIP_DATA" = false ]; then
+        fetch_s3_cache
+        repack_cache
+        bake_f2p_artwork
+    fi
+    build_web
+    build_desktop
+    collect_release
 }
 
 main "$@"
