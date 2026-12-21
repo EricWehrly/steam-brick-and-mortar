@@ -1,12 +1,31 @@
-//! Reader for Steam's binary `appcache/appinfo.vdf` — the client's own cache of per-app store
+//! Reader for Steam's binary appinfo cache — the client's own cache of per-app store
 //! metadata (genres, categories, developer/publisher, and — the useful part — a ranked list of
 //! community tag IDs). Distinct format from the text KeyValues in `keyvalues.rs`: this is a
 //! versioned binary layout with a de-duplicated string table.
 //!
-//! Format (magic `0x07564429`, matches SteamKit2's "string-table" appinfo variant), reverse
-//! engineered and byte-exact-validated against 4 real appids during the research pass — see
-//! `docs/research/local-steam/desktop-offline-data-mining-findings.md` §6. This is a direct
-//! port of that validated Python research decoder, not a fresh reverse-engineering effort.
+//! Two layouts, told apart by magic. Both use the same KV tree encoding (keys are string-table
+//! indices; string values stay inline).
+//!
+//! Sharded, magic `0x0756442a`: `appcache/appinfo/appinfo_00.vdf` .. `appinfo_ff.vdf`. An appid's
+//! shard isn't derived from the appid by any rule we know, so every shard gets loaded. Each file
+//! is self-contained, with its own string table:
+//!
+//! ```text
+//! header:  u32 magic, u32 universe, u32 shard, u32 shardCount (256), u32 entryCount,
+//!          u32 indexLen, u32 stringCount, u32 stringsLen, u32 dataLen, u64 (unknown)
+//! index:   indexLen bytes, one record per entry:
+//!            u32 appid
+//!            u32 offset          (into data)
+//!            u32 size
+//!            u32 metaLen         (usually 64, not always - records are variable length)
+//!            [metaLen]u8         (change number, timestamp, token, hashes - unused)
+//! strings: stringsLen bytes: stringCount null-terminated UTF-8 strings
+//! data:    dataLen bytes; each entry is [20]u8 (unused) then its KV tree
+//! ```
+//!
+//! Single file, magic `0x07564429` (clients that haven't updated): `appcache/appinfo.vdf`,
+//! SteamKit2's "string-table" variant. See
+//! `docs/research/local-steam/desktop-offline-data-mining-findings.md` §6.
 //!
 //! ```text
 //! header:  u32 magic, u32 universe
@@ -20,7 +39,7 @@
 //!            u32 changeNumber
 //!            [20]u8 binSha1      (optional - see decode_appinfo_root, presence isn't reliably
 //!                                 detectable by peeking the next byte)
-//!            KV tree             (keys are string-table indices; string values stay inline)
+//!            KV tree
 //! trailer: u32 stringCount, then that many null-terminated UTF-8 strings
 //! ```
 
@@ -28,7 +47,15 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::path::Path;
 
-const MAGIC: u32 = 0x0756_4429;
+const MAGIC_SINGLE_FILE: u32 = 0x0756_4429;
+const MAGIC_SHARD: u32 = 0x0756_442a;
+const SHARD_COUNT: u32 = 256;
+
+/// Where an entry's KV tree can start, relative to the entry's own start.
+/// Single file: infoState(4) + lastUpdated(4) + accessToken(8) + textSha1(20) + changeNumber(4),
+/// optionally followed by a 20-byte binSha1.
+const SINGLE_FILE_KV_OFFSETS: &[usize] = &[40, 60];
+const SHARD_KV_OFFSETS: &[usize] = &[20];
 
 const TYPE_NONE: u8 = 0x00;
 const TYPE_STRING: u8 = 0x01;
@@ -176,30 +203,38 @@ fn parse_kv_tree(reader: &mut Reader, string_table: &[String]) -> Result<Vec<(St
     }
 }
 
-/// A loaded `appinfo.vdf`: the raw bytes plus an index of each appid's byte span, so individual
-/// entries can be decoded lazily rather than parsing all ~3,000 apps up front.
+/// One loaded appinfo file (a shard, or the whole single file): the raw bytes plus an index of
+/// each appid's byte span, so individual entries can be decoded lazily rather than parsing
+/// thousands of apps up front.
 #[derive(Debug)]
-pub struct AppInfoFile {
+struct AppInfoFile {
     data: Vec<u8>,
     string_table: Vec<String>,
     spans: HashMap<u32, (usize, usize)>,
+    kv_offsets: &'static [usize],
 }
 
 impl AppInfoFile {
-    pub fn load(path: &Path) -> Result<Self, String> {
+    fn load(path: &Path) -> Result<Self, String> {
         let data = std::fs::read(path).map_err(|e| format!("failed to read {}: {e}", path.display()))?;
         Self::parse(data)
     }
 
     fn parse(data: Vec<u8>) -> Result<Self, String> {
         let mut reader = Reader::new(&data);
-        let magic = reader.u32()?;
-        if magic != MAGIC {
-            return Err(format!(
-                "unrecognized appinfo.vdf magic 0x{magic:08x} (expected 0x{MAGIC:08x} — format may have changed)"
-            ));
+        match reader.u32()? {
+            MAGIC_SINGLE_FILE => Self::parse_single_file(data),
+            MAGIC_SHARD => Self::parse_shard(data),
+            magic => Err(format!(
+                "unrecognized appinfo magic 0x{magic:08x} (expected 0x{MAGIC_SINGLE_FILE:08x} or \
+                 0x{MAGIC_SHARD:08x} — format may have changed)"
+            )),
         }
-        let _universe = reader.u32()?;
+    }
+
+    fn parse_single_file(data: Vec<u8>) -> Result<Self, String> {
+        let mut reader = Reader::new(&data);
+        reader.take(8)?; // magic, universe
 
         let mut spans = HashMap::new();
         loop {
@@ -220,14 +255,48 @@ impl AppInfoFile {
             string_table.push(reader.cstring()?);
         }
 
-        Ok(AppInfoFile { data, string_table, spans })
+        Ok(AppInfoFile { data, string_table, spans, kv_offsets: SINGLE_FILE_KV_OFFSETS })
+    }
+
+    fn parse_shard(data: Vec<u8>) -> Result<Self, String> {
+        let mut reader = Reader::new(&data);
+        reader.take(16)?; // magic, universe, shard, shardCount
+        let entry_count = reader.u32()?;
+        let index_len = reader.u32()? as usize;
+        let string_count = reader.u32()?;
+        let strings_len = reader.u32()? as usize;
+        let data_len = reader.u32()? as usize;
+        reader.take(8)?;
+
+        let mut index = Reader::new(reader.take(index_len)?);
+        let mut strings = Reader::new(reader.take(strings_len)?);
+        let data_start = reader.pos;
+        reader.take(data_len)?;
+
+        let mut spans = HashMap::new();
+        for _ in 0..entry_count {
+            let appid = index.u32()?;
+            let offset = index.u32()? as usize;
+            let size = index.u32()? as usize;
+            let meta_len = index.u32()? as usize;
+            index.take(meta_len)?;
+            if offset.saturating_add(size) > data_len {
+                return Err(format!("appinfo entry for appid {appid} runs past the data section"));
+            }
+            spans.insert(appid, (data_start + offset, data_start + offset + size));
+        }
+
+        let string_table = (0..string_count).map(|_| strings.cstring()).collect::<Result<Vec<_>, _>>()?;
+
+        Ok(AppInfoFile { data, string_table, spans, kv_offsets: SHARD_KV_OFFSETS })
     }
 
     /// Decodes one app's whole `appinfo` root (both `common` and `extended` children) on
     /// demand. Returns `Ok(None)` if the appid isn't in this file at all (the client has never
     /// cached info for it). Private: `get_local_metadata` is the public entry point.
     ///
-    /// The optional 20-byte `binSha1` field can't be reliably detected by peeking the next byte
+    /// Single-file layout: the optional 20-byte `binSha1` field can't be reliably detected by
+    /// peeking the next byte
     /// and checking for `TYPE_NONE` (0x00) - a *present* binSha1 whose first byte happens to be
     /// 0x00 (a real ~1/256 chance per entry, and real libraries have hundreds of entries) is
     /// indistinguishable from an *absent* one that way, and misreading it desyncs every byte
@@ -241,15 +310,12 @@ impl AppInfoFile {
             return Ok(None);
         };
 
-        const FIXED_HEADER_LEN: usize = 4 + 4 + 8 + 20 + 4; // infoState, lastUpdated, accessToken, textSha1, changeNumber
-        const OPTIONAL_BIN_SHA1_LEN: usize = 20;
-
         let root_entries = self
-            .try_parse_kv_tree_from(start + FIXED_HEADER_LEN, end)
-            .or_else(|| self.try_parse_kv_tree_from(start + FIXED_HEADER_LEN + OPTIONAL_BIN_SHA1_LEN, end))
+            .kv_offsets
+            .iter()
+            .find_map(|offset| self.try_parse_kv_tree_from(start + offset, end))
             .ok_or_else(|| format!(
-                "failed to decode appinfo entry for appid {appid}: KV tree didn't parse cleanly \
-                 with or without an optional 20-byte binSha1 header"
+                "failed to decode appinfo entry for appid {appid}: KV tree didn't parse cleanly"
             ))?;
 
         let root = BinaryValue::Obj(root_entries);
@@ -273,7 +339,7 @@ impl AppInfoFile {
     /// developer/publisher (single strings in `extended`, not the `common.associations` array
     /// shape — both were confirmed identical in the research pass, `extended` is simpler to
     /// read). Raw tag ids, not yet resolved to names — see `read_local_app_metadata` for that.
-    pub fn get_local_metadata(&self, appid: u32) -> Result<Option<RawLocalAppMetadata>, String> {
+    fn get_local_metadata(&self, appid: u32) -> Result<Option<RawLocalAppMetadata>, String> {
         let Some(root) = self.decode_appinfo_root(appid)? else {
             return Ok(None);
         };
@@ -325,6 +391,53 @@ impl AppInfoFile {
     }
 }
 
+/// The client's whole appinfo cache, in whichever layout this install has.
+#[derive(Debug)]
+pub struct AppInfoCache {
+    files: Vec<AppInfoFile>,
+}
+
+impl AppInfoCache {
+    /// Reads the shards under `appcache/appinfo/` if there are any, else `appcache/appinfo.vdf`.
+    /// Shards win because an updated client stops maintaining the single file. An unreadable
+    /// shard only loses its own apps; the load fails when no shard at all is readable.
+    pub fn load(appcache: &Path) -> Result<Self, String> {
+        let shard_dir = appcache.join("appinfo");
+        let shard_paths: Vec<_> = (0..SHARD_COUNT)
+            .map(|shard| shard_dir.join(format!("appinfo_{shard:02x}.vdf")))
+            .filter(|path| path.is_file())
+            .collect();
+        if shard_paths.is_empty() {
+            let file = AppInfoFile::load(&appcache.join("appinfo.vdf"))?;
+            return Ok(AppInfoCache { files: vec![file] });
+        }
+
+        let mut files = Vec::with_capacity(shard_paths.len());
+        let mut last_error = String::new();
+        for path in shard_paths {
+            match AppInfoFile::load(&path) {
+                Ok(file) => files.push(file),
+                Err(error) => {
+                    last_error = format!("{}: {error}", path.display());
+                    eprintln!("Skipping appinfo shard {last_error}");
+                }
+            }
+        }
+        if files.is_empty() {
+            return Err(last_error);
+        }
+        Ok(AppInfoCache { files })
+    }
+
+    /// `Ok(None)` if the client has never cached info for this appid.
+    pub fn get_local_metadata(&self, appid: u32) -> Result<Option<RawLocalAppMetadata>, String> {
+        match self.files.iter().find(|file| file.spans.contains_key(&appid)) {
+            Some(file) => file.get_local_metadata(appid),
+            None => Ok(None),
+        }
+    }
+}
+
 /// Un-resolved intermediate shape — `tag_ids` are still numeric, resolved to names by the
 /// Tauri command layer (which has access to `localization::TagNames`, not this module).
 #[derive(Debug, Default, PartialEq)]
@@ -361,7 +474,7 @@ pub struct LocalAppMetadata {
 #[tauri::command]
 pub fn read_local_app_metadata(appids: Vec<u32>) -> Result<Vec<LocalAppMetadata>, String> {
     let steam_root = super::paths::find_steam_root().ok_or("Steam install not found")?;
-    let appinfo = AppInfoFile::load(&steam_root.join("appcache").join("appinfo.vdf"))?;
+    let appinfo = AppInfoCache::load(&steam_root.join("appcache"))?;
     let tag_names = super::localization::TagNames::load(
         &steam_root.join("appcache").join("localization.vdf"),
     )?;
@@ -530,7 +643,7 @@ mod tests {
         let size = entry_body.len() as u32;
 
         let mut buf = Vec::new();
-        buf.extend_from_slice(&MAGIC.to_le_bytes());
+        buf.extend_from_slice(&MAGIC_SINGLE_FILE.to_le_bytes());
         buf.extend_from_slice(&1u32.to_le_bytes()); // universe
         buf.extend_from_slice(&appid.to_le_bytes());
         buf.extend_from_slice(&size.to_le_bytes());
@@ -610,8 +723,87 @@ mod tests {
         assert_eq!(metadata.name.as_deref(), Some("Test Game"));
     }
 
-    /// Real-machine, whole-file check — `#[ignore]`d by default. Decodes every appid this
-    /// machine's real appinfo.vdf actually has an entry for (not just Portal 2) - the regression
+    /// Builds one shard holding two apps, each `common.name` only. The second index record is
+    /// longer than usual, as some real ones are.
+    fn build_sample_shard(apps: [(u32, &str); 2]) -> Vec<u8> {
+        let strings = b"appinfo\0common\0name\0";
+        let (mut index, mut data) = (Vec::new(), Vec::new());
+        for ((appid, name), meta_len) in apps.into_iter().zip([64u32, 68]) {
+            let mut entry = vec![0u8; 20];
+            for key in [0u32, 1] {
+                entry.push(TYPE_NONE);
+                entry.extend_from_slice(&key.to_le_bytes());
+            }
+            entry.push(TYPE_STRING);
+            entry.extend_from_slice(&2u32.to_le_bytes());
+            entry.extend_from_slice(name.as_bytes());
+            entry.extend_from_slice(&[0, TYPE_END, TYPE_END, TYPE_END]);
+
+            for field in [appid, data.len() as u32, entry.len() as u32, meta_len] {
+                index.extend_from_slice(&field.to_le_bytes());
+            }
+            index.resize(index.len() + meta_len as usize, 0);
+            data.extend(entry);
+        }
+
+        let header = [
+            MAGIC_SHARD, 1, 0, SHARD_COUNT, 2,
+            index.len() as u32, 3, strings.len() as u32, data.len() as u32, 0, 0,
+        ];
+        let mut buf: Vec<u8> = header.into_iter().flat_map(u32::to_le_bytes).collect();
+        buf.extend(index);
+        buf.extend_from_slice(strings);
+        buf.extend(data);
+        buf
+    }
+
+    fn name_of(cache: &AppInfoCache, appid: u32) -> Option<String> {
+        cache.get_local_metadata(appid).unwrap().and_then(|m| m.name)
+    }
+
+    /// An empty appcache directory of this test's own.
+    fn temp_appcache(label: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("appinfo-test-{label}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("appinfo")).unwrap();
+        dir
+    }
+
+    #[test]
+    fn loads_apps_from_every_shard_in_preference_to_the_single_file() {
+        let appcache = temp_appcache("shards");
+        let shards = appcache.join("appinfo");
+        std::fs::write(appcache.join("appinfo.vdf"), build_sample_appinfo()).unwrap();
+        std::fs::write(shards.join("appinfo_00.vdf"), build_sample_shard([(7, "Seven"), (8, "Eight")])).unwrap();
+        std::fs::write(shards.join("appinfo_ff.vdf"), build_sample_shard([(9, "Nine"), (10, "Ten")])).unwrap();
+        std::fs::write(shards.join("appinfo_01.vdf"), b"torn").unwrap();
+
+        let cache = AppInfoCache::load(&appcache).unwrap();
+        assert_eq!(name_of(&cache, 7).as_deref(), Some("Seven"));
+        assert_eq!(name_of(&cache, 8).as_deref(), Some("Eight"));
+        assert_eq!(name_of(&cache, 10).as_deref(), Some("Ten"));
+        assert_eq!(name_of(&cache, 42), None, "the stale single file must not be read");
+        std::fs::remove_dir_all(&appcache).unwrap();
+    }
+
+    #[test]
+    fn falls_back_to_the_single_file_when_there_are_no_shards() {
+        let appcache = temp_appcache("single");
+        std::fs::write(appcache.join("appinfo.vdf"), build_sample_appinfo()).unwrap();
+        let cache = AppInfoCache::load(&appcache).unwrap();
+        assert_eq!(name_of(&cache, 42).as_deref(), Some("Test Game"));
+        std::fs::remove_dir_all(&appcache).unwrap();
+    }
+
+    #[test]
+    fn truncated_shard_is_an_error_not_a_panic() {
+        let mut shard = build_sample_shard([(7, "Seven"), (8, "Eight")]);
+        shard.pop();
+        assert!(AppInfoFile::parse(shard).is_err());
+    }
+
+    /// Real-machine, whole-cache check — `#[ignore]`d by default. Decodes every appid this
+    /// machine's real appinfo cache actually has an entry for (not just Portal 2) - the regression
     /// the two tests above target only synthetically; this confirms the fix against the real
     /// byte layout at scale. Tolerates a small number of failures rather than requiring zero:
     /// on this dev machine's real 3022-entry file, this caught the widespread binSha1 bug (which
@@ -626,19 +818,18 @@ mod tests {
         const MAX_TOLERATED_FAILURES: usize = 5;
 
         let steam_root = super::super::paths::find_steam_root().expect("expected a Steam install");
-        let file = AppInfoFile::load(&steam_root.join("appcache").join("appinfo.vdf"))
-            .expect("expected a readable appinfo.vdf");
+        let cache = AppInfoCache::load(&steam_root.join("appcache")).expect("expected a readable appinfo cache");
 
-        let appids: Vec<u32> = file.spans.keys().copied().collect();
+        let appids: Vec<u32> = cache.files.iter().flat_map(|file| file.spans.keys().copied()).collect();
         let total = appids.len();
         let mut failures: Vec<(u32, String)> = Vec::new();
         for appid in &appids {
-            if let Err(error) = file.get_local_metadata(*appid) {
+            if let Err(error) = cache.get_local_metadata(*appid) {
                 failures.push((*appid, error));
             }
         }
 
-        println!("Decoded {}/{} real appinfo.vdf entries without error", total - failures.len(), total);
+        println!("Decoded {}/{} real appinfo entries without error", total - failures.len(), total);
         for (appid, error) in &failures {
             println!("  FAILED appid {appid}: {error}");
         }
@@ -647,6 +838,16 @@ mod tests {
             "{} of {} entries failed to decode (tolerating up to {})",
             failures.len(), total, MAX_TOLERATED_FAILURES
         );
+    }
+
+    /// Real-machine, end-to-end through the Tauri command, so tag ids get resolved to names.
+    #[test]
+    #[ignore]
+    fn command_reads_real_name_and_tag_names_on_this_machine() {
+        let results = read_local_app_metadata(vec![620]).expect("expected the command to succeed");
+        println!("Portal 2 via command: name={:?} tags={:?}", results[0].name, results[0].tags);
+        assert_eq!(results[0].name.as_deref(), Some("Portal 2"));
+        assert!(!results[0].tags.is_empty(), "expected resolved tag names");
     }
 
     /// Real-machine check — `#[ignore]`d by default. Verifies against Portal 2 (appid 620),
@@ -658,12 +859,11 @@ mod tests {
     #[ignore]
     fn reads_real_portal_2_local_metadata_on_this_machine() {
         let steam_root = super::super::paths::find_steam_root().expect("expected a Steam install");
-        let file = AppInfoFile::load(&steam_root.join("appcache").join("appinfo.vdf"))
-            .expect("expected a readable appinfo.vdf");
-        let metadata = file
+        let cache = AppInfoCache::load(&steam_root.join("appcache")).expect("expected a readable appinfo cache");
+        let metadata = cache
             .get_local_metadata(620)
             .expect("expected readable local metadata for Portal 2")
-            .expect("expected Portal 2 to be present in appinfo.vdf");
+            .expect("expected Portal 2 to be present in the appinfo cache");
         assert_eq!(metadata.name.as_deref(), Some("Portal 2"));
         assert_eq!(metadata.developers, vec!["Valve".to_string()]);
         assert_eq!(metadata.publishers, vec!["Valve".to_string()]);
