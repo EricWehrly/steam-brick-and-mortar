@@ -259,8 +259,14 @@ static XrResult __stdcall probe_xrCreateApiLayerInstance(const void* createInfo,
     return result;
 }
 
+BOOL WINAPI DllMain(HINSTANCE, DWORD reason, LPVOID) {
+    if (reason == DLL_PROCESS_ATTACH) Log("dll loaded");
+    return TRUE;
+}
+
 extern "C" __declspec(dllexport) XrResult __stdcall xrNegotiateLoaderApiLayerInterface(
-    const XrNegotiateLoaderInfo*, const char*, XrNegotiateApiLayerRequest* request) {
+    const XrNegotiateLoaderInfo* loader, const char*, XrNegotiateApiLayerRequest* request) {
+    Log("negotiate: interface %u-%u, api %llx-%llx", loader->minInterfaceVersion, loader->maxInterfaceVersion, loader->minApiVersion, loader->maxApiVersion);
     request->layerInterfaceVersion = 1;
     request->layerApiVersion = 1ULL << 48; // XR_MAKE_VERSION(1, 0, 0)
     request->getInstanceProcAddr = probe_xrGetInstanceProcAddr;
