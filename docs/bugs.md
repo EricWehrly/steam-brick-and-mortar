@@ -4,6 +4,17 @@ Active bugs and issues that need investigation or fixing.
 
 ## High Priority
 
+### Desktop VR: headset stays on SteamVR "Waiting..." from any Chromium browser [vr-support]
+**Status**: 🔴 Open, outside our code  
+**Reported**: 2026-12-22  
+**Description**: Tauri/WebView2, Edge, Chrome and the public immersive-web sample all connect to SteamVR's OpenXR runtime and present, but `vrcompositor.txt` counts every frame as `Startup` and the headset never leaves "Waiting...". A native OpenXR app (Godot, Vulkan) on the same machine leaves startup after ~100 frames. PICO 4 via PICO Connect, SteamVR 2.19.7, Chromium 159, RTX 3080.  
+**Ruled out**: our app code; Chromium's XR sandbox (`--disable-features=XRSandbox`, SteamVR reports the process is not in an app container, same result); `pauseCompositorOnStandby` (already off).  
+**Worked before**: WebView2 (Chromium 151) on SteamVR 2.16.7, 2026-08-08.  
+**Same symptom elsewhere**: [vive-webxr-bridge](https://github.com/wilenkristoffer/vive-webxr-bridge/blob/main/docs/how-it-works.md) reports it on SteamVR 2.17.10 with Chromium 155, unsolved on SteamVR.  
+**Next Steps**: test an older SteamVR branch; if it works there, report the regression to Valve.
+
+---
+
 ### Unnamed meshes inflating draw calls — PropRenderer atmospheric props
 **Status**: 🔴 Open  
 **Reported**: 2026-04-14  
