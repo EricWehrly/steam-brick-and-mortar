@@ -19,7 +19,7 @@ describe('APPLICATION_SCHEMA', () => {
     })
 
     it('binds auto-save', () => {
-        expect(toggles.map(entry => entry.setting)).toEqual(['autoSave'])
+        expect(toggles.map(entry => entry.setting)).toEqual(['autoSave', 'mirrorHeadsetToWindow'])
     })
 
     it('offers reset, export and import', () => {
