@@ -11,7 +11,9 @@ Active bugs and issues that need investigation or fixing.
 **Ruled out**: our app code; Chromium's XR sandbox (`--disable-features=XRSandbox`, SteamVR reports the process is not in an app container, same result); `pauseCompositorOnStandby` (already off).  
 **Worked before**: WebView2 (Chromium 151) on SteamVR 2.16.7, 2026-08-08.  
 **Same symptom elsewhere**: [vive-webxr-bridge](https://github.com/wilenkristoffer/vive-webxr-bridge/blob/main/docs/how-it-works.md) reports it on SteamVR 2.17.10 with Chromium 155, unsolved on SteamVR.  
-**Next Steps**: test an older SteamVR branch; if it works there, report the regression to Valve.
+**Also stuck**: SteamVR 2.18.4 (the `previous` Steam branch, the oldest offered), 2026-12-22.  
+**Unknown**: whether Chromium attaches an image layer in `xrEndFrame`. It ends frames empty when it has no WebXR content (`OpenXrRenderLoop::MaybeCompositeAndSubmit`), which would look the same.  
+**Next Steps**: log `xrEndFrame`'s `layerCount` with a small OpenXR API layer loaded into a test Edge profile.
 
 ---
 
