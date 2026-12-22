@@ -5,16 +5,13 @@ Active bugs and issues that need investigation or fixing.
 ## High Priority
 
 ### Desktop VR: headset stays on SteamVR "Waiting..." from any Chromium browser [vr-support]
-**Status**: 🔴 Open, outside our code  
+**Status**: 🟡 Desktop app passes `--no-sandbox` (headset check pending); browsers stay affected  
 **Reported**: 2026-12-22  
-**Description**: Tauri/WebView2, Edge, Chrome and the public immersive-web sample all connect to SteamVR's OpenXR runtime and present, but `vrcompositor.txt` counts every frame as `Startup` and the headset never leaves "Waiting...". A native OpenXR app (Godot, Vulkan) on the same machine leaves startup after ~100 frames. PICO 4 via PICO Connect, SteamVR 2.19.7, Chromium 159, RTX 3080.  
-**Ruled out**: our app code; `pauseCompositorOnStandby` (already off).  
-**Not ruled out**: Chromium's XR sandbox. With `--disable-features=XRSandbox` the XR process of Edge 159 is still a low-integrity app container (read from its token), so earlier tests with that flag never had the sandbox off. Test with `scripts/xr-frame-probe/run.cmd plain` (`--no-sandbox`).  
-**Worked before**: WebView2 (Chromium 151) on SteamVR 2.16.7, 2026-08-08.  
-**Same symptom elsewhere**: [vive-webxr-bridge](https://github.com/wilenkristoffer/vive-webxr-bridge/blob/main/docs/how-it-works.md) reports it on SteamVR 2.17.10 with Chromium 155, unsolved on SteamVR.  
-**Also stuck**: SteamVR 2.18.4 (the `previous` Steam branch, the oldest offered), 2026-12-22.  
-**Unknown**: whether Chromium attaches an image layer in `xrEndFrame`. It ends frames empty when it has no WebXR content (`OpenXrRenderLoop::MaybeCompositeAndSubmit`), which would look the same.  
-**Next Steps**: run `scripts/xr-frame-probe/run.cmd plain`; if still "Waiting...", run `run.cmd log`, then `fill` or `cover`, click Enter VR, read `%TEMP%\xr-frame-probe.log`. `log` records layers per frame; the other two add a "PLEASE STAND BY" quad (`fill`: empty frames only).
+**Description**: Tauri/WebView2, Edge, Chrome and the public immersive-web sample connect to SteamVR's OpenXR runtime and present, but `vrcompositor.txt` counts every frame as `Startup` and the headset never leaves "Waiting...". A native OpenXR app (Godot, Vulkan) on the same machine works. PICO 4 via PICO Connect, SteamVR 2.19.7 and 2.18.4, Chromium 159, RTX 3080.  
+**Cause**: Chromium's app container around its XR process. Edge launched with `--no-sandbox` shows the scene. Which SteamVR resource the container blocks is unknown.  
+**Trap**: `--disable-features=XRSandbox` does nothing here; the XR process stays in an app container.  
+**Fix**: `additionalBrowserArgs` in `desktop/tauri-app/tauri.conf.json`. In a browser, use `scripts/xr-frame-probe/run.cmd plain` (throwaway profile, sandbox off).  
+**Same symptom elsewhere**: [vive-webxr-bridge](https://github.com/wilenkristoffer/vive-webxr-bridge/blob/main/docs/how-it-works.md), SteamVR 2.17.10 with Chromium 155.
 
 ---
 
