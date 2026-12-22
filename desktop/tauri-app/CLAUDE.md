@@ -2,6 +2,12 @@
 
 Rust backend for the desktop app — see root `CLAUDE.md` for project-wide rules.
 
+## WebView2 flags
+
+`additionalBrowserArgs` in `tauri.conf.json` **replaces** wry's default flags, so the two it sets
+are repeated there. `--no-sandbox` is needed for desktop VR (`docs/bugs.md`, `[vr-support]`): the
+webview runs unsandboxed, so it must never load untrusted pages.
+
 ## Building & Testing
 
 Run from `desktop/tauri-app/`:
