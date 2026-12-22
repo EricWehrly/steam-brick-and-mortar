@@ -13,7 +13,7 @@ Active bugs and issues that need investigation or fixing.
 **Same symptom elsewhere**: [vive-webxr-bridge](https://github.com/wilenkristoffer/vive-webxr-bridge/blob/main/docs/how-it-works.md) reports it on SteamVR 2.17.10 with Chromium 155, unsolved on SteamVR.  
 **Also stuck**: SteamVR 2.18.4 (the `previous` Steam branch, the oldest offered), 2026-12-22.  
 **Unknown**: whether Chromium attaches an image layer in `xrEndFrame`. It ends frames empty when it has no WebXR content (`OpenXrRenderLoop::MaybeCompositeAndSubmit`), which would look the same.  
-**Next Steps**: log `xrEndFrame`'s `layerCount` with a small OpenXR API layer loaded into a test Edge profile.
+**Next Steps**: run `scripts/xr-frame-probe/run.cmd log`, then `fill` or `cover`, click Enter VR, read `%TEMP%\xr-frame-probe.log`. `log` records layers per frame; the other two add a "PLEASE STAND BY" quad (`fill`: empty frames only).
 
 ---
 

@@ -1,0 +1,10 @@
+{
+  "file_format_version": "1.0.0",
+  "api_layer": {
+    "name": "XR_APILAYER_SBM_frame_probe",
+    "library_path": "./xr_frame_probe.dll",
+    "api_version": "1.0",
+    "implementation_version": "1",
+    "description": "Logs submitted frame layers and can inject a placeholder"
+  }
+}
