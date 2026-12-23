@@ -33,10 +33,11 @@
 
     --vr-corner-radius: 12px;
 
-    /* Fixed rather than autosized to whichever tab happens to be shortest. The content area
+    /* Width is what fits the headset's view without turning the head (~53 degrees at 0.9 m).
+       Fixed rather than autosized to whichever tab happens to be shortest. The content area
        scrolls, so this is a budget, not a cap; panels never self-scroll inside it. */
-    --vr-menu-width: 820px;
-    --vr-menu-content-height: 640px;
+    --vr-menu-width: 600px;
+    --vr-menu-content-height: 720px;
 
     /* Above the menu's own geometry, so other VR surfaces (the controller pointer's cursor and
        beam) can draw over it. */

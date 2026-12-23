@@ -136,6 +136,40 @@ describe('DomPanelPointerInput', () => {
         expect(events).not.toContain('button:click')
     })
 
+    function makeScrollable(el: HTMLElement): void {
+        Object.defineProperty(el, 'scrollHeight', { value: 1000, configurable: true })
+        Object.defineProperty(el, 'clientHeight', { value: 100, configurable: true })
+        el.style.overflowY = 'auto'
+    }
+
+    it('scrolls the box a drag started in, even when it started on no control', () => {
+        const nested = document.createElement('div')
+        root.appendChild(nested)
+        place(nested, 0, 200, 400, 100)
+        makeScrollable(root)
+        makeScrollable(nested)
+
+        input.pointerDown(15, 260)
+        input.pointerMove(15, 220)
+
+        expect(nested.scrollTop).toBe(40)
+        expect(root.scrollTop).toBe(0)
+    })
+
+    it('scrolls the outermost scrollable box without a pointer', () => {
+        const nested = document.createElement('div')
+        root.appendChild(nested)
+        makeScrollable(nested)
+
+        input.scrollPanel(30)
+        expect(nested.scrollTop).toBe(30)
+
+        makeScrollable(root)
+        input.scrollPanel(30)
+        expect(root.scrollTop).toBe(30)
+        expect(nested.scrollTop).toBe(30)
+    })
+
     it('ignores a disabled button', () => {
         button.disabled = true
         input.pointerDown(15, 160)

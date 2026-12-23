@@ -72,3 +72,9 @@ if (vrMenuCss.trim().length === 0) {
 export const VR_MENU_STYLES = parseUikitCss(vrMenuCss, resolveColorTokenVar)
 
 Object.assign(StyleSheet, VR_MENU_STYLES)
+
+/** The box a tab's content gets, in uikit px. A DOM tab is laid out in the browser at this size. */
+export const VR_MENU_CONTENT_SIZE = {
+    width: VR_MENU_STYLES[MENU_CLASS.menuRoot].width as number,
+    height: VR_MENU_STYLES[MENU_CLASS.menuContentArea].height as number
+} as const

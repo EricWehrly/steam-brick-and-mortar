@@ -27,33 +27,39 @@ const SELECT_OPTION_SELECTED_ATTRIBUTE = 'data-vr-selected'
 /** Pixels of movement before a press stops being a click and becomes a scroll drag. */
 const DRAG_SCROLL_THRESHOLD_PX = 8
 
-type PressKind = 'range' | 'other'
-
 interface PressState {
-    readonly kind: PressKind
+    /** The control pressed, if any: what a release has to land on to click it. */
     readonly target: HTMLElement | null
+    /** The slider being dragged; a slider drag never scrolls or clicks. */
+    readonly slider: HTMLInputElement | null
+    /** Whatever was under the press, control or not, so a drag scrolls the box it started in. */
+    readonly scrollFrom: HTMLElement
     readonly startY: number
     lastY: number
     dragged: boolean
 }
 
+interface SelectPopup {
+    readonly list: HTMLElement
+    readonly select: HTMLSelectElement
+}
+
 export class DomPanelPointerInput {
     private hovered: HTMLElement | null = null
     private press: PressState | null = null
-    private popup: HTMLElement | null = null
+    private popup: SelectPopup | null = null
 
     constructor(private readonly root: HTMLElement) {}
 
     pointerMove(x: number, y: number): void {
-        const target = this.interactiveAt(x, y)
-        this.setHovered(target)
+        this.setHovered(interactive(this.hitAt(x, y)))
 
         const press = this.press
         if (!press) {
             return
         }
-        if (press.kind === 'range' && press.target) {
-            this.setRangeFromX(press.target as HTMLInputElement, x, 'input')
+        if (press.slider) {
+            this.setRangeFromX(press.slider, x)
             return
         }
         const dy = press.lastY - y
@@ -62,60 +68,66 @@ export class DomPanelPointerInput {
             press.dragged = true
         }
         if (press.dragged) {
-            this.scrollAt(press.target ?? this.root, dy)
+            // A panel that re-rendered mid-drag has detached the element the press started on.
+            this.scrollAt(press.scrollFrom.isConnected ? press.scrollFrom : this.root, dy)
         }
     }
 
     pointerDown(x: number, y: number): void {
-        const target = this.interactiveAt(x, y)
-        if (this.popup && !target?.classList.contains(SELECT_OPTION_CLASS)) {
+        const hit = this.hitAt(x, y)
+        const target = interactive(hit)
+        if (!target?.classList.contains(SELECT_OPTION_CLASS)) {
             this.closePopup()
         }
-        const isRange = target instanceof HTMLInputElement && target.type === 'range' && !target.disabled
-        this.press = { kind: isRange ? 'range' : 'other', target, startY: y, lastY: y, dragged: false }
-        if (isRange) {
-            this.setRangeFromX(target, x, 'input')
+        const slider = target instanceof HTMLInputElement && target.type === 'range' && !target.disabled
+            ? target
+            : null
+        this.press = { target, slider, scrollFrom: hit ?? this.root, startY: y, lastY: y, dragged: false }
+        if (slider) {
+            this.setRangeFromX(slider, x)
         }
     }
 
     pointerUp(x: number, y: number): void {
-        const press = this.press
-        this.press = null
-        if (!press) {
+        const press = this.release()
+        if (!press || press.slider || press.dragged) {
             return
         }
-        if (press.kind === 'range' && press.target) {
-            press.target.dispatchEvent(new Event('change', { bubbles: true }))
-            return
+        const target = interactive(this.hitAt(x, y))
+        if (target && target === press.target && !isDisabled(target)) {
+            this.activate(target)
         }
-        if (press.dragged) {
-            return
-        }
-        const target = this.interactiveAt(x, y)
-        if (!target || target !== press.target || isDisabled(target)) {
-            return
-        }
-        this.activate(target)
     }
 
     /** The pointer left the panel: drop hover, and finish any slider drag it was holding. */
     pointerLeave(): void {
         this.setHovered(null)
-        const press = this.press
-        this.press = null
-        if (press?.kind === 'range' && press.target) {
-            press.target.dispatchEvent(new Event('change', { bubbles: true }))
-        }
+        this.release()
     }
 
     wheel(x: number, y: number, deltaY: number): void {
-        this.scrollAt(this.interactiveAt(x, y) ?? this.hitAt(x, y) ?? this.root, deltaY)
+        this.scrollAt(this.hitAt(x, y) ?? this.root, deltaY)
+    }
+
+    /** Scrolls without a pointer (stick input): the outermost element with anything to scroll. */
+    scrollPanel(deltaY: number): void {
+        const scroller = [this.root, ...this.root.querySelectorAll<HTMLElement>('*')].find(canScroll)
+        if (scroller) {
+            scroller.scrollTop += deltaY
+        }
     }
 
     dispose(): void {
         this.closePopup()
         this.setHovered(null)
         this.press = null
+    }
+
+    private release(): PressState | null {
+        const press = this.press
+        this.press = null
+        press?.slider?.dispatchEvent(new Event('change', { bubbles: true }))
+        return press
     }
 
     private activate(target: HTMLElement): void {
@@ -133,14 +145,13 @@ export class DomPanelPointerInput {
         const rootRect = this.root.getBoundingClientRect()
         const selectRect = select.getBoundingClientRect()
 
-        const popup = this.root.ownerDocument.createElement('div')
-        popup.className = SELECT_POPUP_CLASS
-        popup.style.position = 'absolute'
-        popup.style.left = `${selectRect.left - rootRect.left}px`
-        popup.style.top = `${selectRect.bottom - rootRect.top}px`
-        popup.style.minWidth = `${selectRect.width}px`
-        popup.style.zIndex = '10'
-        popup.dataset.vrSelectId = select.id
+        const list = this.root.ownerDocument.createElement('div')
+        list.className = SELECT_POPUP_CLASS
+        list.style.position = 'absolute'
+        list.style.left = `${selectRect.left - rootRect.left}px`
+        list.style.top = `${selectRect.bottom - rootRect.top}px`
+        list.style.minWidth = `${selectRect.width}px`
+        list.style.zIndex = '10'
 
         for (const option of Array.from(select.options)) {
             const item = this.root.ownerDocument.createElement('div')
@@ -150,14 +161,14 @@ export class DomPanelPointerInput {
             if (option.value === select.value) {
                 item.setAttribute(SELECT_OPTION_SELECTED_ATTRIBUTE, '')
             }
-            popup.appendChild(item)
+            list.appendChild(item)
         }
-        this.root.appendChild(popup)
-        this.popup = popup
+        this.root.appendChild(list)
+        this.popup = { list, select }
     }
 
     private pickOption(item: HTMLElement): void {
-        const select = this.root.querySelector<HTMLSelectElement>(`select[id="${this.popup?.dataset.vrSelectId ?? ''}"]`)
+        const select = this.popup?.select
         const value = item.dataset.value
         this.closePopup()
         if (!select || value === undefined || select.value === value) {
@@ -169,22 +180,22 @@ export class DomPanelPointerInput {
     }
 
     private closePopup(): void {
-        this.popup?.remove()
+        this.popup?.list.remove()
         this.popup = null
     }
 
-    private setRangeFromX(range: HTMLInputElement, x: number, eventType: 'input' | 'change'): void {
+    private setRangeFromX(range: HTMLInputElement, x: number): void {
         const rect = range.getBoundingClientRect()
         const rootRect = this.root.getBoundingClientRect()
         const fraction = clamp((x - (rect.left - rootRect.left)) / rect.width, 0, 1)
         const min = Number(range.min || 0)
         const max = Number(range.max || 100)
         const step = Number(range.step) > 0 ? Number(range.step) : 1
-        const snapped = Math.round((min + fraction * (max - min) - min) / step) * step + min
+        const snapped = Math.round((fraction * (max - min)) / step) * step + min
         const next = String(clamp(snapped, min, max))
         if (range.value !== next) {
             range.value = next
-            range.dispatchEvent(new Event(eventType, { bubbles: true }))
+            range.dispatchEvent(new Event('input', { bubbles: true }))
         }
     }
 
@@ -199,7 +210,7 @@ export class DomPanelPointerInput {
 
     private scrollAt(from: HTMLElement, deltaY: number): void {
         for (let el: HTMLElement | null = from; el; el = el.parentElement) {
-            if (el.scrollHeight > el.clientHeight && isScrollable(el)) {
+            if (canScroll(el)) {
                 el.scrollTop += deltaY
                 return
             }
@@ -207,10 +218,6 @@ export class DomPanelPointerInput {
                 return
             }
         }
-    }
-
-    private interactiveAt(x: number, y: number): HTMLElement | null {
-        return this.hitAt(x, y)?.closest<HTMLElement>(INTERACTIVE_SELECTOR) ?? null
     }
 
     /** Topmost element under the point: the last match in document order, which is paint order
@@ -232,6 +239,10 @@ export class DomPanelPointerInput {
     }
 }
 
+function interactive(hit: HTMLElement | null): HTMLElement | null {
+    return hit?.closest<HTMLElement>(INTERACTIVE_SELECTOR) ?? null
+}
+
 function isDisabled(el: HTMLElement): boolean {
     return (el as HTMLButtonElement).disabled === true
 }
@@ -239,6 +250,10 @@ function isDisabled(el: HTMLElement): boolean {
 function isScrollable(el: HTMLElement): boolean {
     const overflowY = getComputedStyle(el).overflowY
     return overflowY === 'auto' || overflowY === 'scroll'
+}
+
+function canScroll(el: HTMLElement): boolean {
+    return el.scrollHeight > el.clientHeight && isScrollable(el)
 }
 
 /** An element scrolled out of (or clipped by) a scroll container still reports a rect outside the
