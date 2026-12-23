@@ -16,6 +16,15 @@ Active bugs and issues that need investigation or fixing.
 
 ---
 
+### Desktop VR: session starts but the headset shows "page isn't responding" [vr-support]
+**Status**: 🟡 Fixed in code, headset check pending  
+**Reported**: 2026-12-22  
+**Description**: Enter VR starts a session, the headset shows an empty room and Chromium's "page isn't responding" box. The page gets no XR frames (one `requestAnimationFrame`, zero callbacks) while staying responsive.  
+**Cause**: three.js renders through a WebXR projection layer when `XRWebGLBinding.prototype.createProjectionLayer` exists, and Edge/WebView2 159 delivers no frames to such a session, with or without the `layers` session feature. With `XRWebGLLayer` the same machine delivered ~90 frames per second.  
+**Fix**: `hideProjectionLayerSupport()` in `client/src/webxr/WebXRManager.ts`. Remove it only after a projection-layer session delivers frames.
+
+---
+
 ### Unnamed meshes inflating draw calls — PropRenderer atmospheric props
 **Status**: 🔴 Open  
 **Reported**: 2026-04-14  
