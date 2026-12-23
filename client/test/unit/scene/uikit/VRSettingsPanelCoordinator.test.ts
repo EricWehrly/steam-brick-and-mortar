@@ -1,27 +1,21 @@
 /**
- * VRSettingsPanelCoordinator - lifecycle/anchoring tests. A real THREE.WebGLRenderer needs an
- * actual WebGL context, unavailable under jsdom, so these tests pass a minimal stand-in exposing
- * only what the pointer bridge touches (domElement for forwardHtmlEvents' addEventListener calls,
- * plus the two renderer flags it sets on attach), published under DataKey.Renderer. Real uikit Container/Slider/Text/Button
- * construct fine under jsdom (see VRDisplayAdvancedPanel.test.ts), so the panel itself is real,
- * not stubbed - only the renderer is faked.
+ * VRSettingsPanelCoordinator - lifecycle/anchoring tests. A real THREE.WebGLRenderer needs a WebGL
+ * context, unavailable under jsdom, so a minimal stand-in is published under DataKey.Renderer. jsdom
+ * has no HTML-in-Canvas either, so the surface under the anchor is the "cannot draw" notice; borrowing
+ * the DOM menu is VRMenuSurface's own test.
  *
- * deactivate() hides the panel (container.visible = false) rather than removing it from the scene
- * graph - see the coordinator's own comment on why (avoiding Object3D.add()'s unconditional
- * removeFromParent()-then-add() churn on every open of the common "same anchor as last time"
- * case). So these tests check visibility, not child-array membership, once a panel has attached.
+ * deactivate() hides the anchor rather than removing it from the scene graph, so these tests check
+ * visibility, not child-array membership, once it has attached.
  */
 
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
-import { Container } from '@pmndrs/uikit'
 import { VRSettingsPanelCoordinator } from '../../../../src/scene/uikit/VRSettingsPanelCoordinator'
 import { EventManager } from '../../../../src/core/EventManager'
 import { AppSettings } from '../../../../src/core/AppSettings'
 import { DataManager } from '../../../../src/core/data/DataManager'
 import { DataKey, DataDomain } from '../../../../src/core/data/DataTypes'
-import { UIEventTypes, WebXREventTypes, type MenuOpenEvent, type MenuCloseEvent, type MenuPanelChangedEvent } from '../../../../src/types/InteractionEvents'
-import { VR_MENU_SCHEMAS } from '../../../../src/scene/uikit/VRMenuTabRegistry'
+import { UIEventTypes, WebXREventTypes, type MenuOpenEvent, type MenuCloseEvent } from '../../../../src/types/InteractionEvents'
 import { RenderLoopRegistry } from '../../../../src/scene/RenderLoopRegistry'
 import type { XRControllerSource, XRControllerState } from '../../../../src/webxr/XRControllerManager'
 
@@ -81,6 +75,7 @@ describe('VRSettingsPanelCoordinator', () => {
         DataManager.getInstance().set(DataKey.MainCamera, camera, { domain: DataDomain.Scene })
         DataManager.getInstance().set(DataKey.MainScene, scene, { domain: DataDomain.Scene })
         DataManager.getInstance().set(DataKey.Renderer, createFakeRenderer(), { domain: DataDomain.Scene })
+        document.body.innerHTML = '<div id="pause-menu-overlay"><div class="pause-menu"></div></div>'
     })
 
     afterEach(() => {
@@ -97,7 +92,7 @@ describe('VRSettingsPanelCoordinator', () => {
         expect(scene.children).toEqual([camera])
     })
 
-    const findPanel = () => scene.children.find(child => child instanceof Container)
+    const findPanel = () => scene.children.find(child => child instanceof THREE.Group)
 
     it('activates on the pause menu opening and world-locks by default', () => {
         coordinator = new VRSettingsPanelCoordinator(EventManager.getInstance(), AppSettings.getInstance())
@@ -110,7 +105,7 @@ describe('VRSettingsPanelCoordinator', () => {
         expect(findPanel()?.visible).toBe(true)
     })
 
-    it('forwards canvas events to the menu tree only, never the whole scene', () => {
+    it('forwards canvas events to the menu anchor only, never the whole scene', () => {
         coordinator = new VRSettingsPanelCoordinator(EventManager.getInstance(), AppSettings.getInstance())
         coordinator.init()
         enterVR()
@@ -132,7 +127,7 @@ describe('VRSettingsPanelCoordinator', () => {
         enterVR()
         EventManager.getInstance().emit<MenuOpenEvent>(UIEventTypes.MenuOpen, { menuType: 'pause' })
 
-        const panelContainer = scene.children.find(child => child instanceof Container)!
+        const panelContainer = findPanel()!
         const positionAtOpen = panelContainer.position.clone()
 
         // Moving the camera afterward must not move the already-open panel - that's the entire
@@ -153,7 +148,7 @@ describe('VRSettingsPanelCoordinator', () => {
         enterVR()
         EventManager.getInstance().emit<MenuOpenEvent>(UIEventTypes.MenuOpen, { menuType: 'pause' })
 
-        const panelContainer = scene.children.find(child => child instanceof Container)!
+        const panelContainer = findPanel()!
         const panelEuler = new THREE.Euler().setFromQuaternion(panelContainer.quaternion, 'YXZ')
 
         expect(panelEuler.x).toBeCloseTo(0, 5)
@@ -178,7 +173,7 @@ describe('VRSettingsPanelCoordinator', () => {
         EventManager.getInstance().emit<MenuOpenEvent>(UIEventTypes.MenuOpen, { menuType: 'pause' })
 
         expect(camera.children).toHaveLength(1)
-        expect(camera.children[0]).toBeInstanceOf(Container)
+        expect(camera.children[0]).toBeInstanceOf(THREE.Group)
     })
 
     it('anchors to the primary controller grip in grip-attached mode when one is published', () => {
@@ -199,23 +194,21 @@ describe('VRSettingsPanelCoordinator', () => {
         expect(camera.children).toHaveLength(0)
     })
 
-    it('keeps the same menu shell container (and its selected tab) across a close/reopen cycle', () => {
-        coordinator = new VRSettingsPanelCoordinator(EventManager.getInstance(), AppSettings.getInstance(), 'camera-attached')
+    it('puts one surface under the anchor per open, sized by uiFontScale', () => {
+        const appSettings = AppSettings.getInstance()
+        coordinator = new VRSettingsPanelCoordinator(EventManager.getInstance(), appSettings, 'camera-attached')
         coordinator.init()
         enterVR()
+        openPauseMenu()
+        const anchor = camera.children[0]
+        const firstScale = anchor.children[0].scale.x
 
-        EventManager.getInstance().emit<MenuOpenEvent>(UIEventTypes.MenuOpen, { menuType: 'pause' })
-        const otherTab = VR_MENU_SCHEMAS[1]
-        EventManager.getInstance().emit<MenuPanelChangedEvent>(UIEventTypes.MenuPanelChanged, { panelId: otherTab.id })
-        const shellContainerAtFirstOpen = camera.children[0]
+        appSettings.setSetting('uiFontScale', 1.5)
+        runUpdate(coordinator)
 
-        EventManager.getInstance().emit<MenuCloseEvent>(UIEventTypes.MenuClose, { menuType: 'pause' })
-        EventManager.getInstance().emit<MenuOpenEvent>(UIEventTypes.MenuOpen, { menuType: 'pause' })
-        const shellContainerAtReopen = camera.children[0]
-
-        // Same object identity - the shell itself is long-lived (constructed once, not
-        // per-activation), and its container stays parented throughout (only visibility toggles).
-        expect(shellContainerAtReopen).toBe(shellContainerAtFirstOpen)
+        expect(anchor.children).toHaveLength(1)
+        expect(anchor.children[0].scale.x).toBeCloseTo(firstScale * 1.5 / appSettings.getDefaultSetting('uiFontScale'), 8)
+        appSettings.resetSettingsToDefaults(['uiFontScale'])
     })
 
     it('deactivates on the pause menu closing by hiding the panel, not removing it from its anchor', () => {
@@ -233,7 +226,7 @@ describe('VRSettingsPanelCoordinator', () => {
         expect(camera.children[0].visible).toBe(false)
     })
 
-    it('re-shows the same container (visible again) on reactivation rather than reparenting', () => {
+    it('re-shows the same anchor with a fresh surface on reactivation', () => {
         coordinator = new VRSettingsPanelCoordinator(EventManager.getInstance(), AppSettings.getInstance(), 'camera-attached')
         coordinator.init()
         enterVR()
@@ -244,6 +237,17 @@ describe('VRSettingsPanelCoordinator', () => {
 
         expect(camera.children).toHaveLength(1)
         expect(camera.children[0].visible).toBe(true)
+        expect(camera.children[0].children).toHaveLength(1)
+    })
+
+    it('stays inactive when the pause menu element does not exist', () => {
+        document.body.innerHTML = ''
+        coordinator = new VRSettingsPanelCoordinator(EventManager.getInstance(), AppSettings.getInstance(), 'camera-attached')
+        coordinator.init()
+        enterVR()
+        openPauseMenu()
+
+        expect(camera.children).toHaveLength(0)
     })
 
     it('does nothing (and does not throw) if no main camera is published yet', () => {
@@ -343,7 +347,7 @@ describe('VRSettingsPanelCoordinator', () => {
         expect(raySpaces[0].targetRaySpace.children).toHaveLength(0)
     })
 
-    it('dispose() hides the panel and deregisters listeners', () => {
+    it('dispose() removes the anchor and deregisters listeners', () => {
         coordinator = new VRSettingsPanelCoordinator(EventManager.getInstance(), AppSettings.getInstance(), 'camera-attached')
         coordinator.init()
         enterVR()
@@ -351,11 +355,11 @@ describe('VRSettingsPanelCoordinator', () => {
 
         coordinator.dispose()
 
-        expect(camera.children[0].visible).toBe(false)
+        expect(camera.children).toHaveLength(0)
 
         // Nothing should be listening anymore.
         EventManager.getInstance().emit<MenuOpenEvent>(UIEventTypes.MenuOpen, { menuType: 'pause' })
-        expect(camera.children[0].visible).toBe(false)
+        expect(camera.children).toHaveLength(0)
     })
 
     it('re-places a menu left open into a session once the headset has posed the camera', () => {

@@ -17,6 +17,7 @@
  */
 
 import { PauseMenuPanel, type PauseMenuPanelConfig } from '../PauseMenuPanel'
+import { showMenuConfirm } from '../MenuConfirmDialog'
 import '../../../styles/pause-menu/application-panel.css'
 import { renderTemplate } from '../../../utils/TemplateEngine'
 import applicationPanelTemplate from '../../../templates/pause-menu/application-panel.html?raw'
@@ -27,7 +28,6 @@ import { UIComponentUtils } from '../../../utils/UIComponentUtils'
 import { exportSettingsToFile, importSettingsFromFile } from '../../settings/SettingsFileTransfer'
 import type { EventManager } from '../../../core/EventManager'
 
-// TD: dom-menu-panel-retirement
 export class ApplicationPanel extends PauseMenuPanel {
     public readonly id = 'application'
     public readonly title = 'Application'
@@ -81,9 +81,11 @@ export class ApplicationPanel extends PauseMenuPanel {
     }
 
     private resetSettings(): void {
-        if (window.confirm('Are you sure?\n\nReset all settings to defaults. This cannot be undone.')) {
-            this.appSettings.resetToDefaults(EventSource.UI)
-        }
+        showMenuConfirm({
+            message: 'Reset all settings to defaults? This cannot be undone.',
+            confirmLabel: 'Reset',
+            onConfirm: () => this.appSettings.resetToDefaults(EventSource.UI)
+        })
     }
 
     private exportSettings(): void {

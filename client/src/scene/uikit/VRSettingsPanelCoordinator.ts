@@ -1,53 +1,16 @@
 /**
- * VR Settings Panel Coordinator - owns a real @pmndrs/uikit component tree in the 3D scene,
- * instead of projecting the DOM pause menu (that approach - a CSS3D-projected copy of the DOM
- * menu - was tried and removed; it never reaches an actual immersive WebXR session, confirmed in
- * docs/plans/css3d-panel-projection-spike.md). This is real WebGL geometry, so it renders
- * correctly inside a headset.
+ * Puts the DOM pause menu in front of the player in VR: owns where the menu surface is anchored,
+ * when it exists, and its pointer and stick input. The menu itself is the ordinary DOM one, drawn
+ * into the scene by VRMenuSurface, so tabs and panels need nothing VR-specific here. Movement is
+ * paused while it is open by SystemUICoordinator, not here.
  *
- * Owns a single long-lived VRSettingsMenuShell (Story 4 of docs/plans/vr-uikit-menu-migration-plan.md)
- * - the tab column + content-swap area - constructed once here rather than per-activation, so its
- * UIEventTypes.MenuPanelChanged subscription is never missed (see the shell's own doc comment for
- * why). Only the shell's container is attached/detached from the anchor per open/close; this
- * coordinator's job is purely anchoring + pointer lifecycle, not panel content. Interaction (mouse
- * on the canvas for flatscreen testing, one ray pointer per WebXR controller) is a
- * UikitPointerBridge scoped to the shell's container. Trigger down/up for the controllers is native
- * WebXR 'selectstart'/'selectend', independent of the
- * app's own gamepad-button input abstraction - see VRControllerPointer's doc comment. A VR trigger
- * pull also still fires the app's own gamepad-button-driven InteractPressed in parallel, but
- * SystemUICoordinator.handleInteractPressed no-ops while any menu is open, so it can't reach
- * through this panel to select a game box behind it.
+ * It shows when a pause menu is open AND an immersive session is presenting (or
+ * setShowOnFlatscreen, for testing without a headset). syncVisibility() reconciles those, so
+ * entering or leaving VR with the menu already open lands on the right surface. The element is
+ * borrowed only while showing: on the flatscreen it is back in its DOM overlay.
  *
- * Shows/hides on the same UIEventTypes.MenuOpen/MenuClose events the DOM pause menu already
- * drives (see SystemUICoordinator's handlePauseMenuOpened/Closed) - VR's "Menu Button" already
- * flows into these via PauseMenuManager, so no new input wiring was needed.
- *
- * Which surface you actually get is decided by whether you're in a headset (direct request,
- * 2026-09-02: "get the vr uikit menu to open when we open settings in vr ... and leave old
- * settings menu when not in vr"). Two independent facts drive that - is a pause menu open, and is
- * an immersive session presenting (WebXREventTypes.SessionStart/SessionEnd) - reconciled by
- * syncVisibility() rather than either one activating directly, so entering or leaving VR with the
- * menu already open lands on the right surface instead of only being handled at open time. In VR
- * the DOM pause menu is still open underneath and deliberately not suppressed: it isn't visible
- * inside an immersive session anyway (a DOM layer is never submitted through XRWebGLLayer), its
- * state machine is what VRSettingsMenuShell's tab sync reads, and leaving it alone is what makes
- * exiting VR mid-menu land back on a correct DOM menu.
- *
- * setShowOnFlatscreen() lifts the VR requirement - that's ?forceVRSettingsPanel=1's job, and the
- * only way to look at this panel without a headset. This class has no knowledge of that flag or of
- * PauseMenuManager: it's told, the same way PauseMenuManager.setDomVisualsSuppressed() is told.
- * Activation still requires a real MenuOpen either way. A previous version pre-activated
- * independently at init() when forced, which desynced this panel's active state from
- * PauseMenuManager's real isOpen (confirmed live 2026-08-20: the VR panel would already be showing
- * at load, so the first real Settings/OpenMenu press - which PauseMenuManager saw as "opening" a
- * menu it thought was closed - looked like a no-op, and the *second* press was the one that
- * actually closed anything). SystemUICoordinator instead calls the real pauseMenuManager.open()
- * once at startup when forced, so both surfaces open through the exact same path.
- *
- * Anchor strategy is switchable via VRPanelAnchorMode: 'world-lock' (default - placed once in
- * front of the player at open time, then still in the world), 'camera-attached' (moves with the
- * head, like a HUD) and 'grip-attached' (follows the primary controller). Movement is suspended
- * while open by SystemUICoordinator's InputEventTypes.Pause, not here; head look is unaffected.
+ * Never activate on anything but a real MenuOpen: a panel showing while PauseMenuManager believes
+ * the menu is closed makes the next open press look like a no-op.
  */
 
 import * as THREE from 'three'
@@ -58,25 +21,25 @@ import { DataKey } from '../../core/data/DataTypes'
 import { UIEventTypes, WebXREventTypes, type MenuOpenEvent, type MenuCloseEvent } from '../../types/InteractionEvents'
 import { RenderLoopRegistry } from '../RenderLoopRegistry'
 import type { XRControllerSource } from '../../webxr/XRControllerManager'
-import { VRSettingsMenuShell } from './VRSettingsMenuShell'
+import { createVRMenuSurface, type VRMenuSurface } from '../html-canvas/VRMenuSurface'
 import { UikitPointerBridge } from './UikitPointerBridge'
 import { InputManager } from '../../input/InputManager'
 import { InputAction } from '../../input/InputActions'
 
-// Same "held in front of the viewer" convention GameBoxFoldCoordinator uses, but further out
-// (was -0.6, matching parity with the game box) - the panel itself grew (see
-// VRSettingsMenuShell's CONTENT_WIDTH/SHELL_HEIGHT) per direct request ("the settings menu can be
-// taller ... maybe we should get away with it being a little further away and generally bigger"),
-// and a bigger panel held at the old distance would dominate the view.
+const PAUSE_MENU_SELECTOR = '#pause-menu-overlay > .pause-menu'
+/** World size of one CSS pixel of the menu before the user's uiFontScale. */
+const MENU_METRES_PER_PIXEL = 0.0013
 const CAMERA_LOCAL_OFFSET = new THREE.Vector3(0, 0, -0.9)
 const GRIP_LOCAL_OFFSET = new THREE.Vector3(0, 0.05, -0.3)
 // Distance in front of the player the panel world-locks to at open time - matches
 // CAMERA_LOCAL_OFFSET's magnitude so the two modes place the panel at the same initial distance.
 const WORLD_LOCK_DISTANCE = 0.9
-/** Menu scroll speed at full stick tilt, in uikit px. */
+/** Menu scroll speed at full stick tilt, in CSS px. */
 const STICK_SCROLL_PX_PER_MS = 0.9
 
-/** Which fixed point the VR settings panel is anchored to while open - see the file header. */
+/** Which fixed point the menu is anchored to while open: 'world-lock' is placed once in front of
+ *  the player and stays, 'camera-attached' moves with the head, 'grip-attached' follows the
+ *  primary controller. */
 export type VRPanelAnchorMode = 'camera-attached' | 'world-lock' | 'grip-attached'
 const DEFAULT_ANCHOR_MODE: VRPanelAnchorMode = 'world-lock'
 // Render-loop ticks between an XR session starting/ending and the camera holding the new view's
@@ -89,13 +52,11 @@ export class VRSettingsPanelCoordinator {
     private readonly renderLoopRegistry: RenderLoopRegistry
     private readonly anchorMode: VRPanelAnchorMode
 
-    private readonly menuShell: VRSettingsMenuShell
+    /** What gets anchored and hit-tested; the surface under it comes and goes. */
+    private readonly anchor = new THREE.Group()
     private readonly pointerBridge: UikitPointerBridge
+    private surface: VRMenuSurface | null = null
 
-    private active = false
-
-    // The two facts syncVisibility() reconciles - tracked rather than acted on directly, so either
-    // one changing while the other already holds lands on the right surface.
     private menuOpen = false
     private inImmersiveSession = false
     private showOnFlatscreen = false
@@ -110,8 +71,7 @@ export class VRSettingsPanelCoordinator {
         this.appSettings = appSettings
         this.renderLoopRegistry = RenderLoopRegistry.getInstance()
         this.anchorMode = anchorMode
-        this.menuShell = new VRSettingsMenuShell(eventManager, appSettings)
-        this.pointerBridge = new UikitPointerBridge(this.menuShell.container)
+        this.pointerBridge = new UikitPointerBridge(this.anchor)
 
         this.eventManager.registerEventHandler<MenuOpenEvent>(UIEventTypes.MenuOpen, this.handleMenuOpen)
         this.eventManager.registerEventHandler<MenuCloseEvent>(UIEventTypes.MenuClose, this.handleMenuClose)
@@ -158,9 +118,7 @@ export class VRSettingsPanelCoordinator {
         this.syncVisibility()
     }
 
-    /** The single place "should this panel be showing right now?" is decided. activate() and
-     *  deactivate() are both idempotent, so this can run on every input change without tracking
-     *  which one moved. */
+    /** activate() and deactivate() are both idempotent, so this can run on every input change. */
     private syncVisibility(): void {
         if (this.menuOpen && (this.inImmersiveSession || this.showOnFlatscreen)) {
             this.activate()
@@ -170,57 +128,55 @@ export class VRSettingsPanelCoordinator {
     }
 
     private activate(): void {
-        if (this.active) {
+        if (this.surface) {
             return
         }
 
-        const scene = DataManager.getInstance().get<THREE.Scene>(DataKey.MainScene)
-        const camera = DataManager.getInstance().get<THREE.Camera>(DataKey.MainCamera)
-        if (!scene || !camera) {
-            console.warn('VRSettingsPanelCoordinator: scene/camera not ready yet, skipping activation')
+        const dataManager = DataManager.getInstance()
+        const scene = dataManager.get<THREE.Scene>(DataKey.MainScene)
+        const camera = dataManager.get<THREE.Camera>(DataKey.MainCamera)
+        const renderer = dataManager.get<THREE.WebGLRenderer>(DataKey.Renderer)
+        const menu = document.querySelector<HTMLElement>(PAUSE_MENU_SELECTOR)
+        if (!scene || !camera || !renderer || !menu) {
+            console.warn('VRSettingsPanelCoordinator: scene/camera/renderer/menu not ready, skipping activation')
             return
         }
 
-        this.attachToAnchor(this.menuShell.container, camera, scene)
-        this.menuShell.setShown(true)
-
-        this.active = true
+        this.surface = createVRMenuSurface(renderer, menu)
+        this.scaleSurface()
+        this.anchor.add(this.surface.mesh)
+        this.attachToAnchor(camera, scene)
     }
 
     private deactivate(): void {
-        if (!this.active) {
+        if (!this.surface) {
             return
         }
 
         this.pointerBridge.detach()
-
-        // Hide rather than remove from the scene graph - re-parenting a uikit root on every
-        // open/close (Object3D.add() unconditionally calls removeFromParent() first, even when
-        // re-adding to the object it's already a child of) is unnecessary churn on an object
-        // that's about to come right back with the same anchor almost every time. attachToAnchor()
-        // only actually reparents when the target genuinely changed.
-        this.menuShell.container.visible = false
-        this.menuShell.setShown(false)
-
-        this.active = false
+        // Hidden rather than removed: it usually comes back to the same parent.
+        this.anchor.visible = false
+        this.surface.dispose()
+        this.surface = null
     }
 
-    /** Adds container to target only if it isn't already that target's child - Object3D.add()
-     *  unconditionally calls removeFromParent() first, even when re-adding to the same parent, so
-     *  skipping the redundant call avoids detach/reattach churn on every open of the common case
-     *  (same anchor target as last time). */
-    private attachIfNeeded(container: THREE.Object3D, target: THREE.Object3D): void {
-        if (container.parent !== target) {
-            target.add(container)
+    private scaleSurface(): void {
+        this.surface?.mesh.scale.setScalar(MENU_METRES_PER_PIXEL * this.appSettings.getSetting('uiFontScale'))
+    }
+
+    /** Object3D.add() removes before re-adding even to the same parent; skip that churn. */
+    private attachIfNeeded(target: THREE.Object3D): void {
+        if (this.anchor.parent !== target) {
+            target.add(this.anchor)
         }
     }
 
-    private attachToAnchor(container: THREE.Object3D, camera: THREE.Camera, scene: THREE.Scene): void {
-        container.visible = true
+    private attachToAnchor(camera: THREE.Camera, scene: THREE.Scene): void {
+        this.anchor.visible = true
 
         if (this.anchorMode === 'camera-attached') {
-            this.attachIfNeeded(container, camera)
-            container.position.copy(CAMERA_LOCAL_OFFSET)
+            this.attachIfNeeded(camera)
+            this.anchor.position.copy(CAMERA_LOCAL_OFFSET)
             return
         }
 
@@ -229,29 +185,23 @@ export class VRSettingsPanelCoordinator {
             const grip = raySource?.getPrimaryControllerGrip() ?? null
 
             if (grip) {
-                this.attachIfNeeded(container, grip)
-                container.position.copy(GRIP_LOCAL_OFFSET)
+                this.attachIfNeeded(grip)
+                this.anchor.position.copy(GRIP_LOCAL_OFFSET)
                 return
             }
 
-            this.attachIfNeeded(container, camera)
-            container.position.copy(CAMERA_LOCAL_OFFSET)
+            this.attachIfNeeded(camera)
+            this.anchor.position.copy(CAMERA_LOCAL_OFFSET)
             return
         }
 
-        this.attachWorldLocked(container, camera, scene)
+        this.attachWorldLocked(camera, scene)
     }
 
-    /**
-     * World-lock: compute a fixed world position + orientation from the camera once, right now,
-     * and add the panel directly to the scene (not parented to camera/grip) so it stays put while
-     * the player looks/moves around it afterward - a real per-frame follow would just be a
-     * yaw-only version of camera-attach, not what "world-lock" is meant to test.
-     */
-    private attachWorldLocked(container: THREE.Object3D, camera: THREE.Camera, scene: THREE.Scene): void {
-        // updateWorldMatrix (not updateMatrixWorld) refreshes only this object's own matrixWorld
-        // from its ancestor chain, without the expense of also recursing into children - this can
-        // run before the render loop has updated the frame's matrices yet (right at menu-open).
+    /** Computes a world position and orientation from the camera once and parents to the scene, so
+     *  the panel stays put while the player looks around. */
+    private attachWorldLocked(camera: THREE.Camera, scene: THREE.Scene): void {
+        // This can run before the render loop has updated the frame's matrices (right at menu-open).
         camera.updateWorldMatrix(true, false)
 
         const cameraWorldPosition = new THREE.Vector3()
@@ -259,33 +209,32 @@ export class VRSettingsPanelCoordinator {
         const cameraWorldQuaternion = new THREE.Quaternion()
         camera.getWorldQuaternion(cameraWorldQuaternion)
 
-        // 'YXZ' extracts yaw (Y) independent of pitch (X) and roll (Z) - strips however far the
-        // player was looking up/down/tilting when they opened the menu, so the panel comes in
-        // upright and level rather than tilted to match their exact head angle.
+        // 'YXZ' extracts yaw independent of pitch and roll, so the panel comes in upright and level
+        // however the player's head was tilted.
         const yaw = new THREE.Euler().setFromQuaternion(cameraWorldQuaternion, 'YXZ').y
         const yawQuaternion = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0, 'YXZ'))
         const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(yawQuaternion)
 
-        this.attachIfNeeded(container, scene)
-        container.position.copy(cameraWorldPosition).addScaledVector(forward, WORLD_LOCK_DISTANCE)
-        container.quaternion.copy(yawQuaternion)
+        this.attachIfNeeded(scene)
+        this.anchor.position.copy(cameraWorldPosition).addScaledVector(forward, WORLD_LOCK_DISTANCE)
+        this.anchor.quaternion.copy(yawQuaternion)
     }
 
     /** A menu already open across a session change was placed from the previous view's pose. */
     private replaceOnceCameraPosed(): void {
-        if (this.framesUntilReplacement === 0 || --this.framesUntilReplacement > 0 || !this.active) {
+        if (this.framesUntilReplacement === 0 || --this.framesUntilReplacement > 0 || !this.surface) {
             return
         }
         const scene = DataManager.getInstance().get<THREE.Scene>(DataKey.MainScene)
         const camera = DataManager.getInstance().get<THREE.Camera>(DataKey.MainCamera)
         if (scene && camera) {
-            this.attachToAnchor(this.menuShell.container, camera, scene)
+            this.attachToAnchor(camera, scene)
         }
     }
 
     private readonly update = (_now: number, deltaTime: number): void => {
         this.replaceOnceCameraPosed()
-        if (!this.active) {
+        if (!this.surface) {
             return
         }
 
@@ -293,10 +242,7 @@ export class VRSettingsPanelCoordinator {
         this.pointerBridge.attach()
         this.pointerBridge.update()
         this.scrollFromStick(deltaTime)
-        // Component.update()'s own contract: "must only be called for the root component" - the
-        // shell's own top-level Container is that root. deltaTime is already milliseconds
-        // (RenderLoopRegistry's unit), matching what uikit's own update(delta) example passes.
-        this.menuShell.container.update(deltaTime)
+        this.scaleSurface()
     }
 
     /** Whatever normally moves the player (XR/gamepad left stick, W/S) scrolls the open menu;
@@ -308,12 +254,13 @@ export class VRSettingsPanelCoordinator {
         }
         const tilt = actions.getAxisValue(InputAction.MoveBack) - actions.getAxisValue(InputAction.MoveForward)
         if (tilt !== 0) {
-            this.menuShell.scrollBy(tilt * STICK_SCROLL_PX_PER_MS * deltaTime)
+            this.surface?.scrollBy(tilt * STICK_SCROLL_PX_PER_MS * deltaTime)
         }
     }
 
     dispose(): void {
         this.deactivate()
+        this.anchor.removeFromParent()
 
         this.renderLoopRegistry.unregister(this.constructor.name)
 
@@ -321,6 +268,5 @@ export class VRSettingsPanelCoordinator {
         this.eventManager.deregisterEventHandler(UIEventTypes.MenuClose, this.handleMenuClose)
         this.eventManager.deregisterEventHandler(WebXREventTypes.SessionStart, this.handleXRSessionStart)
         this.eventManager.deregisterEventHandler(WebXREventTypes.SessionEnd, this.handleXRSessionEnd)
-        this.menuShell.dispose()
     }
 }

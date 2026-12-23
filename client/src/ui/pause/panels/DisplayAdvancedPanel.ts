@@ -7,11 +7,8 @@
  * - Shadow contact grounding (bias / normalBias)
  *
  * Rendered from DISPLAY_ADVANCED_SCHEMA (schemas/DisplayAdvancedSchema.ts) rather than hand-built
- * markup, so this panel's controls stay in one place shared with the VR uikit port
- * (VRDisplayAdvancedPanel) - see docs/plans/vr-uikit-menu-migration-plan.md. No standalone .html
- * template - renderSettingsSchemaSections() already produces the only content that varies per
- * panel, so the couple of static wrapper/reset-button lines don't earn a template file of their
- * own (review feedback, 2026-09-09).
+ * markup. No standalone .html template - renderSettingsSchemaSections() already produces the only
+ * content that varies per panel.
  */
 
 import { PauseMenuPanel, type PauseMenuPanelConfig } from '../PauseMenuPanel'

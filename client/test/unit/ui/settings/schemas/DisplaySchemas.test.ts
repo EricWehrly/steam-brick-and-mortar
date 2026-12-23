@@ -1,5 +1,5 @@
 /**
- * Locks the shipped Display schemas' derived DOM ids and number formats to what they were when each
+ * Locks the shipped Display schema's derived DOM ids and number formats to what they were when each
  * control spelled them out by hand. The ids are load-bearing (DOM element ids the panel tests and
  * slider wiring look up); the formats are what a user reads off the sliders.
  */
@@ -7,7 +7,6 @@
 import { describe, it, expect } from 'vitest'
 import type { RangeSettingControl, SettingsPanelSchema } from '../../../../../src/ui/settings/SettingsSchema'
 import { DISPLAY_ADVANCED_SCHEMA } from '../../../../../src/ui/settings/schemas/DisplayAdvancedSchema'
-import { DISPLAY_UI_SCHEMA } from '../../../../../src/ui/settings/schemas/DisplayUISchema'
 
 function controlsOf(schema: SettingsPanelSchema): RangeSettingControl[] {
     return schema.sections
@@ -15,7 +14,7 @@ function controlsOf(schema: SettingsPanelSchema): RangeSettingControl[] {
         .filter((content): content is RangeSettingControl => content.kind === 'range')
 }
 
-describe('shipped Display schemas', () => {
+describe('shipped Display schema', () => {
     it('keep the DOM ids they had before ids were derived', () => {
         expect(controlsOf(DISPLAY_ADVANCED_SCHEMA).map(control => control.id)).toEqual([
             'artwork-roughness',
@@ -25,12 +24,11 @@ describe('shipped Display schemas', () => {
             'shadow-contact-bias',
             'shadow-contact-normal-bias'
         ])
-        expect(controlsOf(DISPLAY_UI_SCHEMA).map(control => control.id)).toEqual(['pixel-ratio-scale', 'ui-font-scale'])
     })
 
     it('keep the number formats they had before formats were derived', () => {
         const formats = Object.fromEntries(
-            [...controlsOf(DISPLAY_ADVANCED_SCHEMA), ...controlsOf(DISPLAY_UI_SCHEMA)].map(control => [
+            controlsOf(DISPLAY_ADVANCED_SCHEMA).map(control => [
                 control.setting,
                 control.formatDisplay?.(1.5)
             ])
@@ -42,9 +40,7 @@ describe('shipped Display schemas', () => {
             artworkFresnelLift: '1.50',
             artworkFresnelPower: '1.5',
             shadowContactBias: '1.5000',
-            shadowContactNormalBias: '1.500',
-            pixelRatioScale: '1.50',
-            uiFontScale: '1.50×'
+            shadowContactNormalBias: '1.500'
         })
     })
 

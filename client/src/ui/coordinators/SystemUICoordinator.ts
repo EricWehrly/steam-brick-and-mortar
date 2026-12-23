@@ -36,9 +36,6 @@ import { InputDeviceKind } from '../../input/InputProfile'
 import { RenderLoopRegistry } from '../../scene/RenderLoopRegistry'
 import { SceneClickGameBoxRaycast } from '../../scene/interaction/SceneClickGameBoxRaycast'
 import { VRSettingsPanelCoordinator } from '../../scene/uikit/VRSettingsPanelCoordinator'
-import { VRCategoryReferenceCoordinator } from '../../scene/uikit/VRCategoryReferenceCoordinator'
-import { CacheActionHandler } from '../settings/CacheActionHandler'
-import { SettingsFileTransfer } from '../settings/SettingsFileTransfer'
 import { UrlUtils } from '../../utils/UrlUtils'
 import '../../styles/gamepad-reticle.css'
 
@@ -66,9 +63,6 @@ export class SystemUICoordinator {
     private rendererDomElement?: HTMLCanvasElement
     private sceneClickGameBoxRaycast?: SceneClickGameBoxRaycast
     private vrSettingsPanelCoordinator: VRSettingsPanelCoordinator
-    private settingsFileTransfer: SettingsFileTransfer
-    private readonly cacheActionHandler = new CacheActionHandler()
-    private vrCategoryReferenceCoordinator?: VRCategoryReferenceCoordinator
     private activeMouseDown: { clientX: number; clientY: number; button: number } | null = null
     private pointerDraggedBeyondThreshold = false
     private isXRSessionActive = false
@@ -111,7 +105,6 @@ export class SystemUICoordinator {
         )
 
         this.vrSettingsPanelCoordinator = new VRSettingsPanelCoordinator(this.eventManager, this.appSettings)
-        this.settingsFileTransfer = new SettingsFileTransfer(this.eventManager, this.appSettings)
     }
 
     public async init(
@@ -149,37 +142,12 @@ export class SystemUICoordinator {
         this.pauseMenuManager.registerDefaultPanels()
 
         this.vrSettingsPanelCoordinator.init()
-        this.settingsFileTransfer.init()
-        this.cacheActionHandler.init()
 
-        // Which settings surface you get is decided by whether you're in a headset, not by a flag:
-        // in an immersive session the VR uikit panel shows, on flatscreen the DOM pause menu does
-        // (direct request, 2026-09-02). Both open off the same MenuOpen, so nothing about opening
-        // the menu changes - see VRSettingsPanelCoordinator's own doc comment for how it reconciles
-        // "menu open" with "session presenting".
-        //
-        // ?forceVRSettingsPanel=1 lifts the headset requirement, making the VR uikit menu the ONLY
-        // visible UI on flatscreen too - direct request (2026-08-20), so the VR menu can be
-        // evaluated toward becoming the one final UI while the DOM menu is phased out. It suppresses
-        // the DOM overlay's own visuals (its state machine - activePanel, MenuPanelChanged sync -
-        // keeps running underneath, since VRSettingsMenuShell's tab sync depends on it), but does
-        // NOT open the menu itself - direct request (2026-09-05): auto-opening on every load was
-        // unwanted friction while iterating. A real Settings click / OpenMenu press is still
-        // required, same as always; only which surface that press shows changes.
-        //
-        // Also stands up the standalone Category Reference world-lock trial (see
-        // VRCategoryReferenceCoordinator.ts) - grouped under the same flag since both are part of
-        // evaluating this VR menu system in flatscreen together, not two separate dev toggles.
-        //
-        // Temporary: this whole flag is meant to go away once the VR settings-menu migration is
-        // complete (see docs/plans/vr-uikit-menu-migration-plan.md's Story 6) - it exists purely to
-        // let the VR panel be evaluated on flatscreen before every DOM panel is ported.
+        // In an immersive session the open pause menu is drawn into the scene; on flatscreen it is
+        // the DOM overlay. ?forceVRSettingsPanel=1 shows the in-scene one on flatscreen too.
         if (UrlUtils.isVRSettingsPanelForced()) {
             this.vrSettingsPanelCoordinator.setShowOnFlatscreen(true)
             this.pauseMenuManager.setDomVisualsSuppressed(true)
-
-            this.vrCategoryReferenceCoordinator = new VRCategoryReferenceCoordinator()
-            this.vrCategoryReferenceCoordinator.init()
         }
 
         // Setup event handlers
@@ -339,8 +307,7 @@ export class SystemUICoordinator {
     }
 
     private readonly handleInteractPressed = (): void => {
-        // While a menu is open (DOM pause menu and/or the VR uikit settings panel - both open
-        // together, see VRSettingsPanelCoordinator's doc comment), the menu is what's actually in
+        // While a menu is open (the pause menu, on the flatscreen or drawn into VR), the menu is what's actually in
         // front of the player; a trigger/Enter/gamepad-A press shouldn't reach through it to
         // select whatever game box happens to be further along the same ray. This was previously
         // an accepted known limitation - fixed here at the single chokepoint every non-mouse
@@ -514,9 +481,6 @@ export class SystemUICoordinator {
         this.sceneClickGameBoxRaycast?.dispose()
         this.sceneClickGameBoxRaycast = undefined
         this.vrSettingsPanelCoordinator?.dispose()
-        this.settingsFileTransfer?.dispose()
-        this.cacheActionHandler.dispose()
-        this.vrCategoryReferenceCoordinator?.dispose()
         this.reticleElement?.remove()
         this.reticleElement = null
         this.pauseMenuManager?.dispose()

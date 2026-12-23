@@ -1,8 +1,7 @@
 /**
  * PauseMenuManager - setDomVisualsSuppressed(). Regression coverage for the "VR-only" mode
  * ?forceVRSettingsPanel=1 now drives (see SystemUICoordinator/UrlUtils.isVRSettingsPanelForced()):
- * the DOM overlay's own visibility must stay off, without breaking the open/close state machine
- * MenuPanelChanged sync depends on.
+ * the DOM overlay's own visibility must stay off, without breaking the open/close state machine.
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
