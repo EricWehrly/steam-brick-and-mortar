@@ -11,7 +11,7 @@ Active bugs and issues that need investigation or fixing.
 **Cause**: Chromium's app container around its XR process. Edge launched with `--no-sandbox` shows the scene. Which SteamVR resource the container blocks is unknown.  
 **Trap**: `--disable-features=XRSandbox` does nothing here; the XR process stays in an app container.  
 **SteamVR as administrator**: no VR button, and `xrclient_msedgewebview2.txt` says `Unable to open process id=N from pipe SteamVR_Namespace ... Access is denied`: `vrserver` is elevated and the app is not. PICO Connect runs elevated (manifest `highestAvailable`), so Steam it launches is too. Exit Steam and start it normally. Later clients can then hang on `WaitNamedPipe SteamVR_Namespace failed` until restart.  
-**Fix**: `additionalBrowserArgs` in `desktop/tauri-app/tauri.conf.json`. In a browser, use `scripts/xr-frame-probe/run.cmd plain` (throwaway profile, sandbox off).  
+**Fix**: `additionalBrowserArgs` in `desktop/tauri-app/tauri.conf.json`. In a browser, launch with `--no-sandbox` and a throwaway `--user-data-dir`, and load only pages you trust.  
 **Same symptom elsewhere**: [vive-webxr-bridge](https://github.com/wilenkristoffer/vive-webxr-bridge/blob/main/docs/how-it-works.md), SteamVR 2.17.10 with Chromium 155.
 
 ---
