@@ -26,7 +26,7 @@ everyone, always.
 
 The dev/release split can key off `import.meta.env.DEV` (Vite's own build-mode flag), which the
 codebase already uses for this exact kind of gating — see `AppSettings.ts:450` and its dev-only
-defaults (`enableStickers: !isDev`, `maxGames: isDev ? 20 : 9999`, etc.). No new toggle mechanism
+defaults (`enableStickers: !isDev`, `lockMovementWhileMenuOpen: !isDev`, etc.). No new toggle mechanism
 needed.
 
 **Blocking dependency**: there is nothing to link to yet. `scripts/release.sh` now produces
