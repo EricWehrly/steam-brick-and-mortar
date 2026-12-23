@@ -70,8 +70,9 @@ export class WebXRCoordinator {
         // Set the renderer for WebXR
         this.webxrManager.setRenderer(renderer)
 
-        // Check WebXR capabilities
-        await this.webxrManager.checkCapabilities()
+        // Not awaited: a wedged XR runtime leaves isSessionSupported() pending forever.
+        // The answer arrives as a SupportChange event.
+        void this.webxrManager.checkCapabilities()
 
         // Start input listening
         this.inputManager.startListening()

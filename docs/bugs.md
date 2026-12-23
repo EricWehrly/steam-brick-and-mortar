@@ -10,6 +10,7 @@ Active bugs and issues that need investigation or fixing.
 **Description**: Tauri/WebView2, Edge, Chrome and the public immersive-web sample connect to SteamVR's OpenXR runtime and present, but `vrcompositor.txt` counts every frame as `Startup` and the headset never leaves "Waiting...". A native OpenXR app (Godot, Vulkan) on the same machine works. PICO 4 via PICO Connect, SteamVR 2.19.7 and 2.18.4, Chromium 159, RTX 3080.  
 **Cause**: Chromium's app container around its XR process. Edge launched with `--no-sandbox` shows the scene. Which SteamVR resource the container blocks is unknown.  
 **Trap**: `--disable-features=XRSandbox` does nothing here; the XR process stays in an app container.  
+**Wedged SteamVR**: `xrclient_msedgewebview2.txt` repeating `WaitNamedPipe SteamVR_Namespace failed` means SteamVR accepts no new clients; restart it. Seen right after a sandboxed webview got "Access is denied" from `vrserver`.  
 **Fix**: `additionalBrowserArgs` in `desktop/tauri-app/tauri.conf.json`. In a browser, use `scripts/xr-frame-probe/run.cmd plain` (throwaway profile, sandbox off).  
 **Same symptom elsewhere**: [vive-webxr-bridge](https://github.com/wilenkristoffer/vive-webxr-bridge/blob/main/docs/how-it-works.md), SteamVR 2.17.10 with Chromium 155.
 
