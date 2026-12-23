@@ -90,14 +90,12 @@ class VRDomPanelContent implements VRDomPanelContentHandle {
         }))
     }
 
-    /** Hands an event on in panel pixels: uv has its origin bottom-left, the DOM top-left. Asks for
-     *  a repaint because hover/popup/slider changes are mutations the browser may not report. */
+    /** Hands an event on in panel pixels: uv has its origin bottom-left, the DOM top-left. */
     private atPoint(handle: (x: number, y: number, event: UvPointerEvent) => void) {
         return (event: UvPointerEvent): void => {
             if (!event.uv) {
                 return
             }
-            this.htmlTexture.requestPaint()
             const { width, height } = VR_MENU_CONTENT_SIZE
             handle(event.uv.x * width, (1 - event.uv.y) * height, event)
         }
@@ -109,7 +107,6 @@ class VRDomPanelContent implements VRDomPanelContentHandle {
 
     scrollBy(deltaY: number): void {
         this.input.scrollPanel(deltaY)
-        this.htmlTexture.requestPaint()
     }
 
     dispose(): void {

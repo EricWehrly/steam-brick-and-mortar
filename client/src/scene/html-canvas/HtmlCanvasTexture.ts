@@ -63,14 +63,9 @@ export class HtmlCanvasTexture {
         this.canvas.appendChild(element)
         this.canvas.addEventListener('paint', this.upload)
         this.canvas.updateElementGeometry(element, { canvasTransform: new DOMMatrix() })
+        // First upload only: the browser fires `paint` for later visual changes by itself, and a
+        // requested one re-uploads an unchanged panel.
         this.canvas.requestPaint()
-    }
-
-    /** Forces a re-upload after a DOM change the browser may not report as a paint. */
-    requestPaint(): void {
-        if (!this.disposed) {
-            this.canvas.requestPaint()
-        }
     }
 
     private readonly upload = (): void => {
