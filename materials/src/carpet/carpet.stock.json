@@ -1,0 +1,19 @@
+{
+  "parameters": {
+    "color": [
+      0.86,
+      0.86,
+      0.86
+    ],
+    "normal_strength": 0.08,
+    "pile_depth": 0.7,
+    "roughness": 0.95,
+    "roughness_variation": 0.05,
+    "seed": 1,
+    "tile_m": 0.75,
+    "tone_variation": 0.04,
+    "tufts": 192
+  },
+  "recipe": "carpet",
+  "tile_m": 0.75
+}
