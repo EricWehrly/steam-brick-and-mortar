@@ -13,14 +13,20 @@ function game(partial: Partial<SteamGameData>): SteamGameData {
 }
 
 describe('computeAvailableDimensions', () => {
-    it('always includes None/ByPlaytime group and Alphabetical/ByPlaytime sort, even with zero games', () => {
+    it('offers only None group and Alphabetical sort with zero games', () => {
         const { groupModes, sortModes } = computeAvailableDimensions([])
-        expect(groupModes.has(GroupModes.None)).toBe(true)
-        expect(groupModes.has(GroupModes.ByPlaytime)).toBe(true)
-        expect(sortModes.has(SortModes.Alphabetical)).toBe(true)
-        expect(sortModes.has(SortModes.ByPlaytime)).toBe(true)
-        expect(groupModes.size).toBe(2)
-        expect(sortModes.size).toBe(2)
+        expect([...groupModes]).toEqual([GroupModes.None])
+        expect([...sortModes]).toEqual([SortModes.Alphabetical])
+    })
+
+    it('adds ByPlaytime group and sort only when a game has nonzero playtime', () => {
+        const played = computeAvailableDimensions([game({ playtime_forever: 5 })])
+        expect(played.groupModes.has(GroupModes.ByPlaytime)).toBe(true)
+        expect(played.sortModes.has(SortModes.ByPlaytime)).toBe(true)
+
+        const hidden = computeAvailableDimensions([game({ playtime_forever: 0 })])
+        expect(hidden.groupModes.has(GroupModes.ByPlaytime)).toBe(false)
+        expect(hidden.sortModes.has(SortModes.ByPlaytime)).toBe(false)
     })
 
     it('adds ByRecency/ByLastPlayed only when a game has been played', () => {
@@ -48,10 +54,11 @@ describe('computeAvailableDimensions', () => {
         expect(computeAvailableDimensions([game({})]).groupModes.has(GroupModes.ByTag)).toBe(false)
     })
 
-    it('adds ByRating group and sort only when userscore is present (even 0)', () => {
-        const { groupModes, sortModes } = computeAvailableDimensions([game({ userscore: 0 })])
+    it('adds ByRating group and sort only when a game has a nonzero userscore', () => {
+        const { groupModes, sortModes } = computeAvailableDimensions([game({ userscore: 82 })])
         expect(groupModes.has(GroupModes.ByRating)).toBe(true)
         expect(sortModes.has(SortModes.ByRating)).toBe(true)
+        expect(computeAvailableDimensions([game({ userscore: 0 })]).groupModes.has(GroupModes.ByRating)).toBe(false)
         expect(computeAvailableDimensions([game({})]).groupModes.has(GroupModes.ByRating)).toBe(false)
     })
 
