@@ -22,7 +22,6 @@ import { RenderPipelineManager } from './RenderPipelineManager'
 import { RenderPipelineManagerDebug } from '../debug/RenderPipelineManagerDebug'
 import { SkyboxManager, SkyboxPresets } from './SkyboxManager'
 import { PropRenderer } from './PropRenderer'
-import { HeadsetMirror } from './HeadsetMirror'
 import { DataManager } from '../core/data/DataManager'
 import { DataDomain, DataKey } from '../core/data/DataTypes'
 import { RenderLoopRegistry } from './RenderLoopRegistry'
@@ -66,7 +65,6 @@ export class SceneManager {
     private cameraRig: THREE.Group
     private renderer: THREE.WebGLRenderer
     private renderPipelineManager: RenderPipelineManager
-    private readonly headsetMirror: HeadsetMirror
     private propRenderer: PropRenderer | null = null
     private skyboxManager: SkyboxManager
     private renderLoopRegistry: RenderLoopRegistry
@@ -123,7 +121,6 @@ export class SceneManager {
         this.setupRenderer()
         this.setupEnvironmentLighting()
         this.setupCamera()
-        this.headsetMirror = new HeadsetMirror(this.renderer, this.scene, this.camera)
         // RenderPipelineManagerDebug self-gates on UrlUtils.isDiagnosticsEnabled() — safe to
         // always construct, matching ThreeWebGLRendererDebug/SceneManagerDebug's own pattern.
         this.renderPipelineManager = new RenderPipelineManagerDebug(this.renderer, this.scene, this.camera)
@@ -264,9 +261,6 @@ export class SceneManager {
                 this.renderPipelineManager.render()
             }
             this.renderLoopRegistry.afterRender()
-
-            // After afterRender(), so renderer.info still describes the headset pass there.
-            if (this.renderer.xr.isPresenting) this.headsetMirror.renderFrame()
         }
         this.renderer.setAnimationLoop(renderFrame)
     }

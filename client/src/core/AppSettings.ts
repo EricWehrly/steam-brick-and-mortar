@@ -81,7 +81,6 @@ export const Setting = {
     ShowFPS: 'showFPS',
     ShowPerformanceStats: 'showPerformanceStats',
     HideUIInVR: 'hideUIInVR',
-    MirrorHeadsetToWindow: 'mirrorHeadsetToWindow',
     LockMovementWhileMenuOpen: 'lockMovementWhileMenuOpen',
     // Debug
     VerboseLogging: 'verboseLogging',
@@ -196,8 +195,6 @@ export interface ApplicationSettings {
     showFPS: boolean
     showPerformanceStats: boolean
     hideUIInVR: boolean
-    /** Show the headset's view in the desktop window during a VR session. */
-    mirrorHeadsetToWindow: boolean
     /** Whether opening the pause/settings menu also suspends camera movement/rotation (see
      *  SystemUICoordinator's handlePauseInput/handleResumeInput). Defaults off in dev builds and
      *  on in production - direct request (2026-08-20): losing the ability to walk around while
@@ -638,7 +635,6 @@ export class AppSettings {
             showFPS: false,
             showPerformanceStats: false,
             hideUIInVR: true,
-            mirrorHeadsetToWindow: true,
             lockMovementWhileMenuOpen: !isDev, // off in dev for easier iteration, on in production
             
             // Debug Settings
@@ -692,7 +688,7 @@ export class AppSettings {
         
         // Validate boolean fields
         const booleanFields = [
-            'showFPS', 'showPerformanceStats', 'hideUIInVR', 'mirrorHeadsetToWindow',
+            'showFPS', 'showPerformanceStats', 'hideUIInVR',
             'verboseLogging', 'showDebugInfo', 'showCompassRose',
             'autoSave', 'autoLoadProfile', 'developmentMode',
             'enableLabels', 'enableStickers', 'enableArtwork', 'useMultiAtlas', 'useLodAtlas',

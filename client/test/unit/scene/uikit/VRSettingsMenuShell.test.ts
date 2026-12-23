@@ -131,11 +131,11 @@ describe('VRSettingsMenuShell', () => {
     })
 
     describe('actions on the default (Application) tab', () => {
-        /** [heading, two toggle rows, reset, export, import] inside the single section. */
+        /** [heading, toggle row, reset, export, import] inside the single section. */
         const actionButtons = (shell: VRSettingsMenuShell) => {
             const contentArea = shell.container.children[1]
             const section = contentArea.children[0].children[1]
-            return section.children.slice(3)
+            return section.children.slice(2)
         }
         const confirmDialog = (shell: VRSettingsMenuShell) => shell.container.children[2] as AlertDialog
         const press = (button: object) => (resolvedProps(button).onClick as (() => void) | undefined)?.()
