@@ -10,10 +10,19 @@ Look techniques ported to the store, in small PRs so each can be reviewed on its
 - Room planes carry UVs in metres, so tile size is set in metres.
 - Anisotropic filtering on floor, wall and ceiling textures.
 
+## Now: baked materials, carpet first
+
+The carpet is a PBR bake (albedo, normal, ORM at 2048 px over 0.75 m) from
+`materials/src/carpet/carpet.ptex`, a Material Maker graph. To re-bake, export the graph with the
+`edub_toolkit` repo's Material Maker wrapper (`mm-export.sh`), then run
+`materials/src/carpet/finish_bake.py`, which adds the colour and diamond motif and writes the WebP files.
+`carpet.stock.json` records the recipe it was authored from, which needs the toolkit's stock materials.
+
 ## Next: lighting
 
 - Set `SRGBColorSpace` on the procedural diffuse maps. This darkens them, so retune exposure and lights
-  in the same change, and re-check the variation amplitudes, which were judged without it.
+  in the same change, and re-check the variation amplitudes, which were judged without it. The carpet
+  already decodes as sRGB; `finish_bake.py` holds its colours at the old brightness, so retune them too.
 - Bounce/ambient light per room.
 - Contact shadows: smaller AO radius. No post-processing pass runs in XR, so VR needs another approach.
 
