@@ -45,6 +45,7 @@ describe('VRSettingsMenuShell', () => {
         const [, contentArea] = shell.container.children
         const applicationContent = contentArea.children[0]
         const domTab = VR_MENU_DOM_TABS[0]
+        shell.setShown(true)
 
         shell.selectTab(domTab.id)
 
@@ -55,6 +56,22 @@ describe('VRSettingsMenuShell', () => {
         shell.selectTab(DEFAULT_VR_MENU_TAB_PANEL_ID)
         expect(shell.activeTabPanelId).toBe(DEFAULT_VR_MENU_TAB_PANEL_ID)
         expect(contentArea.children).toHaveLength(1)
+    })
+
+    it('holds a DOM tab only while shown, leaving the element to the DOM menu otherwise', () => {
+        const shell = new VRSettingsMenuShell(eventManager, appSettings)
+        const [, contentArea] = shell.container.children
+        const panelId = VR_MENU_DOM_TABS[0].id
+
+        eventManager.emit<MenuPanelChangedEvent>(UIEventTypes.MenuPanelChanged, { panelId })
+        expect(shell.activeTabPanelId).toBe(panelId)
+        expect(contentArea.children).toHaveLength(0)
+
+        shell.setShown(true)
+        expect(contentArea.children).toHaveLength(1)
+
+        shell.setShown(false)
+        expect(contentArea.children).toHaveLength(0)
     })
 
     it('marks only the active tab trigger as active, following selectTab and the DOM menu alike', () => {

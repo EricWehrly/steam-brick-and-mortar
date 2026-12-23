@@ -48,6 +48,7 @@ export class VRSettingsMenuShell {
     private readonly immersiveSession = signal(false)
     private readonly panelContext: SettingsPanelContext
     private activeContent: SettingsSchemaPanel | VRDomPanelContentHandle | null = null
+    private shown = false
 
     constructor(
         private readonly eventManager: EventManager,
@@ -119,6 +120,18 @@ export class VRSettingsMenuShell {
         return this.activePanelIdSignal.peek()
     }
 
+    /** Scrolls the open tab by `deltaY` uikit px (positive = further down). */
+    scrollBy(deltaY: number): void {
+        // A DOM tab fills the content area exactly and scrolls inside its own element.
+        if (this.activeContent && 'scrollBy' in this.activeContent) {
+            this.activeContent.scrollBy(deltaY)
+            return
+        }
+        const [x, y] = this.contentArea.scrollPosition.peek()
+        const maxY = this.contentArea.maxScrollPosition.peek()[1] ?? 0
+        this.contentArea.scrollPosition.value = [x, Math.min(maxY, Math.max(0, y + deltaY))]
+    }
+
     private readonly handleMenuPanelChanged = (event: CustomEvent<MenuPanelChangedEvent>): void => {
         this.showTab(event.detail.panelId, { emit: false })
     }
@@ -137,18 +150,41 @@ export class VRSettingsMenuShell {
 
         this.activePanelIdSignal.value = panelId
 
-        // Dispose first: a DOM tab's element is only handed back to the DOM menu on dispose, and
+        // Release first: a DOM tab's element is only handed back to the DOM menu on dispose, and
         // the next tab may need that same element.
-        this.activeContent?.container.removeFromParent()
-        this.activeContent?.dispose()
-        this.activeContent = schema
-            ? buildSettingsPanel(schema, this.appSettings, this.panelContext)
-            : buildDomPanelContent(domTab as VRDomTab)
-        this.contentArea.add(this.activeContent.container)
+        this.releaseContent()
+        if (schema) {
+            this.activeContent = buildSettingsPanel(schema, this.appSettings, this.panelContext)
+        } else if (this.shown) {
+            this.activeContent = buildDomPanelContent(domTab as VRDomTab)
+        }
+        if (this.activeContent) {
+            this.contentArea.add(this.activeContent.container)
+        }
 
         if (options.emit) {
             this.eventManager.emit<MenuPanelChangedEvent>(UIEventTypes.MenuPanelChanged, { panelId })
         }
+    }
+
+    /** A DOM tab borrows its element from the DOM menu, so it is only held while this menu is
+     *  showing; kept while hidden, the DOM menu's own tab would be blank. */
+    setShown(shown: boolean): void {
+        this.shown = shown
+        if (!findVRMenuDomTab(this.activeTabPanelId)) {
+            return
+        }
+        if (shown) {
+            this.showTab(this.activeTabPanelId, { emit: false })
+        } else {
+            this.releaseContent()
+        }
+    }
+
+    private releaseContent(): void {
+        this.activeContent?.container.removeFromParent()
+        this.activeContent?.dispose()
+        this.activeContent = null
     }
 
     /** UI Font Scale applies to the open menu, not just the next one (review feedback, 2026-09-09:

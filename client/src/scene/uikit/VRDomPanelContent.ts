@@ -17,17 +17,17 @@ import { DataKey } from '../../core/data/DataTypes'
 import { DomPanelPointerInput } from '../html-canvas/DomPanelPointerInput'
 import { HtmlCanvasTexture, isHtmlCanvasSupported } from '../html-canvas/HtmlCanvasTexture'
 import type { VRDomTab } from './VRMenuTabRegistry'
-import { MENU_CLASS } from './VRMenuStyleSheet'
+import { MENU_CLASS, VR_MENU_CONTENT_SIZE } from './VRMenuStyleSheet'
 
 /** What a pointer event needs to expose for hit-testing; matches @pmndrs/pointer-events' event. */
 interface UvPointerEvent {
     readonly uv?: { readonly x: number; readonly y: number }
     readonly nativeEvent?: { readonly deltaY?: number }
-    stopPropagation?(): void
 }
 
 export interface VRDomPanelContentHandle {
     readonly container: Container
+    scrollBy(deltaY: number): void
     dispose(): void
 }
 
@@ -37,7 +37,7 @@ export function buildDomPanelContent(tab: VRDomTab): VRDomPanelContentHandle {
     if (!renderer || !element || !isHtmlCanvasSupported()) {
         return buildUnavailableNotice(tab, !!renderer && !!element)
     }
-    return new VRDomPanelContent(tab, renderer, element)
+    return new VRDomPanelContent(renderer, element)
 }
 
 function buildUnavailableNotice(tab: VRDomTab, panelMounted: boolean): VRDomPanelContentHandle {
@@ -46,10 +46,10 @@ function buildUnavailableNotice(tab: VRDomTab, panelMounted: boolean): VRDomPane
         : 'This panel is not available yet.'
     const container = new Container(undefined, [MENU_CLASS.panelRoot])
     container.add(new Text({ text: `${tab.title}: ${reason}` }, [MENU_CLASS.panelNote]))
-    return { container, dispose: disposeNothing }
+    return { container, scrollBy: ignore, dispose: ignore }
 }
 
-function disposeNothing(): void {}
+function ignore(): void {}
 
 class VRDomPanelContent implements VRDomPanelContentHandle {
     readonly container: Container
@@ -58,85 +58,70 @@ class VRDomPanelContent implements VRDomPanelContentHandle {
     private readonly htmlTexture: HtmlCanvasTexture
     private readonly input: DomPanelPointerInput
 
-    constructor(private readonly tab: VRDomTab, renderer: THREE.WebGLRenderer, private readonly element: HTMLElement) {
+    constructor(renderer: THREE.WebGLRenderer, private readonly element: HTMLElement) {
         this.savedStyle = element.getAttribute('style')
+        const { width, height } = VR_MENU_CONTENT_SIZE
         Object.assign(element.style, {
             display: 'block',
             position: 'relative',
             boxSizing: 'border-box',
-            width: `${tab.width}px`,
-            height: `${tab.height}px`,
+            width: `${width}px`,
+            height: `${height}px`,
             overflowY: 'auto',
             scrollbarWidth: 'none',
             background: 'var(--color-surface-1)'
         })
 
-        this.htmlTexture = new HtmlCanvasTexture(renderer, element, tab.width, tab.height)
+        this.htmlTexture = new HtmlCanvasTexture(renderer, element, width, height)
         this.input = new DomPanelPointerInput(element)
 
-        this.container = new Container(undefined, [MENU_CLASS.panelRoot])
+        // No panelRoot class: its padding would push the full-size image past the content area.
+        this.container = new Container({ flexShrink: 0 })
         this.container.add(new Image({
             src: this.htmlTexture.texture,
-            width: tab.width,
-            height: tab.height,
+            width,
+            height,
             objectFit: 'fill',
-            onPointerMove: this.handlePointerMove,
-            onPointerDown: this.handlePointerDown,
-            onPointerUp: this.handlePointerUp,
-            onPointerLeave: this.handlePointerLeave,
-            onWheel: this.handleWheel
+            onPointerMove: this.atPoint(this.input.pointerMove.bind(this.input)),
+            onPointerDown: this.atPoint(this.input.pointerDown.bind(this.input)),
+            onPointerUp: this.atPoint(this.input.pointerUp.bind(this.input)),
+            onPointerLeave: this.input.pointerLeave.bind(this.input),
+            onWheel: this.atPoint(this.wheelPanel)
         }))
     }
 
-    private readonly handlePointerMove = (event: UvPointerEvent): void => {
-        const point = this.panelPoint(event)
-        if (point) {
-            this.input.pointerMove(point.x, point.y)
+    /** Hands an event on in panel pixels: uv has its origin bottom-left, the DOM top-left. Asks for
+     *  a repaint because hover/popup/slider changes are mutations the browser may not report. */
+    private atPoint(handle: (x: number, y: number, event: UvPointerEvent) => void) {
+        return (event: UvPointerEvent): void => {
+            if (!event.uv) {
+                return
+            }
+            this.htmlTexture.requestPaint()
+            const { width, height } = VR_MENU_CONTENT_SIZE
+            handle(event.uv.x * width, (1 - event.uv.y) * height, event)
         }
     }
 
-    private readonly handlePointerDown = (event: UvPointerEvent): void => {
-        const point = this.panelPoint(event)
-        if (point) {
-            this.input.pointerDown(point.x, point.y)
-        }
+    private readonly wheelPanel = (x: number, y: number, event: UvPointerEvent): void => {
+        this.input.wheel(x, y, event.nativeEvent?.deltaY ?? 0)
     }
 
-    private readonly handlePointerUp = (event: UvPointerEvent): void => {
-        const point = this.panelPoint(event)
-        if (point) {
-            this.input.pointerUp(point.x, point.y)
-        }
-    }
-
-    private readonly handlePointerLeave = (): void => {
-        this.input.pointerLeave()
-    }
-
-    private readonly handleWheel = (event: UvPointerEvent): void => {
-        const point = this.panelPoint(event)
-        if (point) {
-            this.input.wheel(point.x, point.y, event.nativeEvent?.deltaY ?? 0)
-        }
-    }
-
-    /** uv has its origin bottom-left; DOM coordinates start top-left. Asks for a repaint because
-     *  hover/popup/slider changes are mutations the browser may not report as one. */
-    private panelPoint(event: UvPointerEvent): { x: number; y: number } | null {
-        if (!event.uv) {
-            return null
-        }
+    scrollBy(deltaY: number): void {
+        this.input.scrollPanel(deltaY)
         this.htmlTexture.requestPaint()
-        return { x: event.uv.x * this.tab.width, y: (1 - event.uv.y) * this.tab.height }
     }
 
     dispose(): void {
         this.input.dispose()
         this.htmlTexture.dispose()
+        // Whether the panel is displayed belongs to the DOM menu, which may have changed it since.
+        const { display } = this.element.style
         if (this.savedStyle === null) {
             this.element.removeAttribute('style')
         } else {
             this.element.setAttribute('style', this.savedStyle)
         }
+        this.element.style.display = display
     }
 }

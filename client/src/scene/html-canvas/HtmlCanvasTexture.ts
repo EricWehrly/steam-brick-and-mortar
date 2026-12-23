@@ -37,8 +37,8 @@ export class HtmlCanvasTexture {
     readonly texture: THREE.DataTexture
 
     private readonly canvas: HtmlCanvasElement
-    private readonly originalParent: Node | null
-    private readonly originalNextSibling: Node | null
+    /** Holds the element's slot in the DOM menu while it is away. */
+    private readonly placeholder = document.createComment('hosted in a canvas')
     private disposed = false
 
     constructor(
@@ -48,9 +48,6 @@ export class HtmlCanvasTexture {
         private readonly height: number
     ) {
         this.canvas = renderer.domElement as HtmlCanvasElement
-        this.originalParent = element.parentNode
-        this.originalNextSibling = element.nextSibling
-
         this.texture = new THREE.DataTexture(new Uint8Array(width * height * 4), width, height)
         this.texture.colorSpace = THREE.SRGBColorSpace
         this.texture.minFilter = THREE.LinearFilter
@@ -62,6 +59,7 @@ export class HtmlCanvasTexture {
 
         this.canvas.setAttribute('content', 'drawable')
         element.setAttribute('drawable', '')
+        element.replaceWith(this.placeholder)
         this.canvas.appendChild(element)
         this.canvas.addEventListener('paint', this.upload)
         this.canvas.updateElementGeometry(element, { canvasTransform: new DOMMatrix() })
@@ -97,11 +95,9 @@ export class HtmlCanvasTexture {
         this.canvas.removeEventListener('paint', this.upload)
         this.element.removeAttribute('drawable')
         // Restoring to the exact slot keeps the DOM menu's own layout and id lookups intact.
-        if (this.originalParent) {
-            this.originalParent.insertBefore(this.element, this.originalNextSibling)
-        } else {
-            this.element.remove()
-        }
+        // An element that had no parent has no placeholder in the document, so it just comes out.
+        this.element.remove()
+        this.placeholder.replaceWith(this.element)
         if (!this.canvas.querySelector('[drawable]')) {
             this.canvas.removeAttribute('content')
         }

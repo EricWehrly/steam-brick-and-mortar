@@ -62,6 +62,8 @@ import { RenderLoopRegistry } from '../RenderLoopRegistry'
 import type { XRControllerSource } from '../../webxr/XRControllerManager'
 import { VRSettingsMenuShell } from './VRSettingsMenuShell'
 import { UikitPointerBridge } from './UikitPointerBridge'
+import { InputManager } from '../../input/InputManager'
+import { InputAction } from '../../input/InputActions'
 
 // Same "held in front of the viewer" convention GameBoxFoldCoordinator uses, but further out
 // (was -0.6, matching parity with the game box) - the panel itself grew (see
@@ -73,6 +75,8 @@ const GRIP_LOCAL_OFFSET = new THREE.Vector3(0, 0.05, -0.3)
 // Distance in front of the player the panel world-locks to at open time - matches
 // CAMERA_LOCAL_OFFSET's magnitude so the two modes place the panel at the same initial distance.
 const WORLD_LOCK_DISTANCE = 0.9
+/** Menu scroll speed at full stick tilt, in uikit px. */
+const STICK_SCROLL_PX_PER_MS = 0.9
 
 /** Which fixed point the VR settings panel is anchored to while open. 'camera-attached' (default,
  *  settled 2026-08-19) parents it to the camera so it moves with the player's head like a HUD -
@@ -185,6 +189,7 @@ export class VRSettingsPanelCoordinator {
         }
 
         this.attachToAnchor(this.menuShell.container, camera, scene)
+        this.menuShell.setShown(true)
 
         this.active = true
     }
@@ -202,6 +207,7 @@ export class VRSettingsPanelCoordinator {
         // that's about to come right back with the same anchor almost every time. attachToAnchor()
         // only actually reparents when the target genuinely changed.
         this.menuShell.container.visible = false
+        this.menuShell.setShown(false)
 
         this.active = false
     }
@@ -285,10 +291,24 @@ export class VRSettingsPanelCoordinator {
         // Retries until the renderer exists; a no-op once attached.
         this.pointerBridge.attach()
         this.pointerBridge.update()
+        this.scrollFromStick(deltaTime)
         // Component.update()'s own contract: "must only be called for the root component" - the
         // shell's own top-level Container is that root. deltaTime is already milliseconds
         // (RenderLoopRegistry's unit), matching what uikit's own update(delta) example passes.
         this.menuShell.container.update(deltaTime)
+    }
+
+    /** Whatever normally moves the player (XR/gamepad left stick, W/S) scrolls the open menu;
+     *  movement is paused while a menu is open but the axes still resolve. */
+    private scrollFromStick(deltaTime: number): void {
+        const actions = InputManager.getActiveInstance()?.actionResolver
+        if (!actions) {
+            return
+        }
+        const tilt = actions.getAxisValue(InputAction.MoveBack) - actions.getAxisValue(InputAction.MoveForward)
+        if (tilt !== 0) {
+            this.menuShell.scrollBy(tilt * STICK_SCROLL_PX_PER_MS * deltaTime)
+        }
     }
 
     dispose(): void {
