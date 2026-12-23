@@ -75,6 +75,15 @@ export class SceneSignManager {
     private static readonly ABOVE_SHELF_DEFAULT_Y_OFFSET = 0.6
     private static readonly SIGN_Z_FACE_PLAYER = 0.01
 
+    // World position: over the aisle ahead of spawn. Higher than 2.2 covers the wall title
+    // as seen from spawn.
+    private static readonly ENTRANCE_NEON = {
+        uniqueIdentifier: 'neon-entrance',
+        text: 'steam',
+        position: new THREE.Vector3(0, 2.2, -3),
+        color: 0xff6a00,
+    } as const
+
     // Tech debt: docs/roadmaps/tech-debt.md → SceneSignManager scene access pattern
     constructor() {
         this.scene = DataManager.getInstance().getOrThrow<THREE.Scene>(DataKey.MainScene)
@@ -133,6 +142,23 @@ export class SceneSignManager {
         this.roomHeight = detail.dimensions.height
         // TODO(layout): replace with layout coordinator invalidation.
         this.syncSteamLibraryBlockSign()
+        this.placeEntranceNeonSign()
+    }
+
+    /**
+     * Placed from RoomResized, not the constructor: LightFactory must already be listening for
+     * the sign's glow-light request. Placed once, because removing a neon sign leaves its light.
+     */
+    private placeEntranceNeonSign(): void {
+        const { uniqueIdentifier, text, position, color } = SceneSignManager.ENTRANCE_NEON
+        if (this.rendererByIdentifier.has(uniqueIdentifier)) return
+
+        this.placeSign('neon-tube', {
+            uniqueIdentifier,
+            text,
+            anchorPosition: position,
+            style: { color },
+        })
     }
 
     /**
@@ -235,10 +261,6 @@ export class SceneSignManager {
     }
 
 
-    /**
-     * TD(neon-skeleton): neon entrance sign disabled — stroke-skeleton rendering not yet implemented.
-     * See docs/plans/neon-stroke-skeleton-plan.md to re-enable.
-     */
     /**
      * Font: helvetiker_bold.typeface.json (MgOpen license — see THIRD_PARTY_LICENSES.md)
      * TD: add helvetiker copyright to credits UI before public release (phase 3).

@@ -178,4 +178,26 @@ describe('SceneSignManager — lifecycle', () => {
         expect(canvasSetSignSpy).not.toHaveBeenCalled()
         manager.dispose()
     })
+
+    it('places the neon entrance sign on the first RoomResized', () => {
+        const manager = new SceneSignManager()
+        expect(neonSetSignSpy).not.toHaveBeenCalled()
+        EventManager.getInstance().emit<RoomResizedEvent>(RoomEventTypes.Resized, {
+            dimensions: { width: 22, depth: 16, height: 3.2 },
+        })
+        expect(neonSetSignSpy).toHaveBeenCalledOnce()
+        expect(neonSetSignSpy.mock.calls[0][0]).toMatchObject({ uniqueIdentifier: 'neon-entrance', text: 'steam' })
+        manager.dispose()
+    })
+
+    it('does not place the neon sign again on later resizes', () => {
+        const manager = new SceneSignManager()
+        for (const depth of [16, 24]) {
+            EventManager.getInstance().emit<RoomResizedEvent>(RoomEventTypes.Resized, {
+                dimensions: { width: 22, depth, height: 3.2 },
+            })
+        }
+        expect(neonSetSignSpy).toHaveBeenCalledOnce()
+        manager.dispose()
+    })
 })

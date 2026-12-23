@@ -1,6 +1,6 @@
 # Plan: Neon Sign Stroke-Skeleton Rendering
 
-**Status:** Deferred — neon entrance sign disabled pending implementation  
+**Status:** Deferred — the entrance sign ships with outline tubes meanwhile  
 **Target phase:** Phase 3 (Polish)  
 **Effort estimate:** Medium-large spike (2–4 days)
 
@@ -111,7 +111,6 @@ and revisit if the font file becomes a compliance concern at public release.
 ## Current state
 
 - `NeonTubeSignRenderer` and `NeonGeometryWorker` are intact and tested
-- Neon entrance sign spawn is disabled in `SceneSignManager.syncNeonEntranceSign()`
-  (one commented-out line — trivial to re-enable)
-- `BlockLetterSignRenderer` is also disabled pending the font file decision
-- See `docs/roadmaps/phase3-ready-for-everyone.md` Feature 10.1 for roadmap entry
+- The entrance sign is live with outline tubes (`SceneSignManager.placeEntranceNeonSign`)
+- `removeSign` does not release a neon sign's glow light, so a sign that is re-placed stacks lights
+- See [`neon-sign-stroke-skeleton`](../features/neon-sign-stroke-skeleton.md) for the feature entry

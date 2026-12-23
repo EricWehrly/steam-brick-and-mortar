@@ -115,11 +115,11 @@ function parseGlyphPaths(glyph: FontGlyph, resolution: number, segments: number)
             const y = parseFloat(parts[i++]) / resolution
             current.push({ x, y })
         } else if (cmd === 'q') {
-            // quadratic bezier — control point + end point
-            const cpX = parseFloat(parts[i++]) / resolution
-            const cpY = parseFloat(parts[i++]) / resolution
+            // quadratic bezier — typeface.js stores the END point before the control point
             const endX = parseFloat(parts[i++]) / resolution
             const endY = parseFloat(parts[i++]) / resolution
+            const cpX = parseFloat(parts[i++]) / resolution
+            const cpY = parseFloat(parts[i++]) / resolution
             const start = current[current.length - 1]
             for (let s = 1; s <= segments; s++) {
                 const t = s / segments
@@ -130,13 +130,13 @@ function parseGlyphPaths(glyph: FontGlyph, resolution: number, segments: number)
                 })
             }
         } else if (cmd === 'b') {
-            // cubic bezier
+            // cubic bezier — end point first, as above
+            const endX = parseFloat(parts[i++]) / resolution
+            const endY = parseFloat(parts[i++]) / resolution
             const cp1X = parseFloat(parts[i++]) / resolution
             const cp1Y = parseFloat(parts[i++]) / resolution
             const cp2X = parseFloat(parts[i++]) / resolution
             const cp2Y = parseFloat(parts[i++]) / resolution
-            const endX = parseFloat(parts[i++]) / resolution
-            const endY = parseFloat(parts[i++]) / resolution
             const start = current[current.length - 1]
             for (let s = 1; s <= segments; s++) {
                 const t = s / segments
