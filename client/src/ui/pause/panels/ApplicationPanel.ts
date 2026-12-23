@@ -43,10 +43,15 @@ export class ApplicationPanel extends PauseMenuPanel {
         this.eventManager = eventManager
     }
 
+    private readonly onMirrorHeadsetToggled = (checked: boolean): void => {
+        this.updateSetting('mirrorHeadsetToWindow', checked)
+    }
+
     public render(): string {
         const currentSettings = this.appSettings.getAllSettings()
         return renderTemplate(applicationPanelTemplate, {
-            autoSave: currentSettings.autoSave
+            autoSave: currentSettings.autoSave,
+            mirrorHeadsetToWindow: currentSettings.mirrorHeadsetToWindow
         })
     }
 
@@ -61,6 +66,10 @@ export class ApplicationPanel extends PauseMenuPanel {
             {
                 toggleId: 'auto-save-toggle',
                 onChange: (checked) => this.updateSetting('autoSave', checked)
+            },
+            {
+                toggleId: 'mirror-headset-toggle',
+                onChange: this.onMirrorHeadsetToggled
             }
         ])
     }
@@ -98,7 +107,8 @@ export class ApplicationPanel extends PauseMenuPanel {
     private refreshSettingsDisplay(): void {
         const currentSettings = this.appSettings.getAllSettings()
         const checkboxes = [
-            { id: '#auto-save-toggle', setting: 'autoSave' as const }
+            { id: '#auto-save-toggle', setting: 'autoSave' as const },
+            { id: '#mirror-headset-toggle', setting: 'mirrorHeadsetToWindow' as const }
         ]
         
         checkboxes.forEach(({ id, setting }) => {
