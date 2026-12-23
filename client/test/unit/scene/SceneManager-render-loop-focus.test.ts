@@ -17,6 +17,11 @@ const mockRenderer = {
     setAnimationLoop: vi.fn(),
 }
 const mockPipelineRender = vi.fn()
+const mockMirrorFrame = vi.fn()
+
+vi.mock('../../../src/scene/HeadsetMirror', () => ({
+    HeadsetMirror: vi.fn().mockImplementation(function () { return { renderFrame: mockMirrorFrame } }),
+}))
 
 vi.mock('../../../src/debug/ThreeWebGLRendererDebug', () => ({
     ThreeWebGLRendererDebug: vi.fn().mockImplementation(function () { return mockRenderer }),
@@ -71,6 +76,7 @@ describe('SceneManager — render loop while unfocused', () => {
         setFocused(true)
         renderFrame()
         expect(mockPipelineRender).toHaveBeenCalledTimes(1)
+        expect(mockMirrorFrame).not.toHaveBeenCalled()
     })
 
     it('keeps drawing XR frames while the desktop window is unfocused', () => {
@@ -78,6 +84,7 @@ describe('SceneManager — render loop while unfocused', () => {
         mockRenderer.xr.isPresenting = true
         renderFrame()
         expect(mockRenderer.render).toHaveBeenCalledTimes(1)
+        expect(mockMirrorFrame).toHaveBeenCalledTimes(1)
     })
 
     it('never touches the animation loop on focus changes', () => {

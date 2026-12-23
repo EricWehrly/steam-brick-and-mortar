@@ -23,6 +23,7 @@ import { RenderPipelineManagerDebug } from '../debug/RenderPipelineManagerDebug'
 import { XrRenderPipeline } from './XrRenderPipeline'
 import { SkyboxManager, SkyboxPresets } from './SkyboxManager'
 import { PropRenderer } from './PropRenderer'
+import { HeadsetMirror } from './HeadsetMirror'
 import { DataManager } from '../core/data/DataManager'
 import { DataDomain, DataKey } from '../core/data/DataTypes'
 import { RenderLoopRegistry } from './RenderLoopRegistry'
@@ -67,6 +68,7 @@ export class SceneManager {
     private renderer: THREE.WebGLRenderer
     private renderPipelineManager: RenderPipelineManager
     private readonly xrRenderPipeline: XrRenderPipeline
+    private readonly headsetMirror: HeadsetMirror
     private propRenderer: PropRenderer | null = null
     private skyboxManager: SkyboxManager
     private renderLoopRegistry: RenderLoopRegistry
@@ -123,6 +125,7 @@ export class SceneManager {
         this.setupRenderer()
         this.setupEnvironmentLighting()
         this.setupCamera()
+        this.headsetMirror = new HeadsetMirror(this.renderer, this.scene, this.camera)
         // RenderPipelineManagerDebug self-gates on UrlUtils.isDiagnosticsEnabled() — safe to
         // always construct, matching ThreeWebGLRendererDebug/SceneManagerDebug's own pattern.
         this.renderPipelineManager = new RenderPipelineManagerDebug(this.renderer, this.scene, this.camera)
@@ -209,8 +212,8 @@ export class SceneManager {
         // RenderPipelineManager's EffectComposer sets renderer.autoClear = false at construction
         // (postprocessing's EffectComposer.setRenderer() - it manages clearing itself, per-pass,
         // inside composer.render()). The XR render path in startRenderLoop() bypasses the composer
-        // entirely and calls this.renderer.render() directly (XR takes over projection;
-        // post-processing is skipped in VR), so with autoClear left false nothing ever clears the
+        // and goes through XrRenderPipeline, which renders without clearing by hand (XR takes over
+        // projection), so with autoClear left false nothing ever clears the
         // color/depth buffer for the whole session - every frame's draws accumulate on top of
         // every previous frame's stale depth data. Root cause of the Edge/WebView2 "advancing
         // darkness" bug (progressive geometry dropout, absent in Chrome - the WebXR spec doesn't
@@ -264,6 +267,9 @@ export class SceneManager {
                 this.renderPipelineManager.render()
             }
             this.renderLoopRegistry.afterRender()
+
+            // After afterRender(), so renderer.info still describes the headset pass there.
+            if (this.renderer.xr.isPresenting) this.headsetMirror.renderFrame()
         }
         this.renderer.setAnimationLoop(renderFrame)
     }
