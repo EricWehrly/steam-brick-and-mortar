@@ -64,11 +64,8 @@ describe('LayoutControlPanel', () => {
         const groupSelect = document.querySelector('.layout-sort-control-group select[title="Group mode"]') as HTMLSelectElement
         const sortSelect = document.querySelector('.layout-sort-control-group select[title="Sort order"]') as HTMLSelectElement
 
-        expect(optionValues(groupSelect)).toEqual(expect.arrayContaining(['by-playtime', 'none']))
-        expect(optionValues(groupSelect)).not.toContain('by-recency')
-        expect(optionValues(groupSelect)).not.toContain('by-user-collection')
-        expect(optionValues(sortSelect)).toEqual(expect.arrayContaining(['alphabetical', 'by-playtime']))
-        expect(optionValues(sortSelect)).not.toContain('by-last-played')
+        expect(optionValues(groupSelect)).toEqual(['none'])
+        expect(optionValues(sortSelect)).toEqual(['alphabetical'])
     })
 
     it('expands group/sort options after GameDataReady reveals recency data', () => {

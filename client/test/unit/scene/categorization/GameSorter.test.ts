@@ -250,7 +250,35 @@ describe('GameSorter', () => {
 
         const payload = lastEmittedPayload(GameEventTypes.SectionsReady)
         expect(payload.groupMode).toBe('by-user-collection')
-        expect(payload.sortMode).toBe('by-last-played')
+        expect(payload.sortMode).toBe('by-playtime')
+    })
+
+    it.each([
+        ['genres and playtime', [makeGame(1, 0, 100, 'Action')], 'by-genre', 'by-playtime'],
+        ['playtime only', [makeGame(1, 0, 100)], 'by-playtime', 'by-playtime'],
+        ['genres only', [makeGame(1, 0, 0, 'Action')], 'by-genre', 'alphabetical'],
+        ['nothing', [makeGame(1)], 'none', 'alphabetical'],
+    ])('authenticated default without last-played data, with %s', (_label, games, groupMode, sortMode) => {
+        mockGames = games
+        new GameSorter()
+        fireGameDataReady()
+
+        const payload = lastEmittedPayload(GameEventTypes.SectionsReady)
+        expect(payload.groupMode).toBe(groupMode)
+        expect(payload.sortMode).toBe(sortMode)
+    })
+
+    it('re-chooses defaults when a later library lacks data for the active modes', () => {
+        mockGames = [makeGame(1, Math.floor(Date.now() / 1000) - 3600, 100)]
+        new GameSorter()
+        fireGameDataReady()
+
+        mockGames = [makeGame(2, 0, 100, 'Action')]
+        fireGameDataReady()
+
+        const payload = lastEmittedPayload(GameEventTypes.SectionsReady)
+        expect(payload.groupMode).toBe('by-genre')
+        expect(payload.sortMode).toBe('by-playtime')
     })
 
     it('falls back past by-user-collection when coverage is below the configured threshold', () => {
@@ -272,7 +300,7 @@ describe('GameSorter', () => {
     it('produces only Never Played section when no recently-played data exists', () => {
         mockGames = [makeGame(1, 0), makeGame(2, 0)]
         new GameSorter()
-        fireGameDataReady()
+        fireArrangementRequested('by-recency', 'by-last-played')
 
         const payload = lastEmittedPayload(GameEventTypes.SectionsReady)
         expect(payload.sections).toHaveLength(1)

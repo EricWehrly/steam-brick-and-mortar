@@ -9,10 +9,17 @@
  * TextureWorker and PixelDataCache, not SteamApiClient.
  * 
  * Run with: yarn test:live
+ *
+ * The non-owner tests need VITE_TEST_NON_OWNER_STEAMID in client/.env.test.local (gitignored):
+ * the SteamID64 of any public profile other than the API key owner's. Skipped without it.
  */
 
 import { describe, it, expect, beforeAll } from 'vitest'
 import { SteamApiClient } from '../../src/steam'
+import { computeAvailableDimensions } from '../../src/ui/TaxonomyOptionAvailability'
+import { SortModes } from '../../src/types/LayoutTypes'
+
+const NON_OWNER_STEAMID = import.meta.env.VITE_TEST_NON_OWNER_STEAMID as string | undefined
 
 describe('Steam API Live Tests - Essential Validation', () => {
     let client: SteamApiClient
@@ -52,6 +59,20 @@ describe('Steam API Live Tests - Essential Validation', () => {
             // This test validates that batching requests settles cleanly under load.
             expect(results.length).toBe(3)
             expect(results.every(r => r.status === 'fulfilled' || r.status === 'rejected')).toBe(true)
+        }, 15000)
+    })
+
+    describe.skipIf(!NON_OWNER_STEAMID)('A library that does not belong to the API key owner', () => {
+        it('has playtime but no last-played dates, so that sort is not offered', async () => {
+            const { games } = await client.getUserGames(NON_OWNER_STEAMID!)
+
+            // Guards against passing on an empty or private-playtime profile.
+            expect(games.some(game => game.playtime_forever > 0)).toBe(true)
+            expect(games.filter(game => (game.rtime_last_played ?? 0) > 0)).toHaveLength(0)
+
+            const { sortModes } = computeAvailableDimensions(games)
+            expect(sortModes.has(SortModes.ByPlaytime)).toBe(true)
+            expect(sortModes.has(SortModes.ByLastPlayed)).toBe(false)
         }, 15000)
     })
 })

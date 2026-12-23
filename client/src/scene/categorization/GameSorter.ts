@@ -15,13 +15,11 @@
  * Emits SectionsReady with the resulting sections + provenance (groupMode, sortMode).
  *
  * Default arrangement, first qualifying rank wins (see docs/plans/taxonomy-data-event-plan.md
- * "Preference order, codified once"):
- *   1. GroupMode.ByUserCollection + SortMode.ByLastPlayed  — if user-collection coverage across
- *      the current library crosses AppSettings.taxonomyCoverageThreshold (default 50%).
- *      Desktop-only in practice (user_collections is only ever populated by the local-scan
- *      channel), but the check itself is presence-driven, not a platform check.
- *   2. GroupMode.ByRecency + SortMode.ByLastPlayed  — authenticated, no qualifying collection data.
- *   3. GroupMode.ByGenre + SortMode.ByPlaytime  — anonymous/demo fallback, unchanged.
+ * "Preference order, codified once"). Only modes computeAvailableDimensions offers are chosen.
+ *   Group: ByUserCollection (coverage crosses AppSettings.taxonomyCoverageThreshold) →
+ *          ByRecency (authenticated) → ByGenre → ByPlaytime → None
+ *   Sort:  ByLastPlayed (only under ByUserCollection/ByRecency) → ByPlaytime → Alphabetical
+ * The defaults are re-chosen if a later library lacks the data for the active modes.
  *
  * Re-exports bucket helpers (moved to GroupResolver) for backward-compat callers.
  */
@@ -44,6 +42,8 @@ import type { SteamGameData } from '../game-box/types/GameData'
 import { SteamIntegration } from '../../steam-integration/SteamIntegration'
 import { resolveGroups } from './GroupResolver'
 import { sortSections } from './SectionSorter'
+import { computeAvailableDimensions } from '../../ui/TaxonomyOptionAvailability'
+import type { AvailableDimensions } from '../../ui/TaxonomyOptionAvailability'
 import { GameLayoutConstants } from '../props/shared/GameBoxUtils'
 
 const SHELF_BATCH_SIZE = GameLayoutConstants.GAMES_PER_SURFACE * GameLayoutConstants.SURFACES_PER_SHELF
@@ -105,9 +105,16 @@ export class GameSorter {
     }
 
     private handleGameDataReady(): void {
-        if (this.activeGroupMode === null || this.activeSortMode === null) {
-            const games = DataManager.getInstance().get<SteamGameData[]>('steam.games') ?? []
-            const defaults = this.chooseDefaultModes(games)
+        const games = DataManager.getInstance().get<SteamGameData[]>('steam.games') ?? []
+        // Choosing from an empty list would lock in the no-data fallbacks.
+        if (games.length === 0) return
+
+        const available = computeAvailableDimensions(games)
+        if (
+            this.activeGroupMode === null || this.activeSortMode === null ||
+            !available.groupModes.has(this.activeGroupMode) || !available.sortModes.has(this.activeSortMode)
+        ) {
+            const defaults = this.chooseDefaultModes(games, available)
             this.activeGroupMode = defaults.groupMode
             this.activeSortMode = defaults.sortMode
         }
@@ -115,21 +122,26 @@ export class GameSorter {
     }
 
     /** First qualifying rank wins - see the class doc comment for the full preference order. */
-    private chooseDefaultModes(games: SteamGameData[]): { groupMode: GroupMode; sortMode: SortMode } {
+    private chooseDefaultModes(
+        games: SteamGameData[],
+        { groupModes, sortModes }: AvailableDimensions
+    ): { groupMode: GroupMode; sortMode: SortMode } {
         const coverage = this.getUserCollectionTaxonomyCoverage(games)
         const threshold = AppSettings.get('taxonomyCoverageThreshold')
+        const fallbackSort = sortModes.has(SortModes.ByPlaytime) ? SortModes.ByPlaytime : SortModes.Alphabetical
+        const historySort = sortModes.has(SortModes.ByLastPlayed) ? SortModes.ByLastPlayed : fallbackSort
 
         if (coverage >= threshold) {
-            return { groupMode: GroupModes.ByUserCollection, sortMode: SortModes.ByLastPlayed }
-        } else {
-            GameSorter.logger.info(`Skipping group by user collections: coverage ${coverage} < threshold ${threshold}`)
+            return { groupMode: GroupModes.ByUserCollection, sortMode: historySort }
+        }
+        GameSorter.logger.info(`Skipping group by user collections: coverage ${coverage} < threshold ${threshold}`)
+
+        if (groupModes.has(GroupModes.ByRecency) && !SteamIntegration.getInstance().isAnonymous()) {
+            return { groupMode: GroupModes.ByRecency, sortMode: historySort }
         }
 
-        if (!SteamIntegration.getInstance().isAnonymous()) {
-            return { groupMode: GroupModes.ByRecency, sortMode: SortModes.ByLastPlayed }
-        }
-
-        return { groupMode: GroupModes.ByGenre, sortMode: SortModes.ByPlaytime }
+        const groupMode = [GroupModes.ByGenre, GroupModes.ByPlaytime].find(mode => groupModes.has(mode))
+        return { groupMode: groupMode ?? GroupModes.None, sortMode: fallbackSort }
     }
 
     // TODO: can we pass 'user_collections' as a param to this method to make it more generic?

@@ -5,11 +5,12 @@
  * over the current game list - callers re-run this whenever new data might have landed
  * (GameDataReady, TaxonomyDataReady) rather than trusting event payloads.
  *
- * Two baseline options (None, Alphabetical) and one field that's always populated even if often
- * zero (ByPlaytime, since playtime_forever always exists) are unconditionally available. Every
- * other dimension only appears once at least one game in the current list actually carries that
- * data - matching the "not-yet-fetched, but reachable" vs "channel-exclusive" distinction in
- * docs/architecture/sort-filter-data-provenance.md. This is a presence gate, not a coverage
+ * Only None and Alphabetical are unconditional. Every other dimension appears once at least one
+ * game in the current list carries a usable value - matching the "not-yet-fetched, but
+ * reachable" vs "channel-exclusive" distinction in
+ * docs/architecture/sort-filter-data-provenance.md. Zero counts as no data: Steam reports
+ * playtime_forever 0 for every game on a private-playtime profile, omits rtime_last_played for
+ * anyone but the API key owner, and SteamSpy's userscore is 0 when it has none. This is a presence gate, not a coverage
  * gate - unlike AppSettings.taxonomyCoverageThreshold (which only gates *default selection*),
  * an option shows up here the moment even one game has the data, since more will stream in.
  */
@@ -31,19 +32,22 @@ function hasAnyTags(game: SteamGameData): boolean {
 
 export function computeAvailableDimensions(games: readonly SteamGameData[]): AvailableDimensions {
     const hasRecency = games.some(game => (game.rtime_last_played ?? 0) > 0)
+    const hasPlaytime = games.some(game => (game.playtime_forever ?? 0) > 0)
     const hasGenres = games.some(game => (game.genres?.length ?? 0) > 0)
     const hasTags = games.some(hasAnyTags)
-    const hasRating = games.some(game => game.userscore !== undefined)
+    const hasRating = games.some(game => (game.userscore ?? 0) > 0)
     const hasUserCollections = games.some(game => (game.user_collections?.length ?? 0) > 0)
 
-    const groupModes = new Set<GroupMode>([GroupModes.None, GroupModes.ByPlaytime])
+    const groupModes = new Set<GroupMode>([GroupModes.None])
+    if (hasPlaytime) groupModes.add(GroupModes.ByPlaytime)
     if (hasRecency) groupModes.add(GroupModes.ByRecency)
     if (hasGenres) groupModes.add(GroupModes.ByGenre)
     if (hasTags) groupModes.add(GroupModes.ByTag)
     if (hasRating) groupModes.add(GroupModes.ByRating)
     if (hasUserCollections) groupModes.add(GroupModes.ByUserCollection)
 
-    const sortModes = new Set<SortMode>([SortModes.Alphabetical, SortModes.ByPlaytime])
+    const sortModes = new Set<SortMode>([SortModes.Alphabetical])
+    if (hasPlaytime) sortModes.add(SortModes.ByPlaytime)
     if (hasRecency) sortModes.add(SortModes.ByLastPlayed)
     if (hasRating) sortModes.add(SortModes.ByRating)
 
