@@ -25,6 +25,16 @@ import { Logger } from '../utils/Logger'
  */
 const REFERENCE_SPACE_FALLBACK_ORDER: ReadonlyArray<XRReferenceSpaceType> = ['local-floor', 'bounded-floor', 'local', 'viewer']
 
+/**
+ * three.js renders through a WebXR projection layer whenever `XRWebGLBinding` offers one, and a
+ * session set up that way in Edge/WebView2 159 never receives a frame (the headset shows the
+ * browser's "page isn't responding" screen). Without the method, three.js uses `XRWebGLLayer`.
+ */
+function hideProjectionLayerSupport(): void {
+    const binding = (globalThis as { XRWebGLBinding?: { readonly prototype: object } }).XRWebGLBinding
+    if (binding) Reflect.deleteProperty(binding.prototype, 'createProjectionLayer')
+}
+
 export interface WebXRCapabilities {
     isSupported: boolean
     supportsImmersiveVR: boolean
@@ -156,7 +166,7 @@ export class WebXRManager {
             WebXRManager.logger.info(`Using XR reference space: ${referenceSpaceType}`)
             this.renderer.xr.setReferenceSpaceType(referenceSpaceType)
 
-            // Set the session on the renderer
+            hideProjectionLayerSupport()
             await this.renderer.xr.setSession(session)
 
             // Set up session event listeners

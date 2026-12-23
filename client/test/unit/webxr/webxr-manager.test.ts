@@ -91,6 +91,32 @@ describe('WebXRManager Unit Tests', () => {
     });
   });
 
+  describe('Session rendering path', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('hides projection layer support before three.js sets up the session', async () => {
+      class MockXRWebGLBinding {
+        createProjectionLayer() {}
+      }
+      vi.stubGlobal('XRWebGLBinding', MockXRWebGLBinding);
+      vi.stubGlobal('navigator', {
+        xr: {
+          isSessionSupported: vi.fn().mockResolvedValue(true),
+          requestSession: vi.fn().mockResolvedValue(createMockSession(['local-floor'])),
+        }
+      });
+      let offeredAtSetup: boolean | undefined;
+      vi.mocked(mockRenderer.xr.setSession).mockImplementation(async () => {
+        offeredAtSetup = 'createProjectionLayer' in MockXRWebGLBinding.prototype;
+      });
+
+      await manager.checkCapabilities();
+      await manager.startVRSession();
+
+      expect(offeredAtSetup).toBe(false);
+    });
+  });
+
   describe('Callback Handling', () => {
     it('should accept and update callbacks', () => {
       const callbacks = {
