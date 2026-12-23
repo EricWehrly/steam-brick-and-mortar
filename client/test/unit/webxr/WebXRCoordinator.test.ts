@@ -104,6 +104,14 @@ describe('WebXRCoordinator', () => {
         expect(xrControllerManagerMock.setup).toHaveBeenCalledWith(renderer)
     })
 
+    it('finishes setup while the XR runtime has not answered the support check', async () => {
+        webXRManagerMock.checkCapabilities.mockReturnValueOnce(new Promise(() => {}))
+
+        await coordinator.setupWebXR({ xr: {} } as unknown as THREE.WebGLRenderer)
+
+        expect(inputManagerMock.startListening).toHaveBeenCalled()
+    })
+
     it('forwards the real XR session to the controller manager on session start/end', () => {
         webXRManagerMock.getCurrentSession.mockReturnValue('fake-session' as unknown as XRSession)
 

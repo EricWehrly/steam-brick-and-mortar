@@ -231,13 +231,19 @@ export class SceneManager {
         }
     }
 
-    private renderLoopCallback: (() => void) | null = null
+    private isAppFocused = true
 
     public startRenderLoop() {
         let lastTime = performance.now()
         const scheduler = FrameBudgetScheduler.getInstance()
 
-        this.renderLoopCallback = () => {
+        const renderFrame = () => {
+            // Skip the frame rather than unsetting the loop. XR frames must keep drawing while
+            // the desktop window is unfocused (the headset shows SteamVR's loading grid
+            // otherwise), and three.js setAnimationLoop() during a session also starts a second,
+            // window-driven loop.
+            if (!this.isAppFocused && !this.renderer.xr.isPresenting) return
+
             const now = performance.now()
             const deltaTime = now - lastTime
             lastTime = now
@@ -256,25 +262,11 @@ export class SceneManager {
             }
             this.renderLoopRegistry.afterRender()
         }
-        this.renderer.setAnimationLoop(this.renderLoopCallback)
-    }
-
-    private pauseRenderLoop(): void {
-        this.renderer.setAnimationLoop(null)
-    }
-
-    private resumeRenderLoop(): void {
-        if (this.renderLoopCallback) {
-            this.renderer.setAnimationLoop(this.renderLoopCallback)
-        }
+        this.renderer.setAnimationLoop(renderFrame)
     }
 
     private handleVisibilityChanged(event: CustomEvent<VisibilityChangedEvent>): void {
-        if (event.detail.visible) {
-            this.resumeRenderLoop()
-        } else {
-            this.pauseRenderLoop()
-        }
+        this.isAppFocused = event.detail.visible
     }
 
     public getScene(): THREE.Scene {
@@ -298,7 +290,6 @@ export class SceneManager {
     public dispose() {
         this.cameraSettingsApplier.dispose()
         this.renderer.setAnimationLoop(null)
-        this.renderLoopCallback = null
         this.skyboxManager.dispose()
         this.propRenderer?.dispose()
         this.envRenderTarget?.dispose()

@@ -4,6 +4,14 @@ Active bugs and issues that need investigation or fixing.
 
 ## High Priority
 
+### VR from a Chromium browser: headset stays on SteamVR "Waiting..." [vr-support]
+**Status**: 🔴 Open  
+**Reported**: 2026-12-22  
+**Description**: Edge, Chrome and the public immersive-web sample start a session through SteamVR, but the headset never leaves "Waiting...". Chromium's sandbox around its XR process is the cause; `--disable-features=XRSandbox` does not lift it. The desktop app is unaffected.  
+**Workaround**: launch the browser with `--no-sandbox` and a throwaway `--user-data-dir`, and load only pages you trust.
+
+---
+
 ### Unnamed meshes inflating draw calls — PropRenderer atmospheric props
 **Status**: 🔴 Open  
 **Reported**: 2026-04-14  

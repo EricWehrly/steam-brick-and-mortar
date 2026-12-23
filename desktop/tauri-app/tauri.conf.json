@@ -13,7 +13,8 @@
         "title": "Steam Brick and Mortar",
         "width": 1440,
         "height": 900,
-        "resizable": true
+        "resizable": true,
+        "additionalBrowserArgs": "--no-sandbox --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection"
       }
     ],
     "security": {
