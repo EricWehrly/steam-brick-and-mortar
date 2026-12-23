@@ -4,24 +4,11 @@ Active bugs and issues that need investigation or fixing.
 
 ## High Priority
 
-### Desktop VR: headset stays on SteamVR "Waiting..." from any Chromium browser [vr-support]
-**Status**: 🟡 Desktop app fixed with `--no-sandbox`, confirmed in the headset; browsers stay affected  
+### VR from a Chromium browser: headset stays on SteamVR "Waiting..." [vr-support]
+**Status**: 🔴 Open  
 **Reported**: 2026-12-22  
-**Description**: Tauri/WebView2, Edge, Chrome and the public immersive-web sample connect to SteamVR's OpenXR runtime and present, but `vrcompositor.txt` counts every frame as `Startup` and the headset never leaves "Waiting...". A native OpenXR app (Godot, Vulkan) on the same machine works. PICO 4 via PICO Connect, SteamVR 2.19.7 and 2.18.4, Chromium 159, RTX 3080.  
-**Cause**: Chromium's app container around its XR process. Edge launched with `--no-sandbox` shows the scene. Which SteamVR resource the container blocks is unknown.  
-**Trap**: `--disable-features=XRSandbox` does nothing here; the XR process stays in an app container.  
-**SteamVR as administrator**: no VR button, and `xrclient_msedgewebview2.txt` says `Unable to open process id=N from pipe SteamVR_Namespace ... Access is denied`: `vrserver` is elevated and the app is not. PICO Connect runs elevated (manifest `highestAvailable`), so Steam it launches is too. Exit Steam and start it normally. Later clients can then hang on `WaitNamedPipe SteamVR_Namespace failed` until restart.  
-**Fix**: `additionalBrowserArgs` in `desktop/tauri-app/tauri.conf.json`. In a browser, launch with `--no-sandbox` and a throwaway `--user-data-dir`, and load only pages you trust.  
-**Same symptom elsewhere**: [vive-webxr-bridge](https://github.com/wilenkristoffer/vive-webxr-bridge/blob/main/docs/how-it-works.md), SteamVR 2.17.10 with Chromium 155.
-
----
-
-### Desktop VR: session starts but the headset shows "page isn't responding" [vr-support]
-**Status**: ✅ Fixed, confirmed in the headset  
-**Reported**: 2026-12-22  
-**Description**: Enter VR starts a session, the headset shows an empty room and Chromium's "page isn't responding" box. The page gets no XR frames (one `requestAnimationFrame`, zero callbacks) while staying responsive.  
-**Cause**: three.js renders through a WebXR projection layer when `XRWebGLBinding.prototype.createProjectionLayer` exists, and Edge/WebView2 159 delivers no frames to such a session, with or without the `layers` session feature. With `XRWebGLLayer` the same machine delivered ~90 frames per second.  
-**Fix**: `hideProjectionLayerSupport()` in `client/src/webxr/WebXRManager.ts`. Remove it only after a projection-layer session delivers frames.
+**Description**: Edge, Chrome and the public immersive-web sample start a session through SteamVR, but the headset never leaves "Waiting...". Chromium's sandbox around its XR process is the cause; `--disable-features=XRSandbox` does not lift it. The desktop app is unaffected.  
+**Workaround**: launch the browser with `--no-sandbox` and a throwaway `--user-data-dir`, and load only pages you trust.
 
 ---
 
