@@ -25,13 +25,13 @@ never exist on this channel" becomes the honest answer.
 | Sort/filter dimension | Field(s) | Source | Channel | Cost / availability |
 |---|---|---|---|---|
 | By name | `name` | Ownership payload (`GetOwnedGames` / bookmarklet `OwnedGames`) | Web + desktop | Free, always present |
-| By playtime | `playtime_forever` | Ownership payload | Web + desktop | Free, always present |
-| By last played | `rtime_last_played` | Ownership payload | Web + desktop | Free, present if ever played |
+| By playtime | `playtime_forever` | Ownership payload | Web + desktop | Free. 0 for every game on a private-playtime profile |
+| **By last played** | `rtime_last_played` | Desktop: local `localconfig.vdf`. Web: ownership payload, API key owner only | **Desktop; not available to web users** | Steam's Web API returns it only for the API key owner's own account (dev testing), never for anyone else. Desktop's local scan reads it from disk. Bookmarklet import is unverified |
 | By genre | `genres` | Steam `appdetails` (Lambda-proxied, or bookmarklet-direct per `steam-store-appdetails-cors-research.md`) | Web + desktop | One request per new appid, cached forever (S3 + client `AppDetailsCache`) once fetched |
 | By category (Co-op, Controller Support, etc.) | `categories` | Steam `appdetails`, same as genre | Web + desktop | Same as genre |
 | By developer/publisher | `developers` / `publishers` | Steam `appdetails` | Web + desktop | Same as genre |
 | By community tag | `steamspy_tags` / `steamspy_top_tags` | **SteamSpy** (`steamspy.com/api`), via the hydrator Lambda **or**, as of the [Rust CORS/Lambda Bypass Spike](../plans/rust-cors-bypass-spike.md), a direct desktop fetch | Web (Lambda-only) + desktop (Lambda or direct Rust fetch) | **~1 request/second enforced (`STEAMSPY_DELAY_MS = 1100`), no bulk endpoint, no alternative confirmed yet.** The constraint is latency, not access — see below |
-| By review score | `positive`/`negative`/`userscore`/`owners` | SteamSpy, same path as tags | Web + desktop | Same as tags |
+| By review score | `positive`/`negative`/`userscore`/`owners` | SteamSpy, same path as tags | Web + desktop | Same as tags. `userscore` 0 is usually SteamSpy's empty value, not a score (33 of 38 games in one real library); `positive`/`negative` counts are populated. See act2's rating item |
 | **By user category** | user-defined collection/category buckets (`AppDetailsData.user_collections`) | **Local Steam install only** — `cloud-storage-namespace-1.json` (see `docs/features/local-file-investigation.md`) | **Desktop-only, no web path exists** | ✅ **Implemented** — `LocalSteamDataWriter` writes it, `GroupModes.ByUserCollection` groups by it, gated into the UI by [`taxonomy-data-event-plan.md`](../plans/taxonomy-data-event-plan.md)'s presence-driven option list. Not a rate-limit problem, a channel-access problem: the web client cannot reach this file at all, full stop — this row will never gain a web path the way tags/genres might. |
 
 ## Two different kinds of "we don't have this yet"
