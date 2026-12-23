@@ -14,7 +14,6 @@ vi.mock('../../../../src/scene/html-canvas/HtmlCanvasTexture', () => ({
     isHtmlCanvasSupported: () => true,
     HtmlCanvasTexture: class {
         readonly texture = new Texture()
-        requestPaint(): void {}
         dispose(): void {}
     }
 }))
