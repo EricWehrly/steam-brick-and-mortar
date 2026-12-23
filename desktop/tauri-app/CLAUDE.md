@@ -4,9 +4,14 @@ Rust backend for the desktop app — see root `CLAUDE.md` for project-wide rules
 
 ## WebView2 flags
 
-`additionalBrowserArgs` in `tauri.conf.json` **replaces** wry's default flags, so the two it sets
-are repeated there. `--no-sandbox` is needed for desktop VR (`docs/bugs.md`, `[vr-support]`): the
-webview runs unsandboxed, so it must never load untrusted pages.
+Tauri draws its window through [wry](https://github.com/tauri-apps/wry), its webview library. By
+default wry passes WebView2 `--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection` (no
+Edge selection or PDF pop-up menus, no SmartScreen) and
+`--autoplay-policy=no-user-gesture-required`. Setting `additionalBrowserArgs` in `tauri.conf.json`
+**replaces** both, so it repeats the first; the app plays no audio or video, so it drops the second.
+
+`--no-sandbox` is needed for desktop VR: without it the headset never leaves SteamVR's "Waiting...".
+The webview runs unsandboxed, so it must never load untrusted pages.
 
 ## Building & Testing
 
