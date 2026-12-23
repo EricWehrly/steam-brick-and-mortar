@@ -94,19 +94,20 @@ describe('VRSettingsPanelCoordinator', () => {
         coordinator.init()
         enterVR()
 
-        expect(camera.children).toHaveLength(0)
+        expect(scene.children).toEqual([camera])
     })
 
-    it('activates on the pause menu opening and camera-attaches by default', () => {
+    const findPanel = () => scene.children.find(child => child instanceof Container)
+
+    it('activates on the pause menu opening and world-locks by default', () => {
         coordinator = new VRSettingsPanelCoordinator(EventManager.getInstance(), AppSettings.getInstance())
         coordinator.init()
         enterVR()
 
         EventManager.getInstance().emit<MenuOpenEvent>(UIEventTypes.MenuOpen, { menuType: 'pause' })
 
-        expect(camera.children).toHaveLength(1)
-        expect(camera.children[0]).toBeInstanceOf(Container)
-        expect(camera.children[0].visible).toBe(true)
+        expect(camera.children).toHaveLength(0)
+        expect(findPanel()?.visible).toBe(true)
     })
 
     it('forwards canvas events to the menu tree only, never the whole scene', () => {
@@ -117,7 +118,7 @@ describe('VRSettingsPanelCoordinator', () => {
         runUpdate(coordinator)
 
         expect(forwardEvents).toHaveBeenCalledTimes(1)
-        expect(forwardEvents.mock.calls[0][2]).toBe(camera.children[0])
+        expect(forwardEvents.mock.calls[0][2]).toBe(findPanel())
         expect(forwardEvents.mock.calls[0][2]).not.toBe(scene)
     })
 
@@ -166,7 +167,7 @@ describe('VRSettingsPanelCoordinator', () => {
 
         EventManager.getInstance().emit<MenuOpenEvent>(UIEventTypes.MenuOpen, { menuType: 'debug' })
 
-        expect(camera.children).toHaveLength(0)
+        expect(findPanel()).toBeUndefined()
     })
 
     it('anchors to the camera when grip-attached mode has no grip published', () => {
@@ -355,6 +356,22 @@ describe('VRSettingsPanelCoordinator', () => {
         // Nothing should be listening anymore.
         EventManager.getInstance().emit<MenuOpenEvent>(UIEventTypes.MenuOpen, { menuType: 'pause' })
         expect(camera.children[0].visible).toBe(false)
+    })
+
+    it('re-places a menu left open into a session once the headset has posed the camera', () => {
+        coordinator = new VRSettingsPanelCoordinator(EventManager.getInstance(), AppSettings.getInstance())
+        coordinator.init()
+        coordinator.setShowOnFlatscreen(true)
+        openPauseMenu()
+
+        enterVR()
+        camera.position.set(3, 1.6, 0)
+        runUpdate(coordinator)
+        runUpdate(coordinator)
+        camera.position.set(9, 9, 9)
+        runUpdate(coordinator)
+
+        expect(findPanel()!.position.distanceTo(new THREE.Vector3(3, 1.6, 0))).toBeCloseTo(0.9, 5)
     })
 
     describe('which surface shows', () => {

@@ -73,6 +73,12 @@
     padding: var(--vr-space-md);
 }
 
+/* A tab group's second row, on top of .vr-menu-tab-row: tucked under the row that opened it. */
+.vr-menu-subtab-row {
+    padding-top: 0;
+    padding-left: var(--vr-space-xl);
+}
+
 .vr-menu-tab-label {
     font-size: var(--vr-font-label);
 }

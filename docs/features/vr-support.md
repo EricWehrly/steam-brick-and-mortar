@@ -97,8 +97,7 @@ VR is sequenced late in Act 2 deliberately: after Gate 1 infrastructure is stabl
   which is no longer strictly gated on this sub-scope landing first - see that doc's own sequencing
   note for the updated direction.
 - **New in-world UI thread**: the `category-reference` VR tab (see the migration plan's "world-lock
-  trial" section) already pilots a `world-lock`-anchored, scrollable uikit surface, distinct from
-  the settings menu's `camera-attached` panel - a live "fixed in world vs. attached to viewpoint"
-  comparison. Direction: get one such standalone in-world panel confirmed scrollable (already true
+  trial" section) already pilots a `world-lock`-anchored, scrollable uikit surface. The settings menu
+  is world-locked too: placed once when opened, then still while the head looks around. Direction: get one such standalone in-world panel confirmed scrollable (already true
   for `category-reference`) and eventually tabbable the same way the settings shell is, as a second
   real data point for whatever the uikit Component System designs against.

@@ -15,7 +15,6 @@ export const DISPLAY_UI_SCHEMA: SettingsPanelSchema = {
     id: 'display-ui',
     title: 'UI',
     icon: '🖥️',
-    group: 'Display',
     resettable: true,
     sections: [
         {

@@ -21,6 +21,7 @@ import './VRMenuTheme'
 export const MENU_CLASS = {
     menuRoot: 'vr-menu-root',
     menuTabRow: 'vr-menu-tab-row',
+    menuSubtabRow: 'vr-menu-subtab-row',
     menuTabLabel: 'vr-menu-tab-label',
     menuContentArea: 'vr-menu-content-area',
 
