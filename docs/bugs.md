@@ -5,7 +5,7 @@ Active bugs and issues that need investigation or fixing.
 ## High Priority
 
 ### Desktop VR: headset stays on SteamVR "Waiting..." from any Chromium browser [vr-support]
-**Status**: 🟡 Desktop app passes `--no-sandbox` (headset check pending); browsers stay affected  
+**Status**: 🟡 Desktop app fixed with `--no-sandbox`, confirmed in the headset; browsers stay affected  
 **Reported**: 2026-12-22  
 **Description**: Tauri/WebView2, Edge, Chrome and the public immersive-web sample connect to SteamVR's OpenXR runtime and present, but `vrcompositor.txt` counts every frame as `Startup` and the headset never leaves "Waiting...". A native OpenXR app (Godot, Vulkan) on the same machine works. PICO 4 via PICO Connect, SteamVR 2.19.7 and 2.18.4, Chromium 159, RTX 3080.  
 **Cause**: Chromium's app container around its XR process. Edge launched with `--no-sandbox` shows the scene. Which SteamVR resource the container blocks is unknown.  
@@ -17,7 +17,7 @@ Active bugs and issues that need investigation or fixing.
 ---
 
 ### Desktop VR: session starts but the headset shows "page isn't responding" [vr-support]
-**Status**: 🟡 Fixed in code, headset check pending  
+**Status**: ✅ Fixed, confirmed in the headset  
 **Reported**: 2026-12-22  
 **Description**: Enter VR starts a session, the headset shows an empty room and Chromium's "page isn't responding" box. The page gets no XR frames (one `requestAnimationFrame`, zero callbacks) while staying responsive.  
 **Cause**: three.js renders through a WebXR projection layer when `XRWebGLBinding.prototype.createProjectionLayer` exists, and Edge/WebView2 159 delivers no frames to such a session, with or without the `layers` session feature. With `XRWebGLLayer` the same machine delivered ~90 frames per second.  
