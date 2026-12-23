@@ -65,7 +65,7 @@ Real constraints, so nobody is surprised later:
 **not** mean "nothing in the scene may be drawn any other way." A doc sweep (2026-09-02) turned up
 real, committed intent that stays on its own renderer and is explicitly out of scope here:
 
-- **Signs** — the `ISignRenderer` family (`canvas` / `neon-tube` / `block-letter`),
+- **Signs** — the `ISignRenderer` family (`canvas` / `neon-tube`),
   [Neon Sign Stroke Skeleton](../features/neon-sign-stroke-skeleton.md)'s per-letter `TubeGeometry`,
   Act 3's double-sided sign faces and shader-driven swatch colors, and
   [UI Standardization](../features/ui-standardization.md)'s "2D signage → 3D cube elements" story.

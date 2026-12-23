@@ -22,6 +22,7 @@ import type { ISignRenderer, SignRequest } from './ISignRenderer'
 const TUBE_RADIUS         = 0.015
 const SEGMENTS            = 12
 const EMISSIVE_INTENSITY  = 2.5
+const GLOW_OFFSET_Z       = 0.15  // sign-local; closer than this flares on the tubes
 
 interface NeonSignEntry {
     group: THREE.Group
@@ -63,15 +64,16 @@ export class NeonTubeSignRenderer implements ISignRenderer {
             metalness:         0.0,
         })
 
-        // Emit point light immediately — position and color are known now,
-        // no need to wait for worker geometry to complete.
+        // Emit point light immediately — color is known now, no need to wait for worker
+        // geometry. Parented to the group, so it moves and is removed with the sign.
         EventManager.getInstance().emit<PointLightRequestEvent>(
             LightingEventTypes.PointLightRequested,
             {
                 color,
                 intensity: 1.5,
                 distance:  2.0,
-                position:  group.position.clone(),
+                position:  new THREE.Vector3(0, 0, GLOW_OFFSET_Z),
+                parent:    group,
                 name:      `neon-sign-${request.uniqueIdentifier}`,
             }
         )

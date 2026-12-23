@@ -1,6 +1,6 @@
 # Plan: Neon Sign Stroke-Skeleton Rendering
 
-**Status:** Deferred — the entrance sign ships with outline tubes meanwhile  
+**Status:** Deferred — the store sign ships with outline tubes meanwhile  
 **Target phase:** Phase 3 (Polish)  
 **Effort estimate:** Medium-large spike (2–4 days)
 
@@ -76,8 +76,7 @@ visual quality before committing to the skeleton approach.
 
 ## Font file concern
 
-Both `BlockLetterSignRenderer` (FontLoader / typeface.json) and the neon worker
-(fetch + typeface.json) depend on `/fonts/helvetiker_bold.typeface.json` being present
+The neon worker (fetch + typeface.json) depends on `/fonts/helvetiker_bold.typeface.json` being present
 at runtime as a public asset.
 
 This is a bundled static file, not a network dependency — it ships with the client.
@@ -111,6 +110,5 @@ and revisit if the font file becomes a compliance concern at public release.
 ## Current state
 
 - `NeonTubeSignRenderer` and `NeonGeometryWorker` are intact and tested
-- The entrance sign is live with outline tubes (`SceneSignManager.placeEntranceNeonSign`)
-- `removeSign` does not release a neon sign's glow light, so a sign that is re-placed stacks lights
+- The store sign is live with outline tubes (`SceneSignManager.syncStoreSign`)
 - See [`neon-sign-stroke-skeleton`](../features/neon-sign-stroke-skeleton.md) for the feature entry

@@ -125,6 +125,12 @@ describe('NeonTubeSignRenderer', () => {
         expect(payload.color).toBe(0xff6600)
     })
 
+    it('parents the glow light to the sign group so they move together', () => {
+        const scene = makeScene()
+        const group = renderer.setSign(makeRequest(), scene)
+        expect(mockEmit.mock.calls[0][1].parent).toBe(group)
+    })
+
     it('removeSign() removes the group from the scene', () => {
         const scene = makeScene()
         renderer.setSign(makeRequest(), scene)
