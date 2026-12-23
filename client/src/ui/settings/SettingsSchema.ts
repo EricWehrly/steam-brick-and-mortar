@@ -222,12 +222,9 @@ export interface SettingsSection {
 export interface SettingsPanelSchema {
     readonly id: string
     /** The panel's own name, unqualified ('Advanced'), matching the DOM PauseMenuPanel of the same
-     *  id. Surfaces that show panels flat rather than nested (the VR tab row) qualify it with
-     *  `group` below rather than declaring a second, drift-prone title. */
+     *  id. */
     readonly title: string
     readonly icon: string
-    /** The DOM pause menu's tab group this panel sits under, if any ('Display'). */
-    readonly group?: string
     /** Renders a "Reset to Defaults" action that restores every setting the schema binds. */
     readonly resettable?: boolean
     readonly sections: readonly SettingsSection[]
@@ -237,12 +234,6 @@ export interface SettingsPanelSchema {
  *  so a new control kind is picked up without editing a list here. Actions and notes don't. */
 export function isSettingControl(content: SectionContent): content is SettingControl {
     return 'setting' in content
-}
-
-/** How a flat surface (the VR tab row) names this panel: 'Display · Advanced' rather than a bare
- *  'Advanced' that reads ambiguously next to its siblings. */
-export function schemaTabTitle(schema: SettingsPanelSchema): string {
-    return schema.group ? `${schema.group} · ${schema.title}` : schema.title
 }
 
 /** Flattens every control's setting key across every section - the exact input

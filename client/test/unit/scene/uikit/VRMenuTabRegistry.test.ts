@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { AppSettings } from '../../../../src/core/AppSettings'
-import { VR_MENU_SCHEMAS, VR_MENU_DOM_TABS, DEFAULT_VR_MENU_TAB_PANEL_ID, findVRMenuSchema, findVRMenuDomTab } from '../../../../src/scene/uikit/VRMenuTabRegistry'
+import { VR_MENU_SCHEMAS, VR_MENU_DOM_TABS, DEFAULT_VR_MENU_TAB_PANEL_ID, findVRMenuSchema, findVRMenuDomTab, VR_MENU_TAB_BAR } from '../../../../src/scene/uikit/VRMenuTabRegistry'
 import { buildSettingsPanel } from '../../../../src/scene/uikit/SettingsSchemaUIKitRenderer'
 import { createTestPanelContext } from '../../../utils/settings-panel-context'
 
@@ -51,5 +51,12 @@ describe('VR_MENU_SCHEMAS', () => {
         for (const schema of VR_MENU_SCHEMAS) {
             expect(() => buildSettingsPanel(schema, appSettings, createTestPanelContext().context)).not.toThrow()
         }
+    })
+
+    it('reaches every schema and DOM tab exactly once from the tab bar', () => {
+        const reachable = VR_MENU_TAB_BAR.flatMap(entry => typeof entry === 'string' ? [entry] : entry.childPanelIds)
+        const registered = [...VR_MENU_SCHEMAS, ...VR_MENU_DOM_TABS].map(tab => tab.id)
+
+        expect([...reachable].sort()).toEqual(registered.sort())
     })
 })

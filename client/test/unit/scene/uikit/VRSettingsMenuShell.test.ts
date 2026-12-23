@@ -17,7 +17,7 @@ import {
 } from '../../../../src/types/InteractionEvents'
 import { resolvedProps } from '../../../utils/settings-panel-context'
 import { VRSettingsMenuShell } from '../../../../src/scene/uikit/VRSettingsMenuShell'
-import { VR_MENU_SCHEMAS, VR_MENU_DOM_TABS, DEFAULT_VR_MENU_TAB_PANEL_ID } from '../../../../src/scene/uikit/VRMenuTabRegistry'
+import { VR_MENU_SCHEMAS, VR_MENU_DOM_TABS, VR_MENU_TAB_BAR, VR_MENU_TAB_GROUPS, DEFAULT_VR_MENU_TAB_PANEL_ID } from '../../../../src/scene/uikit/VRMenuTabRegistry'
 
 describe('VRSettingsMenuShell', () => {
     let eventManager: EventManager
@@ -29,21 +29,22 @@ describe('VRSettingsMenuShell', () => {
         appSettings = AppSettings.getInstance()
     })
 
-    it('builds a tab list with one trigger per registered tab, a content area, and the confirmation dialog', () => {
+    it('builds a tab list with one trigger per registered tab, a sub-tab rows, a content area, and the confirmation dialog', () => {
         const shell = new VRSettingsMenuShell(eventManager, appSettings)
 
-        expect(shell.container.children).toHaveLength(3)
-        const [tabs, contentArea, dialog] = shell.container.children
+        expect(shell.container.children).toHaveLength(4)
+        const [tabs, subtabs, contentArea, dialog] = shell.container.children
         expect(dialog).toBeInstanceOf(AlertDialog)
         expect(tabs).toBeInstanceOf(Tabs)
-        expect(tabs.children[0].children).toHaveLength(VR_MENU_SCHEMAS.length + VR_MENU_DOM_TABS.length)
+        expect(tabs.children[0].children).toHaveLength(VR_MENU_TAB_BAR.length)
+        expect(subtabs.children).toHaveLength(VR_MENU_TAB_GROUPS.length)
         expect(contentArea.children).toHaveLength(1)
     })
 
     it('selecting a DOM tab swaps in its content (a notice when the page cannot draw it) and back again', () => {
         const shell = new VRSettingsMenuShell(eventManager, appSettings)
-        const [, contentArea] = shell.container.children
-        const applicationContent = contentArea.children[0]
+        const [, , contentArea] = shell.container.children
+        const defaultContent = contentArea.children[0]
         const domTab = VR_MENU_DOM_TABS[0]
         shell.setShown(true)
 
@@ -51,7 +52,7 @@ describe('VRSettingsMenuShell', () => {
 
         expect(shell.activeTabPanelId).toBe(domTab.id)
         expect(contentArea.children).toHaveLength(1)
-        expect(contentArea.children[0]).not.toBe(applicationContent)
+        expect(contentArea.children[0]).not.toBe(defaultContent)
 
         shell.selectTab(DEFAULT_VR_MENU_TAB_PANEL_ID)
         expect(shell.activeTabPanelId).toBe(DEFAULT_VR_MENU_TAB_PANEL_ID)
@@ -81,13 +82,13 @@ describe('VRSettingsMenuShell', () => {
         const activeIds = () => tabs.children[0].children
             .filter(trigger => (trigger as TabsTrigger).properties.peek().value === tabs.currentSignal.value)
             .map(trigger => (trigger as TabsTrigger).properties.peek().value)
-        const [first, second, third] = VR_MENU_SCHEMAS
+        const [first, second, third] = VR_MENU_TAB_BAR as string[]
 
-        expect(activeIds()).toEqual([first.id])
-        shell.selectTab(second.id)
-        expect(activeIds()).toEqual([second.id])
-        eventManager.emit<MenuPanelChangedEvent>(UIEventTypes.MenuPanelChanged, { panelId: third.id })
-        expect(activeIds()).toEqual([third.id])
+        expect(activeIds()).toEqual([first])
+        shell.selectTab(second)
+        expect(activeIds()).toEqual([second])
+        eventManager.emit<MenuPanelChangedEvent>(UIEventTypes.MenuPanelChanged, { panelId: third })
+        expect(activeIds()).toEqual([third])
     })
 
     it('a trigger click selects its tab', () => {
@@ -97,7 +98,40 @@ describe('VRSettingsMenuShell', () => {
 
         ;(resolvedProps(trigger).onClick as () => void)()
 
-        expect(shell.activeTabPanelId).toBe(VR_MENU_SCHEMAS[1].id)
+        expect(shell.activeTabPanelId).toBe(VR_MENU_TAB_BAR[1])
+    })
+
+    describe('tab groups', () => {
+        const [group] = VR_MENU_TAB_GROUPS
+        const groupTriggerIndex = VR_MENU_TAB_BAR.indexOf(group)
+        const subtabRow = (shell: VRSettingsMenuShell) => shell.container.children[1].children[0]
+        const click = (trigger: object) => (resolvedProps(trigger).onClick as () => void)()
+
+        it('shows a group\'s sub-tab row only while one of its panels is active', () => {
+            const shell = new VRSettingsMenuShell(eventManager, appSettings)
+            expect(resolvedProps(subtabRow(shell)).display).toBe('none')
+
+            shell.selectTab(group.childPanelIds[1])
+            expect(resolvedProps(subtabRow(shell)).display).toBe('flex')
+
+            shell.selectTab(DEFAULT_VR_MENU_TAB_PANEL_ID)
+            expect(resolvedProps(subtabRow(shell)).display).toBe('none')
+        })
+
+        it('opens the default child from the group tab, and a sub-tab click moves within the group', () => {
+            const shell = new VRSettingsMenuShell(eventManager, appSettings)
+            new Group().add(shell.container)
+            const groupTrigger = shell.container.children[0].children[0].children[groupTriggerIndex]
+
+            click(groupTrigger)
+            expect(shell.activeTabPanelId).toBe(group.defaultChildPanelId)
+
+            click(subtabRow(shell).children[1])
+            expect(shell.activeTabPanelId).toBe(group.childPanelIds[1])
+
+            click(groupTrigger)
+            expect(shell.activeTabPanelId).toBe(group.childPanelIds[1])
+        })
     })
 
     it('starts on the default tab', () => {
@@ -117,7 +151,7 @@ describe('VRSettingsMenuShell', () => {
         expect(shell.activeTabPanelId).toBe(otherTab.id)
         expect(received).toEqual(expect.objectContaining({ panelId: otherTab.id }))
 
-        const [, contentArea] = shell.container.children
+        const [, , contentArea] = shell.container.children
         expect(contentArea.children).toHaveLength(1)
     })
 
@@ -164,19 +198,25 @@ describe('VRSettingsMenuShell', () => {
         expect(shell.activeTabPanelId).toBe(DEFAULT_VR_MENU_TAB_PANEL_ID)
     })
 
-    describe('actions on the default (Application) tab', () => {
+    describe('actions on the Application tab', () => {
+        const createOnApplicationTab = () => {
+            const shell = new VRSettingsMenuShell(eventManager, appSettings)
+            shell.selectTab('application')
+            return shell
+        }
+
         /** [heading, toggle row, reset, export, import] inside the single section. */
         const actionButtons = (shell: VRSettingsMenuShell) => {
-            const contentArea = shell.container.children[1]
+            const contentArea = shell.container.children[2]
             const section = contentArea.children[0].children[1]
             return section.children.slice(2)
         }
-        const confirmDialog = (shell: VRSettingsMenuShell) => shell.container.children[2] as AlertDialog
+        const confirmDialog = (shell: VRSettingsMenuShell) => shell.container.children[3] as AlertDialog
         const press = (button: object) => (resolvedProps(button).onClick as (() => void) | undefined)?.()
         const isHidden = (button: object) => resolvedProps(button).display === 'none'
 
         it('hides the flatscreen-only actions once an immersive session starts, and shows them when it ends', () => {
-            const shell = new VRSettingsMenuShell(eventManager, appSettings)
+            const shell = createOnApplicationTab()
             const [, exportButton, importButton] = actionButtons(shell)
             expect(isHidden(exportButton)).toBe(false)
 
@@ -189,7 +229,7 @@ describe('VRSettingsMenuShell', () => {
         })
 
         it('opens the confirmation dialog for Reset instead of raising it straight away', () => {
-            const shell = new VRSettingsMenuShell(eventManager, appSettings)
+            const shell = createOnApplicationTab()
             const raised: string[] = []
             eventManager.registerEventHandler<SettingsActionRequestedEvent>(
                 UIEventTypes.SettingsActionRequested,
@@ -204,7 +244,7 @@ describe('VRSettingsMenuShell', () => {
         })
 
         it('dispose() stops tracking the immersive session', () => {
-            const shell = new VRSettingsMenuShell(eventManager, appSettings)
+            const shell = createOnApplicationTab()
             const [, exportButton] = actionButtons(shell)
             shell.dispose()
 

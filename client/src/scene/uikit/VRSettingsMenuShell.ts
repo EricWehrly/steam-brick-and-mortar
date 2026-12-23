@@ -8,9 +8,9 @@
  * shell instance and its subscription persist for the app's lifetime, the same pattern
  * VRSettingsPanelCoordinator itself already uses for MenuOpen/MenuClose.
  *
- * Tabs render as a row across the top (flexWrap: 'wrap' if there are ever too many to fit one
- * line), content below - matching the DOM pause menu's own #pause-menu-tabs layout (see
- * PauseMenuManager.ts). A left-side vertical tab column was tried first and reverted per direct
+ * Tabs render as a row across the top, a tab group's sub-tabs as a second row under it while one
+ * of its panels is showing, content below - matching the DOM pause menu's own #pause-menu-tabs /
+ * #pause-menu-subtabs layout (see PauseMenuManager.ts). A left-side vertical tab column was tried first and reverted per direct
  * request (2026-08-20): "I want the menu to return to its tabs-on-top navigation, at least for
  * now."
  *
@@ -22,12 +22,11 @@
 
 import { Container, Text } from '@pmndrs/uikit'
 import { Tabs, TabsList, TabsTrigger } from '@pmndrs/uikit-default'
-import { signal } from '@preact/signals-core'
+import { computed, signal } from '@preact/signals-core'
 import { EventManager } from '../../core/EventManager'
 import { AppSettings, type SettingChangedEvent } from '../../core/AppSettings'
 import { AppSettingsEventTypes, UIEventTypes, WebXREventTypes, type MenuPanelChangedEvent } from '../../types/InteractionEvents'
-import { VR_MENU_SCHEMAS, VR_MENU_DOM_TABS, DEFAULT_VR_MENU_TAB_PANEL_ID, findVRMenuSchema, findVRMenuDomTab, type VRDomTab } from './VRMenuTabRegistry'
-import { schemaTabTitle } from '../../ui/settings/SettingsSchema'
+import { VR_MENU_TAB_BAR, VR_MENU_TAB_GROUPS, DEFAULT_VR_MENU_TAB_PANEL_ID, findVRMenuSchema, findVRMenuDomTab, findVRMenuTabGroup, type VRDomTab } from './VRMenuTabRegistry'
 import { buildSettingsPanel, type SettingsPanelContext, type SettingsSchemaPanel } from './SettingsSchemaUIKitRenderer'
 import { toUikitSafeText } from './UikitTextSanitizer'
 import { VRMenuConfirmDialog } from './VRMenuConfirmDialog'
@@ -42,6 +41,8 @@ export class VRSettingsMenuShell {
     /** The active tab id. A signal so uikit's Tabs, in controlled mode, restyles the triggers itself
      *  whether the change came from a click or from the DOM menu. */
     private readonly activePanelIdSignal = signal(DEFAULT_VR_MENU_TAB_PANEL_ID)
+    /** The top row's active tab: the active panel's group, or the panel itself. */
+    private readonly activeTopTabIdSignal = computed<string>(this.activeTopTabId.bind(this))
     private readonly confirmDialog: VRMenuConfirmDialog
     /** True while an immersive session is presenting - a signal, so a panel's flatscreen-only
      *  actions hide the moment a session starts even with the menu already open. */
@@ -80,16 +81,28 @@ export class VRSettingsMenuShell {
 
         // Tabs only owns "which trigger is active"; the content below is swapped by showTab, not by
         // TabsContent, because panels are built lazily from schemas.
-        const tabs = new Tabs({ value: this.activePanelIdSignal, onValueChange: this.selectTab.bind(this) })
+        const tabs = new Tabs({ value: this.activeTopTabIdSignal, onValueChange: this.selectTopTab.bind(this) })
         const tabList = new TabsList(undefined, [MENU_CLASS.menuTabRow])
-        for (const schema of VR_MENU_SCHEMAS) {
-            tabList.add(this.buildTabTrigger(schema.id, schema.icon, schemaTabTitle(schema)))
-        }
-        for (const tab of VR_MENU_DOM_TABS) {
-            tabList.add(this.buildTabTrigger(tab.id, tab.icon, tab.title))
+        for (const entry of VR_MENU_TAB_BAR) {
+            tabList.add(typeof entry === 'string'
+                ? this.buildPanelTabTrigger(entry)
+                : this.buildTabTrigger(entry.id, entry.icon, entry.title))
         }
         tabs.add(tabList)
         container.add(tabs)
+
+        const subtabs = new Tabs({ value: this.activePanelIdSignal, onValueChange: this.selectTab.bind(this) })
+        for (const group of VR_MENU_TAB_GROUPS) {
+            const subtabList = new TabsList(
+                { display: computed<'flex' | 'none'>(this.subtabRowDisplay.bind(this, group.id)) },
+                [MENU_CLASS.menuTabRow, MENU_CLASS.menuSubtabRow]
+            )
+            for (const panelId of group.childPanelIds) {
+                subtabList.add(this.buildPanelTabTrigger(panelId))
+            }
+            subtabs.add(subtabList)
+        }
+        container.add(subtabs)
 
         const contentArea = new Container(undefined, [MENU_CLASS.menuContentArea])
         container.add(contentArea)
@@ -98,6 +111,23 @@ export class VRSettingsMenuShell {
         container.add(this.confirmDialog)
 
         return { container, contentArea }
+    }
+
+    private activeTopTabId(): string {
+        const panelId = this.activePanelIdSignal.value
+        return findVRMenuTabGroup(panelId)?.id ?? panelId
+    }
+
+    private subtabRowDisplay(groupId: string): 'flex' | 'none' {
+        return this.activeTopTabIdSignal.value === groupId ? 'flex' : 'none'
+    }
+
+    private buildPanelTabTrigger(panelId: string): TabsTrigger {
+        const tab = findVRMenuSchema(panelId) ?? findVRMenuDomTab(panelId)
+        if (!tab) {
+            throw new Error(`VR menu tab '${panelId}' has neither a schema nor a DOM tab`)
+        }
+        return this.buildTabTrigger(panelId, tab.icon, tab.title)
     }
 
     private buildTabTrigger(panelId: string, icon: string, title: string): TabsTrigger {
@@ -114,6 +144,17 @@ export class VRSettingsMenuShell {
      *  synthesize a real pointer-events click through uikit's Button. */
     selectTab(panelId: string): void {
         this.showTab(panelId, { emit: true })
+    }
+
+    /** A click on the top row. A group opens its default child, or stays on the one already
+     *  showing - PauseMenuManager.resolvePanelId's rule. */
+    selectTopTab(tabId: string): void {
+        const group = VR_MENU_TAB_GROUPS.find(candidate => candidate.id === tabId)
+        if (!group) {
+            this.selectTab(tabId)
+        } else if (!group.childPanelIds.includes(this.activeTabPanelId)) {
+            this.selectTab(group.defaultChildPanelId)
+        }
     }
 
     get activeTabPanelId(): string {
