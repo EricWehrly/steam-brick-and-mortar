@@ -20,7 +20,7 @@ import { createTestPanelContext, resolvedProps } from '../../../utils/settings-p
 
 /** The Application schema's single section holds: [heading, toggle row, reset, export, import]. */
 const SECTION = 1
-const HEADING_AND_TOGGLES = 3
+const HEADING_AND_TOGGLE = 2
 
 describe('buildSettingsPanel', () => {
     it('builds a real uikit container tree from a schema', () => {
@@ -75,8 +75,8 @@ describe('buildSettingsPanel', () => {
             const panel = buildSettingsPanel(APPLICATION_SCHEMA, AppSettings.getInstance(), context)
 
             const section = panel.container.children[SECTION]
-            // Heading, two toggle rows, then the three actions.
-            expect(section.children).toHaveLength(HEADING_AND_TOGGLES + 3)
+            // Heading, toggle row, then the three actions.
+            expect(section.children).toHaveLength(HEADING_AND_TOGGLE + 3)
             expect(section.children[1]).toBeInstanceOf(Container)
         })
 
@@ -157,7 +157,7 @@ describe('buildSettingsPanel', () => {
         function actionButtons() {
             const harness = createTestPanelContext()
             const panel = buildSettingsPanel(APPLICATION_SCHEMA, AppSettings.getInstance(), harness.context)
-            const buttons = panel.container.children[SECTION].children.slice(HEADING_AND_TOGGLES)
+            const buttons = panel.container.children[SECTION].children.slice(HEADING_AND_TOGGLE)
             const press = (index: number) => (resolvedProps(buttons[index]).onClick as (() => void) | undefined)?.()
             return { ...harness, buttons, press }
         }

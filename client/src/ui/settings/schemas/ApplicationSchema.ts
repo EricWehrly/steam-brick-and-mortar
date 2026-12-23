@@ -21,7 +21,6 @@ export const APPLICATION_SCHEMA: SettingsPanelSchema = {
             heading: 'General Settings',
             content: [
                 toggle('autoSave', { label: 'Auto-save Settings' }),
-                toggle('mirrorHeadsetToWindow', { label: 'Mirror Headset to Window' }),
                 action(SETTINGS_ACTION.ResetAll, {
                     label: 'Reset to Defaults',
                     confirm: {
