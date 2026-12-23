@@ -61,7 +61,7 @@ describe('VRSettingsMenuShell', () => {
 
     it('holds a DOM tab only while shown, leaving the element to the DOM menu otherwise', () => {
         const shell = new VRSettingsMenuShell(eventManager, appSettings)
-        const [, contentArea] = shell.container.children
+        const [, , contentArea] = shell.container.children
         const panelId = VR_MENU_DOM_TABS[0].id
 
         eventManager.emit<MenuPanelChangedEvent>(UIEventTypes.MenuPanelChanged, { panelId })
