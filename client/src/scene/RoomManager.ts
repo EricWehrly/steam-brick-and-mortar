@@ -82,6 +82,16 @@ export function computeRoomEnvelopeFromShelfBounds(
     }
 }
 
+/** A plane whose UVs are metres, so a texture's repeat gives the same tile size on every surface */
+function createMetreUvPlane(width: number, height: number): THREE.PlaneGeometry {
+    const plane = new THREE.PlaneGeometry(width, height)
+    const uv = plane.getAttribute('uv')
+    for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, uv.getX(i) * width, uv.getY(i) * height)
+    }
+    return plane
+}
+
 export class RoomManager {
     private scene: THREE.Scene
     /** Positioned/oriented here, not on the camera directly - see SceneManager's cameraRig doc
@@ -310,10 +320,10 @@ export class RoomManager {
         
         if (this.floor) {
             this.floor.geometry.dispose()
-            this.floor.geometry = new THREE.PlaneGeometry(dimensions.width, dimensions.depth)
+            this.floor.geometry = createMetreUvPlane(dimensions.width, dimensions.depth)
         } else {
             this.floor = new THREE.Mesh(
-                new THREE.PlaneGeometry(dimensions.width, dimensions.depth),
+                createMetreUvPlane(dimensions.width, dimensions.depth),
                 this.materialManager.getMaterial(MaterialType.Carpet)
             )
             this.floor.rotation.x = -Math.PI / 2
@@ -331,11 +341,11 @@ export class RoomManager {
         
         if (this.ceiling) {
             this.ceiling.geometry.dispose()
-            this.ceiling.geometry = new THREE.PlaneGeometry(dimensions.width, dimensions.depth)
+            this.ceiling.geometry = createMetreUvPlane(dimensions.width, dimensions.depth)
             this.ceiling.position.y = dimensions.height
         } else {
             this.ceiling = new THREE.Mesh(
-                new THREE.PlaneGeometry(dimensions.width, dimensions.depth),
+                createMetreUvPlane(dimensions.width, dimensions.depth),
                 this.materialManager.getMaterial(MaterialType.Ceiling)
             )
             this.ceiling.rotation.x = Math.PI / 2
@@ -358,11 +368,11 @@ export class RoomManager {
         // Back wall
         if (this.walls.back) {
             this.walls.back.geometry.dispose()
-            this.walls.back.geometry = new THREE.PlaneGeometry(dimensions.width, dimensions.height)
+            this.walls.back.geometry = createMetreUvPlane(dimensions.width, dimensions.height)
             this.walls.back.position.set(0, halfHeight, -dimensions.depth / 2)
         } else {
             this.walls.back = new THREE.Mesh(
-                new THREE.PlaneGeometry(dimensions.width, dimensions.height),
+                createMetreUvPlane(dimensions.width, dimensions.height),
                 wallMaterial
             )
             this.walls.back.position.set(0, halfHeight, -dimensions.depth / 2)
@@ -393,11 +403,11 @@ export class RoomManager {
         // Left wall
         if (this.walls.left) {
             this.walls.left.geometry.dispose()
-            this.walls.left.geometry = new THREE.PlaneGeometry(dimensions.depth, dimensions.height)
+            this.walls.left.geometry = createMetreUvPlane(dimensions.depth, dimensions.height)
             this.walls.left.position.set(-dimensions.width / 2, halfHeight, 0)
         } else {
             this.walls.left = new THREE.Mesh(
-                new THREE.PlaneGeometry(dimensions.depth, dimensions.height),
+                createMetreUvPlane(dimensions.depth, dimensions.height),
                 wallMaterial
             )
             this.walls.left.position.set(-dimensions.width / 2, halfHeight, 0)
@@ -411,11 +421,11 @@ export class RoomManager {
         // Right wall
         if (this.walls.right) {
             this.walls.right.geometry.dispose()
-            this.walls.right.geometry = new THREE.PlaneGeometry(dimensions.depth, dimensions.height)
+            this.walls.right.geometry = createMetreUvPlane(dimensions.depth, dimensions.height)
             this.walls.right.position.set(dimensions.width / 2, halfHeight, 0)
         } else {
             this.walls.right = new THREE.Mesh(
-                new THREE.PlaneGeometry(dimensions.depth, dimensions.height),
+                createMetreUvPlane(dimensions.depth, dimensions.height),
                 wallMaterial
             )
             this.walls.right.position.set(dimensions.width / 2, halfHeight, 0)
