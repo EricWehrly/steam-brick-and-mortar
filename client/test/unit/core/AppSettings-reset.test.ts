@@ -35,6 +35,20 @@ describe('AppSettings Reset Functionality', () => {
         localStorage.clear()
     })
     
+    describe('stored settings', () => {
+        it('does not let a saved maxGames override the default', () => {
+            // Any saved setting persists the whole object, maxGames included.
+            appSettings.setSetting('maxGames', 20, EventSource.UI)
+            appSettings.setSetting('shadowQuality', 4, EventSource.UI)
+            AppSettings['instance'] = undefined as unknown as AppSettings
+
+            const reloaded = AppSettings.getInstance()
+
+            expect(reloaded.getSetting('maxGames')).toBe(reloaded.getDefaultSetting('maxGames'))
+            expect(reloaded.getSetting('shadowQuality')).toBe(4)
+        })
+    })
+
     describe('SettingCategory', () => {
         it('should define Graphics category with all graphics-related settings', () => {
             expect(SettingCategory.Graphics).toContain(Setting.LightingQuality)

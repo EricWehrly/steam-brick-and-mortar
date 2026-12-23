@@ -51,7 +51,7 @@ export class GamesLoader {
         if (steamUser.games.length > maxGames) {
             this.logger.warn(
                 `Truncating ${steamUser.games.length} owned games down to maxGames=${maxGames} - ` +
-                `AppSettings.maxGames defaults to 20 in dev mode. Not appropriate for a background ` +
+                `set by AppSettings.maxGames. Not appropriate for a background ` +
                 `completeness refresh that's meant to replace an already-rendered snapshot.`
             )
         }

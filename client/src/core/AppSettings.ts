@@ -215,7 +215,7 @@ export interface ApplicationSettings {
     // Steam Settings (moved from GameSettings for centralization)
     autoLoadProfile: boolean
     developmentMode: boolean
-    maxGames: number // How many games to load per profile; defaults lower in dev mode for faster iteration
+    maxGames: number // How many games to load per profile
     /** Fraction (0-1) of the current library that must carry a taxonomy dimension (currently:
      *  user collections) before that dimension is chosen as the *default* group/sort - not a
      *  gate on whether it's offered as an option at all, just on whether it wins as default.
@@ -572,6 +572,9 @@ export class AppSettings {
             const saved = localStorage.getItem(this.STORAGE_KEY)
             if (saved) {
                 const parsed = JSON.parse(saved)
+                // No UI sets maxGames, so a stored value is only a copy of an old default
+                // that would override the current one.
+                delete parsed.maxGames
                 return { ...this.getDefaultSettings(), ...parsed }
             }
         } catch (error) {
@@ -646,7 +649,7 @@ export class AppSettings {
             // Steam Settings
             autoLoadProfile: true,
             developmentMode: isDev, // Default based on environment
-            maxGames: isDev ? 20 : 9999,
+            maxGames: 9999, // effectively uncapped; lower to clamp library size
             taxonomyCoverageThreshold: 0.3,
 
             // Input Settings

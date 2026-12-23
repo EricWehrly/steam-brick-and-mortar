@@ -27,8 +27,8 @@ export const GAME_SETTINGS_SCHEMA: SettingsPanelSchema = {
             heading: '📚 Game Library',
             content: [
                 toggle('developmentMode', {
-                    label: 'Development mode (limit to 20 games)',
-                    description: 'Limit library to 20 games for faster testing and development.'
+                    label: 'Development mode',
+                    description: 'Enable developer diagnostics.'
                 })
             ]
         },

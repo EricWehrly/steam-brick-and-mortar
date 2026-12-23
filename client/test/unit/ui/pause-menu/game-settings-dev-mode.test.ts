@@ -47,7 +47,7 @@ describe('GameSettingsPanel Development Mode', () => {
         it('should include developmentMode in template rendering', () => {
             const rendered = gameSettingsPanel.render()
             expect(rendered).toContain('id="dev-mode-toggle"')
-            expect(rendered).toContain('Development mode (limit to 20 games)')
+            expect(rendered).toContain('Development mode')
         })
 
         it('should handle development mode changes', () => {
