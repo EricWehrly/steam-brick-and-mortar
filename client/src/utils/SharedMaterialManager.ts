@@ -30,7 +30,16 @@ import {
     WALL_WOOD_DIFFUSE_OPTIONS,
     WALL_WOOD_NORMAL_OPTIONS,
 } from './materials/presets/woodTextureProfiles'
+import { applySurfaceVariation, type SurfaceVariation } from './materials/surfaceVariation'
 
+/** World size of one texture tile. Room planes carry UVs in metres, so repeat = 1 / metres. */
+const CARPET_TILE_METRES = 2.5
+const CEILING_TILE_METRES = 2.4
+const WALL_TILE_WIDTH_METRES = 1.4
+const WALL_TILE_HEIGHT_METRES = 6.4
+
+/** Sharpness at grazing angles (floor, ceiling); three clamps to the GPU's maximum */
+const TEXTURE_ANISOTROPY = 8
 
 
 export enum MaterialType {
@@ -42,6 +51,17 @@ export enum MaterialType {
     Ceiling         = 'ceiling',
     WallWood        = 'wallWood',
     Glass           = 'glass'
+}
+
+// Fractions of linear albedo: on screen they read at roughly half strength
+const SURFACE_VARIATIONS: Partial<Record<MaterialType, SurfaceVariation>> = {
+    [MaterialType.Carpet]:    { brightness: 0.28, gloss: 0.06 },
+    [MaterialType.Ceiling]:   { brightness: 0.1, gloss: 0.03 },
+    [MaterialType.WallWood]:  {
+        brightness: 0.18, gloss: 0.1,
+        planksPerTile: WALL_WOOD_DIFFUSE_OPTIONS.numPlanks, plankTone: 0.22,
+    },
+    [MaterialType.MdfVeneer]: { brightness: 0.1, gloss: 0.08 },
 }
 
 export interface MaterialPool {
@@ -194,8 +214,9 @@ export class SharedMaterialManager {
             worker.generate('carpet_classic', { ...CARPET_DIFFUSE_OPTIONS }),
             worker.generate('carpet_normal', { ...CARPET_NORMAL_OPTIONS }),
         ])
-        const diffuse    = this.bitmapToTexture(diffuseBitmap, 4, 4)
-        const normalMap  = this.bitmapToTexture(normalBitmap,  4, 4)
+        const repeat     = 1 / CARPET_TILE_METRES
+        const diffuse    = this.bitmapToTexture(diffuseBitmap, repeat, repeat)
+        const normalMap  = this.bitmapToTexture(normalBitmap,  repeat, repeat)
         const boostedScale = CARPET_NORMAL_OPTIONS.intensity * 9.6
 
         FrameBudgetScheduler.getInstance().schedule(
@@ -215,8 +236,9 @@ export class SharedMaterialManager {
             worker.generate('ceiling_popcorn', { ...CEILING_DIFFUSE_OPTIONS }),
             worker.generate('ceiling_popcorn_normal', { ...CEILING_NORMAL_OPTIONS }),
         ])
-        const diffuse = this.bitmapToTexture(diffuseBitmap, 6, 6)
-        const normal  = this.bitmapToTexture(normalBitmap, 6, 6)
+        const repeat  = 1 / CEILING_TILE_METRES
+        const diffuse = this.bitmapToTexture(diffuseBitmap, repeat, repeat)
+        const normal  = this.bitmapToTexture(normalBitmap,  repeat, repeat)
 
         FrameBudgetScheduler.getInstance().schedule(
             () => this.upsertMaterial(MaterialType.Ceiling,
@@ -233,10 +255,10 @@ export class SharedMaterialManager {
             worker.generate('wood_planks', { ...WALL_WOOD_DIFFUSE_OPTIONS }),
             worker.generate('wood_normal', { ...WALL_WOOD_NORMAL_OPTIONS }),
         ])
-        // Texture Y = plank bands. Rotated 90deg so planks run vertically on wall.
-        // repeat(1, 12): 1 tile per ceiling height, 12 tiles across wall width (~0.55m per plank width).
-        const diffuse = this.bitmapToTexture(d, 1, 12)
-        const normal  = this.bitmapToTexture(n, 1, 12)
+        // Texture Y = plank bands. Rotated 90deg so planks run vertically on the wall,
+        // which makes repeat.x the vertical repeat and repeat.y the horizontal one.
+        const diffuse = this.bitmapToTexture(d, 1 / WALL_TILE_HEIGHT_METRES, 1 / WALL_TILE_WIDTH_METRES)
+        const normal  = this.bitmapToTexture(n, 1 / WALL_TILE_HEIGHT_METRES, 1 / WALL_TILE_WIDTH_METRES)
         diffuse.rotation = Math.PI / 2
         normal.rotation  = Math.PI / 2
         diffuse.center.set(0.5, 0.5)
@@ -258,6 +280,7 @@ export class SharedMaterialManager {
         const texture = new THREE.Texture(bitmap)
         texture.wrapS = texture.wrapT = THREE.RepeatWrapping
         texture.repeat.set(repeatX, repeatY)
+        texture.anisotropy = TEXTURE_ANISOTROPY
         texture.needsUpdate = true
         return texture
     }
@@ -271,6 +294,9 @@ export class SharedMaterialManager {
      */
     private upsertMaterial(type: MaterialType, material: THREE.MeshStandardMaterial): void {
         const existing = this.materialPool!.materials.get(type)
+
+        const variation = SURFACE_VARIATIONS[type]
+        if (variation) applySurfaceVariation(existing ?? material, variation)
 
         if (!existing) {
             this.materialPool!.materials.set(type, material)

@@ -17,6 +17,9 @@ import { PerformanceMonitor } from '../utils/PerformanceMonitor'
 import { Logger } from '../utils/Logger'
 import type { SceneLight } from '../lighting/SceneLight'
 import { UserPropPlacer } from './props/UserPropPlacer'
+import { applySurfaceVariation, type SurfaceVariation } from '../utils/materials/surfaceVariation'
+
+const ENTRANCE_MAT_VARIATION: SurfaceVariation = { brightness: 0.25, gloss: 0.08 }
 
 export interface LightFixtureOptions {
   width?: number
@@ -329,7 +332,8 @@ export class PropRenderer {
       roughness: 0.8,
       metalness: 0.1
     })
-    
+    applySurfaceVariation(matMaterial, ENTRANCE_MAT_VARIATION)
+
     const mat = new THREE.Mesh(matGeometry, matMaterial)
     mat.rotation.x = -Math.PI / 2
     mat.position.set(0, 0.01, 0) // Just above floor, no Z offset (positioned by caller)
