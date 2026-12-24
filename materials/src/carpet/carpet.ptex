@@ -146,10 +146,16 @@
 				"x": 960,
 				"y": 0
 			},
-			"parameters": {},
+			"parameters": {
+				"pile_depth": 0.7,
+				"tone_variation": 0.04,
+				"tufts": 192
+			},
 			"shader_model": {
-				"code": "\nvec2 $(name_uv)_q = $uv + vec2($bend_x($uv) - 0.5, $bend_y($uv) - 0.5)*0.010417;\nvec2 $(name_uv)_c = stock_cell($(name_uv)_q, 192.000000, 0.447000);\nfloat $(name_uv)_h = clamp(1.0 - 1.3*$(name_uv)_c.x*$(name_uv)_c.x, 0.0, 1.0);\nvec2 $(name_uv)_s = $(name_uv)_q;\nfloat $(name_uv)_k = max(\n    max($strand($(name_uv)_s), $strand($(name_uv)_s.yx + vec2(0.31, 0.57))),\n    max($strand(vec2($(name_uv)_s.x + $(name_uv)_s.y, $(name_uv)_s.x - $(name_uv)_s.y) + vec2(0.13, 0.71)),\n        $strand(vec2($(name_uv)_s.x - $(name_uv)_s.y, $(name_uv)_s.x + $(name_uv)_s.y) + vec2(0.79, 0.23)))) - 0.68;\nfloat $(name_uv)_f = ($lint($uv) - 0.25*($lint($uv + vec2(0.003906, 0.0)) + $lint($uv + vec2(-0.003906, 0.0)) + $lint($uv + vec2(0.0, 0.003906)) + $lint($uv + vec2(0.0, -0.003906))));\nvec4 $(name_uv) = vec4(\n    0.700000*0.14*($(name_uv)_h - 0.7) + 0.040000*($(name_uv)_c.y*2.0 - 1.0)\n        + 0.22*$(name_uv)_k + 0.1*$(name_uv)_f,\n    0.700000*(0.3*$(name_uv)_h + 0.7*($(name_uv)_k + 0.3)) + 0.1 + 0.1*$(name_uv)_f,\n    -$(name_uv)_f,\n    1.0 - 0.700000*0.35*(1.0 - $(name_uv)_h));\n",
-				"global": "\nvec2 stock_cell(vec2 uv, float count, float seed) {\n    vec2 p = fract(uv)*count;\n    vec2 base = floor(p);\n    float best = 8.0;\n    float id = 0.0;\n    for (int y = -1; y <= 1; ++y) {\n        for (int x = -1; x <= 1; ++x) {\n            vec2 cell = base + vec2(float(x), float(y));\n            vec2 wrapped = mod(cell, count) + vec2(seed);\n            vec2 jitter = vec2(rand(wrapped), rand(wrapped + vec2(17.3, 5.1)));\n            float d = length(cell + jitter - p);\n            if (d < best) {\n                best = d;\n                id = rand(wrapped + vec2(41.7, 23.9));\n            }\n        }\n    }\n    return vec2(best, id);\n}\n",
+				"glsl_code": "carpet.glsl",
+				"glsl_global": [
+					"../shared/cell_noise.glsl"
+				],
 				"inputs": [
 					{
 						"default": "0.5",
@@ -181,7 +187,7 @@
 					}
 				],
 				"instance": "",
-				"name": "Stock surface",
+				"name": "Carpet surface",
 				"outputs": [
 					{
 						"rgb": "clamp(vec3(0.860000, 0.860000, 0.860000)*(1.0+$(name_uv).x), 0.0, 1.0)",
@@ -200,7 +206,35 @@
 						"type": "f"
 					}
 				],
-				"parameters": []
+				"parameters": [
+					{
+						"default": 192,
+						"label": "Tufts across the tile",
+						"max": 192,
+						"min": 24,
+						"name": "tufts",
+						"step": 8,
+						"type": "float"
+					},
+					{
+						"default": 0.7,
+						"label": "Depth of the gaps between tufts",
+						"max": 1,
+						"min": 0,
+						"name": "pile_depth",
+						"step": 0.05,
+						"type": "float"
+					},
+					{
+						"default": 0.04,
+						"label": "Light and dark between tufts",
+						"max": 0.3,
+						"min": 0,
+						"name": "tone_variation",
+						"step": 0.01,
+						"type": "float"
+					}
+				]
 			},
 			"type": "shader"
 		},
