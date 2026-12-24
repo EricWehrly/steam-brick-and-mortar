@@ -51,6 +51,7 @@ export const Setting = {
     SsaoQuality: 'ssaoQuality',
     SmaaPreset: 'smaaPreset',
     MsaaLevel: 'msaaLevel',
+    VrBloom: 'vrBloom',
     ToneMappingExposure: 'toneMappingExposure',
     EnvironmentIntensity: 'environmentIntensity',
     PixelRatioScale: 'pixelRatioScale',
@@ -120,6 +121,7 @@ export const SettingCategory = {
         Setting.SsaoQuality,
         Setting.SmaaPreset,
         Setting.MsaaLevel,
+        Setting.VrBloom,
         Setting.ToneMappingExposure,
         Setting.EnvironmentIntensity,
         Setting.PixelRatioScale,
@@ -148,6 +150,8 @@ export interface ApplicationSettings {
     
     // Graphics Settings
     antialias: boolean
+    /** Bloom in WebXR sessions, see XrRenderPipeline */
+    vrBloom: boolean
     lightingQuality: LightingQuality
     shadowQuality: number // 0=off, 1=low, 2=medium, 3=high, 4=ultra
     shadowMapEnabled: boolean
@@ -615,6 +619,7 @@ export class AppSettings {
             enableLighting: true,
             showLightingDebug: false,
             showCeiling: true,
+            vrBloom: false,
             
             // TODO: Review these for removed / unused settings
             // Feature Flags
@@ -693,6 +698,7 @@ export class AppSettings {
             'autoSave', 'autoLoadProfile', 'developmentMode',
             'enableLabels', 'enableStickers', 'enableArtwork', 'useMultiAtlas', 'useLodAtlas',
             'enableLighting', 'showLightingDebug', 'showCeiling', 'shadowMapEnabled',
+            'vrBloom',
             'antialias', 'inputMouseLockEnabled', 'inputGamepadReticleEnabled',
             'inputLookInvertMouse', 'inputLookInvertGamepad'
         ]

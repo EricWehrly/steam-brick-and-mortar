@@ -105,6 +105,7 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
             enableLighting: this.appSettings.getSetting('enableLighting'),
             showLightingDebug: this.appSettings.getSetting('showLightingDebug'),
             showCeiling: this.appSettings.getSetting('showCeiling'),
+            vrBloom: this.appSettings.getSetting('vrBloom'),
 
             qualityLevelControl: new SelectControl({
                 id: 'quality-level-select',
@@ -322,6 +323,8 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
     }
 
     private attachCheckboxEvents(): void {
+        const setVrBloom = (checked: boolean): void => this.updateSetting('vrBloom', checked)
+
         UIComponentUtils.setupToggles(document.body, [
             {
                 toggleId: 'fullscreen-enabled',
@@ -350,6 +353,10 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
             {
                 toggleId: 'shadow-map-enabled',
                 onChange: (checked) => this.updateSetting('shadowMapEnabled', checked)
+            },
+            {
+                toggleId: 'vr-bloom',
+                onChange: setVrBloom
             }
         ])
     }
@@ -548,6 +555,11 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
         const shadowMapToggle = document.getElementById('shadow-map-enabled') as HTMLInputElement
         if (shadowMapToggle) {
             shadowMapToggle.checked = this.appSettings.getSetting('shadowMapEnabled')
+        }
+
+        const vrBloomToggle = document.getElementById('vr-bloom') as HTMLInputElement
+        if (vrBloomToggle) {
+            vrBloomToggle.checked = this.appSettings.getSetting('vrBloom')
         }
 
         UIComponentUtils.updateSliderValue(
