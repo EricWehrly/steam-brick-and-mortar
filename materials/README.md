@@ -28,6 +28,3 @@ Tests: `python -m unittest discover materials/test`.
 
 A shader node names its files in `glsl_code` and `glsl_global`; `bake.py` reads them in. Those keys are
 ours, so the node is empty if the `.ptex` is opened directly in Material Maker's editor.
-
-The carpet tile is 0.75 m across, so its 192 tufts are about 4 mm each. `CARPET_MAPS.tileMetres` in the
-client has to match.
