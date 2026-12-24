@@ -16,7 +16,7 @@ Pass order: `RenderPass → N8AOPostPass → EffectPass(ToneMapping AGX) → Eff
 
 `renderer.toneMapping = NoToneMapping` — geometry renders linear HDR into the composer's HalfFloat buffer. `ToneMappingEffect(AGX)` applies the tone curve as the final LDR conversion step. `renderer.toneMappingExposure` remains active because `AgXToneMapping()` in the effect shader reads the Three.js uniform directly.
 
-XR path: `renderer.toneMapping = AgXToneMapping` on `sessionstart`, reset on `sessionend`. Composer is bypassed; `renderer.render()` applies tone mapping directly in the headset output.
+XR path: `renderer.toneMapping = AgXToneMapping` on `sessionstart`, reset on `sessionend`. Composer is bypassed; `XrRenderPipeline` calls `renderer.render()` directly, or runs its own bloom passes when `vrBloom` is on.
 
 ## Effects Inventory
 
@@ -61,11 +61,7 @@ These belong in a dedicated "Effects" section, collapsed or separated from quali
 
 ## Flatscreen vs VR Split
 
-The pipeline runs through EffectComposer for flatscreen. XR bypasses it entirely via `renderer.render()` after a `sessionstart` event fires `renderer.toneMapping = AgXToneMapping`.
-
-This means all EffectPass effects (SSAO, SMAA, future bloom/vignette) are flatscreen-only by default. Adding post-processing to XR requires either:
-- Feeding the XR render through a post-process render target (complex; Three.js XR support for this is limited)
-- Shader-side effects baked into materials
+The pipeline runs through EffectComposer for flatscreen. XR bypasses it entirely, so its effects (SSAO, SMAA, bloom) do not reach the headset. VR effects are built in `XrRenderPipeline`: options, cost and open questions in [`vr-post-processing-plan.md`](../plans/vr-post-processing-plan.md).
 
 Vignette is worth attempting in XR — it has a comfort use case. Try it when VR implementation begins.
 
