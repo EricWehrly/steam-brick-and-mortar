@@ -13,8 +13,7 @@
  */
 
 import { EventManager, EventSource, type BaseInteractionEvent } from './EventManager'
-import { AppSettingsEventTypes, UIEventTypes, type SettingsActionRequestedEvent } from '../types/InteractionEvents'
-import { SETTINGS_ACTION } from '../ui/settings/SettingsActions'
+import { AppSettingsEventTypes } from '../types/InteractionEvents'
 import { APP_ID } from './AppIdentity'
 
 // Lighting Quality Constants
@@ -343,11 +342,6 @@ export class AppSettings {
     private constructor() {
         this.eventManager = EventManager.getInstance()
         this.settings = this.loadSettings()
-        this.eventManager.registerEventHandler<SettingsActionRequestedEvent>(UIEventTypes.SettingsActionRequested, this.resetOnRequest)
-    }
-
-    private readonly resetOnRequest = (event: CustomEvent<SettingsActionRequestedEvent>): void => {
-        if (event.detail.actionId === SETTINGS_ACTION.ResetAll) this.resetToDefaults(EventSource.UI)
     }
 
     /**
