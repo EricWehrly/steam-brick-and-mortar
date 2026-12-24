@@ -154,7 +154,8 @@
 			"shader_model": {
 				"glsl_code": "carpet.glsl",
 				"glsl_global": [
-					"../shared/cell_noise.glsl"
+					"../shared/cell_noise.glsl",
+					"constants.glsl"
 				],
 				"inputs": [
 					{
@@ -190,11 +191,11 @@
 				"name": "Carpet surface",
 				"outputs": [
 					{
-						"rgb": "clamp(vec3(0.860000, 0.860000, 0.860000)*(1.0+$(name_uv).x), 0.0, 1.0)",
+						"rgb": "clamp(vec3(CARPET_ALBEDO_GREY)*(1.0+$(name_uv).x), 0.0, 1.0)",
 						"type": "rgb"
 					},
 					{
-						"f": "clamp(0.950000+0.050000*$(name_uv).z, 0.0, 1.0)",
+						"f": "clamp(CARPET_ROUGHNESS+CARPET_ROUGHNESS_LINT*$(name_uv).z, 0.0, 1.0)",
 						"type": "f"
 					},
 					{

@@ -26,6 +26,10 @@ class CarpetGraphTest(unittest.TestCase):
         self.assertIn('vec2 cell_noise(', ''.join(map(self.read, self.model['glsl_global'])))
         self.assertIn('cell_noise($(name_uv)_q', self.read(self.model['glsl_code']))
 
+    def test_stand_in_roughness_matches_the_baked_one(self):
+        constant = re.search(r'CARPET_ROUGHNESS = ([\d.]+);', self.read('constants.glsl'))
+        self.assertEqual(float(constant.group(1)), json.loads(self.read('tile.json'))['roughness'])
+
     def test_every_dollar_name_in_the_code_is_declared(self):
         code = re.sub(r'//.*', '', self.read(self.model['glsl_code']))
         used = set(re.findall(r'\$(\w+)', code)) - {'uv'}

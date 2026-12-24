@@ -32,8 +32,9 @@ import {
     WALL_WOOD_NORMAL_OPTIONS,
 } from './materials/presets/woodTextureProfiles'
 import { applySurfaceVariation, type SurfaceVariation } from './materials/surfaceVariation'
-import { applyDiamondMotif, type DiamondMotif } from './materials/diamondMotif'
+import { applySurfaceMotif, type SurfaceMotif } from './materials/surfaceMotif'
 import { COLOR_TOKENS } from '../ui/ColorTokens'
+import carpetTile from '../../../materials/src/carpet/tile.json'
 
 /** World size of one texture tile. Room planes carry UVs in metres, so repeat = 1 / metres. */
 const CEILING_TILE_METRES = 2.4
@@ -43,16 +44,13 @@ const WALL_TILE_HEIGHT_METRES = 6.4
 /** Sharpness at grazing angles (floor, ceiling); three clamps to the GPU's maximum */
 const TEXTURE_ANISOTROPY = 8
 
-/** Flat fallback; the baked carpet is coloured by SURFACE_MOTIFS */
-const CARPET_COLOR = '#8B0000'
-
-/** tileMetres is the size materials/src/carpet/carpet.ptex is drawn for; roughness matches its base roughness */
+/** Tile size and roughness live beside the graph that bakes the maps */
 export const CARPET_MAPS: BakedMaterialSpec = {
     albedoUrl:  carpetAlbedoUrl,
     normalUrl:  carpetNormalUrl,
     ormUrl:     carpetOrmUrl,
-    tileMetres: 0.75,
-    roughness:  0.95,
+    tileMetres: carpetTile.tileMetres,
+    roughness:  carpetTile.roughness,
 }
 
 export enum MaterialType {
@@ -77,10 +75,10 @@ const SURFACE_VARIATIONS: Partial<Record<MaterialType, SurfaceVariation>> = {
     [MaterialType.MdfVeneer]: { brightness: 0.1, gloss: 0.08 },
 }
 
-const SURFACE_MOTIFS: Partial<Record<MaterialType, DiamondMotif>> = {
+const SURFACE_MOTIFS: Partial<Record<MaterialType, SurfaceMotif>> = {
     [MaterialType.Carpet]: {
         fieldColor: COLOR_TOKENS.carpetField, motifColor: COLOR_TOKENS.carpetMotif,
-        perTile: 4, halfDiagonal: 0.3,
+        shape: 'diamond', perTile: 4, halfSize: 0.3,
     },
 }
 
@@ -307,7 +305,7 @@ export class SharedMaterialManager {
         const variation = SURFACE_VARIATIONS[type]
         if (variation) applySurfaceVariation(existing ?? material, variation)
         const motif = SURFACE_MOTIFS[type]
-        if (motif) applyDiamondMotif(existing ?? material, motif)
+        if (motif) applySurfaceMotif(existing ?? material, motif, TEXTURE_ANISOTROPY)
 
         if (!existing) {
             this.materialPool!.materials.set(type, material)
@@ -393,7 +391,7 @@ export class SharedMaterialManager {
     private createProceduralFallback(type: MaterialType): THREE.MeshStandardMaterial {
         const FALLBACK_COLORS: Record<string, THREE.ColorRepresentation> = {
             [MaterialType.MdfVeneer]: 0xE6D3B7,
-            [MaterialType.Carpet]:    CARPET_COLOR,
+            [MaterialType.Carpet]:    COLOR_TOKENS.carpetField,
             [MaterialType.Ceiling]:   0xF5F5DC,
             [MaterialType.WallWood]:  0x8B4513,
         }
