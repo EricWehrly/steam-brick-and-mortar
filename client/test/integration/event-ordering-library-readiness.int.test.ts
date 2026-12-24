@@ -19,15 +19,6 @@ import type { SectionsReadyEvent, SectionsReadyForPlacementEvent } from '../../s
 import type { SteamGame } from '../../src/steam'
 import type { SteamGameData } from '../../src/scene'
 
-vi.mock('../../src/utils/TextureManager', async () => {
-    const { MockTextureManager } = await import('../mocks/utils/TextureManager.mock')
-    return {
-        TextureManager: {
-            getInstance: () => MockTextureManager.getInstance(),
-        },
-    }
-})
-
 function makeGames(startAppid: number, count: number): SteamGame[] {
     return Array.from({ length: count }, (_, index) => {
         const appid = startAppid + index

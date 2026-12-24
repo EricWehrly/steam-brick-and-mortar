@@ -1,6 +1,5 @@
 /**
  * Shared noise utilities for procedural texture generation.
- * Ported from NoiseGenerator.ts — no imports needed.
  */
 
 const PERM_BASE = [

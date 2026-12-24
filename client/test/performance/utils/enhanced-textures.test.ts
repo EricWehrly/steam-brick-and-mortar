@@ -3,7 +3,6 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { NoiseGenerator } from '../../../src/utils/NoiseGenerator'
 import { SharedMaterialManager, MaterialType } from '../../../src/utils/SharedMaterialManager'
 import * as THREE from 'three'
 
@@ -20,64 +19,6 @@ vi.mock('../../../src/utils/textures/ProceduralTextureWorker', () => {
 vi.mock('../../../src/utils/FrameBudgetScheduler', () => {
   const scheduler = { schedule: (task: () => void) => task() }
   return { FrameBudgetScheduler: { getInstance: () => scheduler } }
-})
-
-describe('NoiseGenerator', () => {
-  describe('perlin noise', () => {
-    it('should generate consistent values for same input', () => {
-      const value1 = NoiseGenerator.perlin(1, 2, 3)
-      const value2 = NoiseGenerator.perlin(1, 2, 3)
-      expect(value1).toBe(value2)
-    })
-
-    it('should generate different values for different inputs', () => {
-      const value1 = NoiseGenerator.perlin(1, 2, 3)
-      const value2 = NoiseGenerator.perlin(4, 5, 6)
-      expect(value1).not.toBe(value2)
-    })
-
-    it('should generate values in reasonable range', () => {
-      const value = NoiseGenerator.perlin(1, 2, 3)
-      expect(value).toBeGreaterThan(-2)
-      expect(value).toBeLessThan(2)
-    })
-  })
-
-  describe('octave noise', () => {
-    it('should generate more complex patterns with multiple octaves', () => {
-      const simple = NoiseGenerator.perlin(1, 2)
-      const complex = NoiseGenerator.octaveNoise(1, 2, 4, 0.5, 1)
-      
-      // Values should be different due to octave layering
-      expect(simple).not.toBe(complex)
-    })
-
-    it('should handle different persistence values', () => {
-      const lowPersistence = NoiseGenerator.octaveNoise(1, 2, 4, 0.2, 1)
-      const highPersistence = NoiseGenerator.octaveNoise(1, 2, 4, 0.8, 1)
-      
-      expect(lowPersistence).not.toBe(highPersistence)
-    })
-  })
-
-  describe('specialized noise functions', () => {
-    it('should generate wood grain patterns', () => {
-      const grain1 = NoiseGenerator.woodGrain(10, 20, 0.1, 0.3)
-      const grain2 = NoiseGenerator.woodGrain(30, 40, 0.1, 0.3)
-      
-      expect(grain1).toBeGreaterThanOrEqual(0)
-      expect(grain1).toBeLessThanOrEqual(1)
-      expect(grain1).not.toBe(grain2)
-    })
-
-    it('should generate popcorn ceiling patterns', () => {
-      const ceiling1 = NoiseGenerator.popcornCeiling(10, 20, 0.4, 0.6)
-      const ceiling2 = NoiseGenerator.popcornCeiling(30, 40, 0.4, 0.6)
-      
-      expect(ceiling1).toBeGreaterThanOrEqual(0)
-      expect(ceiling2).toBeGreaterThanOrEqual(0)
-    })
-  })
 })
 
 describe('SharedMaterialManager Enhanced', () => {

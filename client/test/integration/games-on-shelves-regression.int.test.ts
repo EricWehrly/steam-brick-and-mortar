@@ -26,11 +26,6 @@ import type { SteamGame } from '../../src/steam'
 import type { SectionsReadyEvent, SectionsReadyForPlacementEvent } from '../../src/types/EnvironmentEvents'
 import type { SteamGameData } from '../../src/scene'
 
-vi.mock('../../src/utils/TextureManager', async () => {
-    const { MockTextureManager } = await import('../mocks/utils/TextureManager.mock')
-    return { TextureManager: { getInstance: () => MockTextureManager.getInstance() } }
-})
-
 function makeGames(count: number, batchIndex = 0): ReadonlyArray<SteamGame> {
     return Array.from({ length: count }, (_, index) => ({
         appid: batchIndex * 1000 + index + 1,
