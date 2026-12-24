@@ -3,7 +3,7 @@
  * Procedural Texture Worker
  *
  * Offloads CPU-intensive pixel-painting for procedural environment textures
- * (wood, carpet, ceiling) to a background thread via OffscreenCanvas.
+ * (wood, ceiling) to a background thread via OffscreenCanvas.
  *
  * Uses the same noise algorithms as the main-thread generators but runs
  * entirely in worker context — no DOM dependencies.
@@ -12,7 +12,6 @@
 import { paintWoodEnhanced, type WoodEnhancedOptions } from './painters/wood-enhanced'
 import { paintWoodPlanks, type WoodPlanksOptions } from './painters/wood-planks'
 import { paintWoodNormal, type WoodNormalOptions } from './painters/wood-normal'
-import { paintCarpetEnhanced, type CarpetEnhancedOptions } from './painters/carpet-enhanced'
 import { paintCeilingPopcorn, paintCeilingPopcornNormal, type CeilingPopcornOptions, type CeilingPopcornNormalOptions } from './painters/ceiling-popcorn'
 import { paintCeilingEnhanced, type CeilingEnhancedOptions } from './painters/ceiling-enhanced'
 
@@ -27,7 +26,6 @@ export type ProceduralTextureType =
     | 'wood_enhanced'
     | 'wood_planks'
     | 'wood_normal'
-    | 'carpet_enhanced'
     | 'ceiling_popcorn'
     | 'ceiling_popcorn_normal'
     | 'ceiling_enhanced'
@@ -76,9 +74,6 @@ async function handleGenerate(msg: GenerateTextureMessage): Promise<void> {
             break
         case 'wood_normal':
             paintWoodNormal(data, width, height, options as WoodNormalOptions)
-            break
-        case 'carpet_enhanced':
-            paintCarpetEnhanced(data, width, height, options as CarpetEnhancedOptions)
             break
         case 'ceiling_popcorn':
             paintCeilingPopcorn(data, width, height, options as CeilingPopcornOptions)
