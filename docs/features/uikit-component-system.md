@@ -2,9 +2,9 @@
 
 **Act**: 2 (Best Effort) — advancing alongside [VR Support](vr-support.md) sub-scope 2's
 settings-menu migration and the new in-world-UI thread, not gated behind either
-**Status**: In progress — the settings-menu half is built (schema-as-panel, a real stylesheet on
-uikit's own `StyleSheet`/`classList`, one generic renderer); the game-box panels have not adopted it
-yet. See [the plan](../plans/uikit-component-system-plan.md) for the shape and what's left.
+**Status**: In progress — no consumer is on a shared component system yet. The settings menu no
+longer uses uikit (2026-12-23: the VR menu is the DOM menu drawn into VR), which leaves the game-box
+panels and other in-world UI as the target.
 **Priority**: Medium
 
 ## Goal
@@ -87,13 +87,6 @@ menus through these files is not at all intuitive") drove a real token system an
 panel model for the settings menu, so **[docs/plans/uikit-component-system-plan.md](../plans/uikit-component-system-plan.md)**
 now records the design and the remaining work - chiefly migrating the game-box panels onto it, which
 is what the acceptance criteria above still need.
-
-## Settings-menu ports
-
-Application, Game, Graphics, Cache and Camera are on the schema-driven VR menu (the last two
-2026-11-11). Cache added the generic `readout` content kind (owner-reported text, requested via `ReadoutsRequested`) and Camera added an optional payload on `action()` (carried through `ConfirmationRequested` too) and moved the camera's
-fov/near/far into AppSettings; details and what stays DOM-only are in Story 5 of
-[the VR menu migration plan](../plans/vr-uikit-menu-migration-plan.md).
 
 ## Notes / Open Questions
 
