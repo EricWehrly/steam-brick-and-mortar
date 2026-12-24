@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config'
+import { baseConfig } from './test/vitest.base'
 
 export default defineConfig({
   root: './',
@@ -25,9 +26,6 @@ export default defineConfig({
     port: 3001,
     open: true
   },
-  test: {
-    globals: true,
-    environment: 'jsdom',
-    setupFiles: ['./test/setup.ts'],
-  },
+  // What a bare `yarn vitest run <file>` uses
+  test: baseConfig.test,
 })
