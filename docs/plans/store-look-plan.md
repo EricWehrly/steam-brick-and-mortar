@@ -15,7 +15,7 @@ Look techniques ported to the store, in small PRs so each can be reviewed on its
 The carpet is a PBR bake (albedo, normal, ORM at 2048 px over 0.75 m) from
 `materials/src/carpet/carpet.ptex`, a Material Maker graph, with its shader in `.glsl` files beside it. The
 baked albedo is grey; colour and motif are drawn in the game (`client/src/utils/materials/surfaceMotif.ts`).
-The maps are not in git: `python materials/bake.py` makes them, and the release script runs it; see [materials/README.md](../../materials/README.md).
+The maps are not in git: `python materials/bake.py` makes them, and `yarn build` runs it; see [materials/README.md](../../materials/README.md).
 
 ## Next: lighting
 
