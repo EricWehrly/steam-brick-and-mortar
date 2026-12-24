@@ -1,11 +1,6 @@
 export type { TextureOptions, TextureGenerator } from './TextureBase'
 export { BaseTextureGenerator } from './BaseTextureGenerator'
 export { 
-  CarpetTextureGenerator,
-  type CarpetTextureOptions,
-  type EnhancedCarpetTextureOptions 
-} from './CarpetTextureGenerator'
-export { 
   CeilingTextureGenerator,
   type CeilingTextureOptions,
   type EnhancedCeilingTextureOptions 

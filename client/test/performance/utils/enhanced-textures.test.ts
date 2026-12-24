@@ -70,15 +70,6 @@ describe('NoiseGenerator', () => {
       expect(grain1).not.toBe(grain2)
     })
 
-    it('should generate carpet fiber patterns', () => {
-      const fiber1 = NoiseGenerator.carpetFiber(10, 20, 0.3)
-      const fiber2 = NoiseGenerator.carpetFiber(30, 40, 0.3)
-      
-      expect(typeof fiber1).toBe('number')
-      expect(typeof fiber2).toBe('number')
-      expect(fiber1).not.toBe(fiber2)
-    })
-
     it('should generate popcorn ceiling patterns', () => {
       const ceiling1 = NoiseGenerator.popcornCeiling(10, 20, 0.4, 0.6)
       const ceiling2 = NoiseGenerator.popcornCeiling(30, 40, 0.4, 0.6)
