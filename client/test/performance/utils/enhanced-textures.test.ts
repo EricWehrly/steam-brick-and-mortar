@@ -8,7 +8,11 @@ import * as THREE from 'three'
 
 const GENERATED_TEXTURE_SIZE = 512
 
-// Stand in for the off-thread generator and the frame loop, neither of which runs under test
+// Stand in for the off-thread generator, the frame loop and image loading, none of which run under
+// test: jsdom never loads an image or reports failure, so a real load would never settle
+vi.mock('../../../src/utils/materials/TextureLoader', () => ({
+  TextureLoader: { getInstance: () => ({ loadTexture: () => Promise.resolve(new THREE.Texture()) }) }
+}))
 vi.mock('../../../src/utils/textures/ProceduralTextureWorker', () => {
   const worker = {
     generate: () => Promise.resolve({ width: GENERATED_TEXTURE_SIZE, height: GENERATED_TEXTURE_SIZE }),
