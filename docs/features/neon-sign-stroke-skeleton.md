@@ -27,7 +27,7 @@ The current `NeonTubeSignRenderer` traces glyph *outline contours* as tube loops
 - **10.1.1.1** Rasterize glyph outlines to binary pixel grid in worker (scanline fill, no new deps)
 - **10.1.1.2** Apply Zhang-Suen thinning to produce 1-pixel skeleton
 - **10.1.1.3** Trace skeleton pixels into ordered polylines, splitting at branch points
-- **10.1.1.4** Smooth + resample; hand off to existing `CatmullRomCurve3` + `TubeGeometry` path
+- **10.1.1.4** Smooth + resample; hand off to the existing `TubeGeometry` path
 - **10.1.1.5** Prototype Hershey fonts as lower-effort alternative; compare visual quality
 - **10.1.2.1** (done, outline tubes) Neon title sign placed by `SceneSignManager.syncStoreSign`, in place of the block-letter instance; `BlockLetterSignRenderer` stays supported
 - **10.1.2.2** Resolve font asset licensing
@@ -36,4 +36,5 @@ The current `NeonTubeSignRenderer` traces glyph *outline contours* as tube loops
 ## Notes / Open Questions
 
 - Hershey fonts may be the right call if medial axis tracing is overkill for the letter set in use. Prototype both before committing.
+- Font revisit candidates (compared in the store 2026-12-23; the sign stays on helvetiker): **Tilt Neon** (OFL) for an outline sign; **EMS Tech**, **EMS Readability** and **Hershey Sans** for single-tube lettering. The shipped helvetiker is an outline font, so single-tube needs one of these or stories 10.1.1.1-4.
 - See full technical analysis in `docs/plans/neon-stroke-skeleton-plan.md`.

@@ -49,7 +49,7 @@ We keep Three.js as the only runtime dependency. All extraction runs in the exis
    Handle branch points (letter joins, crossbars like 'H', 'A') by splitting at junctions.
 
 5. **Smooth + sample** — run a simple moving-average smooth pass over each polyline,
-   then sample at a configurable point density before handing to `CatmullRomCurve3` + `TubeGeometry`
+   then sample at a configurable point density before handing to `TubeGeometry`
    (same as current code from step 5 onward).
 
 6. **Centering** — same offsetX/offsetY logic as current worker.
