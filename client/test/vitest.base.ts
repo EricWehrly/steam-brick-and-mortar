@@ -11,16 +11,15 @@ import { defineConfig } from 'vitest/config'
  * own - it would be appended, not replace them.
  *
  * css.include: Vitest blanks every .css file to an empty string by default (so component tests
- * don't pay for CSS they never look at), and that applies to `?raw` imports too. tokens.css and
- * the VR menu's stylesheet are read as raw text by production code, so they must come through
- * intact. The patterns are deliberately not anchored with `$`: the module id being matched still
- * carries its `?raw` suffix.
+ * don't pay for CSS they never look at), and that applies to `?raw` imports too. tokens.css is
+ * read as raw text by production code, so it must come through intact. The pattern is deliberately
+ * not anchored with `$`: the module id being matched still carries its `?raw` suffix.
  */
 export const baseConfig = defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    css: { include: [/src[\\/]styles[\\/]vr-menu\.css/, /src[\\/]ui[\\/]tokens\.css/] },
+    css: { include: [/src[\\/]ui[\\/]tokens\.css/] },
     setupFiles: ['./test/setup.ts'],
     watch: false,
     testTimeout: 30000

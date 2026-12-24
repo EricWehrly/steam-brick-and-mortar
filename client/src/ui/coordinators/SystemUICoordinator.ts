@@ -36,9 +36,6 @@ import { InputDeviceKind } from '../../input/InputProfile'
 import { RenderLoopRegistry } from '../../scene/RenderLoopRegistry'
 import { SceneClickGameBoxRaycast } from '../../scene/interaction/SceneClickGameBoxRaycast'
 import { VRSettingsPanelCoordinator } from '../../scene/uikit/VRSettingsPanelCoordinator'
-import { VRCategoryReferenceCoordinator } from '../../scene/uikit/VRCategoryReferenceCoordinator'
-import { CacheActionHandler } from '../settings/CacheActionHandler'
-import { SettingsFileTransfer } from '../settings/SettingsFileTransfer'
 import { UrlUtils } from '../../utils/UrlUtils'
 import '../../styles/gamepad-reticle.css'
 
@@ -66,9 +63,6 @@ export class SystemUICoordinator {
     private rendererDomElement?: HTMLCanvasElement
     private sceneClickGameBoxRaycast?: SceneClickGameBoxRaycast
     private vrSettingsPanelCoordinator: VRSettingsPanelCoordinator
-    private settingsFileTransfer: SettingsFileTransfer
-    private readonly cacheActionHandler = new CacheActionHandler()
-    private vrCategoryReferenceCoordinator?: VRCategoryReferenceCoordinator
     private activeMouseDown: { clientX: number; clientY: number; button: number } | null = null
     private pointerDraggedBeyondThreshold = false
     private isXRSessionActive = false
@@ -111,7 +105,6 @@ export class SystemUICoordinator {
         )
 
         this.vrSettingsPanelCoordinator = new VRSettingsPanelCoordinator(this.eventManager, this.appSettings)
-        this.settingsFileTransfer = new SettingsFileTransfer(this.eventManager, this.appSettings)
     }
 
     public async init(
@@ -149,17 +142,12 @@ export class SystemUICoordinator {
         this.pauseMenuManager.registerDefaultPanels()
 
         this.vrSettingsPanelCoordinator.init()
-        this.settingsFileTransfer.init()
-        this.cacheActionHandler.init()
 
         // In an immersive session the open pause menu is drawn into the scene; on flatscreen it is
         // the DOM overlay. ?forceVRSettingsPanel=1 shows the in-scene one on flatscreen too.
         if (UrlUtils.isVRSettingsPanelForced()) {
             this.vrSettingsPanelCoordinator.setShowOnFlatscreen(true)
             this.pauseMenuManager.setDomVisualsSuppressed(true)
-
-            this.vrCategoryReferenceCoordinator = new VRCategoryReferenceCoordinator()
-            this.vrCategoryReferenceCoordinator.init()
         }
 
         // Setup event handlers
@@ -493,9 +481,6 @@ export class SystemUICoordinator {
         this.sceneClickGameBoxRaycast?.dispose()
         this.sceneClickGameBoxRaycast = undefined
         this.vrSettingsPanelCoordinator?.dispose()
-        this.settingsFileTransfer?.dispose()
-        this.cacheActionHandler.dispose()
-        this.vrCategoryReferenceCoordinator?.dispose()
         this.reticleElement?.remove()
         this.reticleElement = null
         this.pauseMenuManager?.dispose()
