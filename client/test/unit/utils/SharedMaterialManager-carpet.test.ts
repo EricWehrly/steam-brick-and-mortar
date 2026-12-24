@@ -4,6 +4,7 @@ import { SharedMaterialManager, MaterialType, CARPET_MAPS } from '../../../src/u
 import { TextureLoader } from '../../../src/utils/materials/TextureLoader'
 import { FrameBudgetScheduler } from '../../../src/utils/FrameBudgetScheduler'
 import type { BakedMaterialSpec } from '../../../src/utils/materials/bakedMaterial'
+import { mockCanvas2d } from '../../mocks/canvas2d'
 
 interface PendingLoad {
     resolve(texture: THREE.Texture): void
@@ -33,6 +34,7 @@ describe('SharedMaterialManager baked carpet', () => {
     }
 
     beforeEach(() => {
+        mockCanvas2d()
         manager = SharedMaterialManager.getInstance()
         manager.initialize()
         pending = new Map()
@@ -56,8 +58,8 @@ describe('SharedMaterialManager baked carpet', () => {
         expect(manager.getMaterial(MaterialType.Carpet)).toBe(floorMaterial)
         expect(floorMaterial.map).toBe(albedo)
         expect(albedo.colorSpace).toBe(THREE.SRGBColorSpace)
-        // The diamond motif colours the grey albedo; the fallback tint must not multiply on top
-        expect(floorMaterial.customProgramCacheKey()).toContain('diamond-motif')
+        // The motif colours the grey albedo; the fallback tint must not multiply on top
+        expect(floorMaterial.customProgramCacheKey()).toContain('surface-motif')
         expect(floorMaterial.color.getHexString()).toBe('ffffff')
         expect(floorMaterial.roughness).toBe(1)
         expect(requested()).toEqual(['albedo.webp', 'normal.webp', 'orm.webp'])
@@ -105,7 +107,7 @@ describe('SharedMaterialManager baked carpet', () => {
         await expect(done).resolves.toBeUndefined()
 
         expect(floorMaterial.map).toBeNull()
-        expect(floorMaterial.color.getHexString()).toBe('8b0000')
+        expect(floorMaterial.color.getHexString()).toBe('c30000')
         expect(requested()).toEqual(['albedo.webp'])
     })
 })
