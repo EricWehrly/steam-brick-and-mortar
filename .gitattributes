@@ -6,6 +6,9 @@
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
 
+# Generated Material Maker graphs: collapsed in pull request diffs
+materials/src/**/*.ptex linguist-generated=true
+
 # Common binary assets (never modify line endings)
 *.png binary
 *.jpg binary
