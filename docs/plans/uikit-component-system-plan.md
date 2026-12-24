@@ -1,7 +1,8 @@
 # Plan: uikit Component System
 
 **Feature**: [uikit-component-system](../features/uikit-component-system.md)
-**Status**: Settings-menu half implemented; game-box half not started
+**Status**: Game-box half not started. The settings-menu half was removed 2026-12-23 when the VR menu
+became the DOM menu drawn into VR; its code (last at commit `7cd1a126`) is reference for the shape below.
 
 Written once the extracted pieces grew past "a handful of small shared functions" into a real token
 system, which is the trigger the feature doc set for needing a plan at all.
