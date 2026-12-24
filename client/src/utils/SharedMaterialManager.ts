@@ -22,7 +22,7 @@ import { EventManager } from '../core/EventManager'
 import { StorePropsEventTypes } from '../scene/props/PropsEvents'
 import { AppEventTypes } from '../types/InteractionEvents'
 import { FrameBudgetScheduler } from './FrameBudgetScheduler'
-import { TextureLoader } from './materials/TextureLoader'
+import { loadBakedMaterial, type BakedMaterialSpec } from './materials/bakedMaterial'
 import { carpetAlbedoUrl, carpetNormalUrl, carpetOrmUrl } from '../assets/runtimeAssetUrls'
 import { CEILING_DIFFUSE_OPTIONS, CEILING_NORMAL_OPTIONS } from './materials/presets/ceilingTextureProfiles'
 import {
@@ -34,8 +34,6 @@ import {
 import { applySurfaceVariation, type SurfaceVariation } from './materials/surfaceVariation'
 
 /** World size of one texture tile. Room planes carry UVs in metres, so repeat = 1 / metres. */
-/** Matches tile_m in materials/src/carpet/carpet.stock.json, so the tufts keep their real size */
-const CARPET_TILE_METRES = 0.75
 const CEILING_TILE_METRES = 2.4
 const WALL_TILE_WIDTH_METRES = 1.4
 const WALL_TILE_HEIGHT_METRES = 6.4
@@ -45,6 +43,15 @@ const TEXTURE_ANISOTROPY = 8
 
 /** Flat fallback; the baked albedo carries its own colour (materials/src/carpet/finish_bake.py) */
 const CARPET_COLOR = '#8B0000'
+
+/** tileMetres and roughness match materials/src/carpet/carpet.stock.json, so the tufts keep their real size */
+export const CARPET_MAPS: BakedMaterialSpec = {
+    albedoUrl:  carpetAlbedoUrl,
+    normalUrl:  carpetNormalUrl,
+    ormUrl:     carpetOrmUrl,
+    tileMetres: 0.75,
+    roughness:  0.95,
+}
 
 export enum MaterialType {
     FallbackGameBox = 'fallbackGameBox',
@@ -136,7 +143,7 @@ export class SharedMaterialManager {
 
             await Promise.all([
                 this.prewarmMDFVeneer(worker),
-                this.prewarmCarpet(),
+                this.prewarmBakedMaterial(MaterialType.Carpet, CARPET_MAPS),
                 this.prewarmCeiling(worker),
                 this.prewarmWallWood(worker),
             ])
@@ -213,34 +220,14 @@ export class SharedMaterialManager {
         )
     }
 
-    /** Baked PBR maps (ORM = ambient occlusion, roughness, metalness). A failed load keeps the flat fallback. */
-    private async prewarmCarpet(): Promise<void> {
-        const repeat  = 1 / CARPET_TILE_METRES
-        const options = { repeat: { x: repeat, y: repeat }, anisotropy: TEXTURE_ANISOTROPY }
-        const loader  = TextureLoader.getInstance()
-
-        let maps: THREE.Texture[]
+    /** A failed albedo keeps the flat fallback. */
+    private async prewarmBakedMaterial(type: MaterialType, spec: BakedMaterialSpec): Promise<void> {
+        const upsert = (material: THREE.MeshStandardMaterial) => this.upsertMaterial(type, material)
         try {
-            maps = await Promise.all([carpetAlbedoUrl, carpetNormalUrl, carpetOrmUrl]
-                .map(url => loader.loadTexture(url, options)))
+            await loadBakedMaterial(spec, TEXTURE_ANISOTROPY, upsert)
         } catch (error) {
-            SharedMaterialManager.logger.warn('Carpet maps failed to load, keeping the flat colour:', error)
-            return
+            SharedMaterialManager.logger.warn(`${type} albedo failed to load, keeping the flat colour:`, error)
         }
-        const [albedo, normalMap, orm] = maps
-        albedo.colorSpace = THREE.SRGBColorSpace
-
-        FrameBudgetScheduler.getInstance().schedule(
-            () => this.upsertMaterial(MaterialType.Carpet, new THREE.MeshStandardMaterial({
-                map: albedo,
-                normalMap,
-                roughnessMap: orm,
-                aoMap: orm,
-                roughness: 1.0,
-                metalness: 0.0,
-            })),
-            { priority: 'normal', estimatedMs: 5, maxDeferMs: 0 }
-        )
     }
 
     private async prewarmCeiling(worker: ProceduralTextureWorker): Promise<void> {
@@ -303,8 +290,9 @@ export class SharedMaterialManager {
      * Critical behavior: if a fallback material is already in use by live meshes,
      * mutate that same material instance instead of replacing the object reference.
      * This allows textured prewarm results to "pop in" without rebuilding meshes.
+     * Returns the pooled instance.
      */
-    private upsertMaterial(type: MaterialType, material: THREE.MeshStandardMaterial): void {
+    private upsertMaterial(type: MaterialType, material: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
         const existing = this.materialPool!.materials.get(type)
 
         const variation = SURFACE_VARIATIONS[type]
@@ -313,7 +301,7 @@ export class SharedMaterialManager {
         if (!existing) {
             this.materialPool!.materials.set(type, material)
             SharedMaterialManager.logger.debug(`✅ Inserted material ${type} (first use)`)
-            return
+            return material
         }
 
         // Dispose old GPU textures on the existing material before swapping properties.
@@ -347,6 +335,7 @@ export class SharedMaterialManager {
 
         SharedMaterialManager.logger.debug(`🎨 Upserted material ${type} — needsUpdate set, GPU upload on next render`)
         material.dispose()
+        return existing
     }
 
     // ─── Sync fallback (instant, no canvas work) ─────────────────────────────
