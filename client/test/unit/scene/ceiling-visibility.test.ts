@@ -10,18 +10,6 @@ import { CeilingEventTypes } from '../../../src/types/InteractionEvents'
 import { DataManager } from '../../../src/core/data/DataManager'
 import { DataKey, DataDomain } from '../../../src/core/data/DataTypes'
 
-// Mock TextureManager to avoid external dependencies
-vi.mock('../../../src/utils/TextureManager', () => ({
-    TextureManager: {
-        getInstance: () => ({
-            createProceduralCeilingMaterial: vi.fn(() => new THREE.MeshStandardMaterial({ color: 0xF5F5DC })),
-            createCarpetMaterial: vi.fn(() => Promise.resolve(new THREE.MeshStandardMaterial({ color: 0x6B6B6B }))),
-            createWallMaterial: vi.fn(() => Promise.resolve(new THREE.MeshStandardMaterial({ color: 0xDDDDDD }))),
-            createWoodMaterial: vi.fn(() => Promise.resolve(new THREE.MeshStandardMaterial({ color: 0xF5F5DC })))
-        })
-    }
-}))
-
 describe('RoomManager Ceiling Visibility System', () => {
     let roomManager: RoomManager
     let mockScene: THREE.Scene

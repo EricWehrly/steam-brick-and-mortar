@@ -21,16 +21,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import * as THREE from 'three'
 
-// Mock TextureManager to avoid async texture loading
-vi.mock('../../src/utils/TextureManager', async () => {
-  const { MockTextureManager } = await import('../mocks/utils/TextureManager.mock')
-  return {
-    TextureManager: {
-      getInstance: () => MockTextureManager.getInstance()
-    }
-  }
-})
-
 import { EventManager } from '../../src/core/EventManager'
 import { DataManager } from '../../src/core/data'
 import { createStorePropsTestHarness, type StorePropsTestHarness } from '../helpers/StorePropsTestHarness'

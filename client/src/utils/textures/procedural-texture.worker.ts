@@ -5,15 +5,13 @@
  * Offloads CPU-intensive pixel-painting for procedural environment textures
  * (wood, ceiling) to a background thread via OffscreenCanvas.
  *
- * Uses the same noise algorithms as the main-thread generators but runs
- * entirely in worker context — no DOM dependencies.
+ * Runs entirely in worker context — no DOM dependencies.
  */
 
 import { paintWoodEnhanced, type WoodEnhancedOptions } from './painters/wood-enhanced'
 import { paintWoodPlanks, type WoodPlanksOptions } from './painters/wood-planks'
 import { paintWoodNormal, type WoodNormalOptions } from './painters/wood-normal'
 import { paintCeilingPopcorn, paintCeilingPopcornNormal, type CeilingPopcornOptions, type CeilingPopcornNormalOptions } from './painters/ceiling-popcorn'
-import { paintCeilingEnhanced, type CeilingEnhancedOptions } from './painters/ceiling-enhanced'
 
 // Worker global scope
 const ctx: DedicatedWorkerGlobalScope = self as unknown as DedicatedWorkerGlobalScope
@@ -28,7 +26,6 @@ export type ProceduralTextureType =
     | 'wood_normal'
     | 'ceiling_popcorn'
     | 'ceiling_popcorn_normal'
-    | 'ceiling_enhanced'
 
 export interface GenerateTextureMessage {
     type: 'GENERATE'
@@ -80,9 +77,6 @@ async function handleGenerate(msg: GenerateTextureMessage): Promise<void> {
             break
         case 'ceiling_popcorn_normal':
             paintCeilingPopcornNormal(data, width, height, options as CeilingPopcornNormalOptions)
-            break
-        case 'ceiling_enhanced':
-            paintCeilingEnhanced(data, width, height, options as CeilingEnhancedOptions)
             break
         default:
             ctx.postMessage({

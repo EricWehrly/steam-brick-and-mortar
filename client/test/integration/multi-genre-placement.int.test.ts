@@ -39,15 +39,6 @@ import {
 import type { SteamGame } from '../../src/steam'
 import type { GameDataReadyEvent } from '../../src/types/EnvironmentEvents'
 
-vi.mock('../../src/utils/TextureManager', async () => {
-    const { MockTextureManager } = await import('../mocks/utils/TextureManager.mock')
-    return {
-        TextureManager: {
-            getInstance: () => MockTextureManager.getInstance(),
-        },
-    }
-})
-
 vi.mock('../../src/steam-integration/SteamIntegration', () => ({
     SteamIntegration: {
         getInstance: () => ({
