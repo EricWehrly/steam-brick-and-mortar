@@ -1,11 +1,12 @@
 # Baked store materials
 
 ```
-python materials/bake.py carpet
+python materials/bake.py
 ```
 
-Writes the material's albedo, normal and ORM maps to `client/public/textures/materials/<name>/`. Commit
-them: the app only loads the baked files.
+Writes each material's albedo, normal and ORM maps to `client/public/textures/materials/<name>/` (name one
+to bake only it). They ship with the app but are not in git: run this once in a fresh checkout, or the
+dev server and `yarn build` show a flat floor. `scripts/release.sh` runs it itself.
 
 ## Needs
 
