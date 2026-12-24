@@ -3,8 +3,8 @@
  *
  * TD: singleton-pattern-refactor
  *
- * Provides centralized management of shared material instances to reduce
- * material duplication and enable effective batching.
+ * Pools shared material instances to reduce material duplication and enable effective
+ * batching. How a textured surface looks and loads lives in materials/surfaces/.
  *
  * Performance:
  * - Initialization: Near-instant (empty pool)
@@ -22,36 +22,13 @@ import { EventManager } from '../core/EventManager'
 import { StorePropsEventTypes } from '../scene/props/PropsEvents'
 import { AppEventTypes } from '../types/InteractionEvents'
 import { FrameBudgetScheduler } from './FrameBudgetScheduler'
-import { loadBakedMaterial, type BakedMaterialSpec } from './materials/bakedMaterial'
-import { carpetAlbedoUrl, carpetNormalUrl, carpetOrmUrl } from '../assets/runtimeAssetUrls'
-import { CEILING_DIFFUSE_OPTIONS, CEILING_NORMAL_OPTIONS } from './materials/presets/ceilingTextureProfiles'
-import {
-    MDF_VENEER_DIFFUSE_OPTIONS,
-    MDF_VENEER_NORMAL_OPTIONS,
-    WALL_WOOD_DIFFUSE_OPTIONS,
-    WALL_WOOD_NORMAL_OPTIONS,
-} from './materials/presets/woodTextureProfiles'
-import { applySurfaceVariation, type SurfaceVariation } from './materials/surfaceVariation'
-import { applySurfaceMotif, type SurfaceMotif } from './materials/surfaceMotif'
-import { COLOR_TOKENS } from '../ui/ColorTokens'
-import carpetTile from '../../../materials/src/carpet/tile.json'
-
-/** World size of one texture tile. Room planes carry UVs in metres, so repeat = 1 / metres. */
-const CEILING_TILE_METRES = 2.4
-const WALL_TILE_WIDTH_METRES = 1.4
-const WALL_TILE_HEIGHT_METRES = 6.4
-
-/** Sharpness at grazing angles (floor, ceiling); three clamps to the GPU's maximum */
-const TEXTURE_ANISOTROPY = 8
-
-/** Tile size and roughness live beside the graph that bakes the maps */
-export const CARPET_MAPS: BakedMaterialSpec = {
-    albedoUrl:  carpetAlbedoUrl,
-    normalUrl:  carpetNormalUrl,
-    ormUrl:     carpetOrmUrl,
-    tileMetres: carpetTile.tileMetres,
-    roughness:  carpetTile.roughness,
-}
+import { loadBakedMaterial } from './materials/bakedMaterial'
+import { applySurfaceVariation } from './materials/surfaceVariation'
+import { applySurfaceMotif } from './materials/surfaceMotif'
+import { TEXTURE_ANISOTROPY, type SurfaceRecipe } from './materials/surfaces/surfaceRecipe'
+import { CARPET_SURFACE } from './materials/surfaces/carpetSurface'
+import { CEILING_SURFACE } from './materials/surfaces/ceilingSurface'
+import { MDF_VENEER_SURFACE, WALL_WOOD_SURFACE } from './materials/surfaces/woodSurfaces'
 
 export enum MaterialType {
     FallbackGameBox = 'fallbackGameBox',
@@ -64,22 +41,12 @@ export enum MaterialType {
     Glass           = 'glass'
 }
 
-// Fractions of linear albedo: on screen they read at roughly half strength
-const SURFACE_VARIATIONS: Partial<Record<MaterialType, SurfaceVariation>> = {
-    [MaterialType.Carpet]:    { brightness: 0.28, gloss: 0.06 },
-    [MaterialType.Ceiling]:   { brightness: 0.1, gloss: 0.03 },
-    [MaterialType.WallWood]:  {
-        brightness: 0.18, gloss: 0.1,
-        planksPerTile: WALL_WOOD_DIFFUSE_OPTIONS.numPlanks, plankTone: 0.22,
-    },
-    [MaterialType.MdfVeneer]: { brightness: 0.1, gloss: 0.08 },
-}
-
-const SURFACE_MOTIFS: Partial<Record<MaterialType, SurfaceMotif>> = {
-    [MaterialType.Carpet]: {
-        fieldColor: COLOR_TOKENS.carpetField, motifColor: COLOR_TOKENS.carpetMotif,
-        shape: 'diamond', perTile: 4, halfSize: 0.3,
-    },
+/** The textured types; prewarm loads them in this order */
+const SURFACES: Partial<Record<MaterialType, SurfaceRecipe>> = {
+    [MaterialType.MdfVeneer]: MDF_VENEER_SURFACE,
+    [MaterialType.Carpet]:    CARPET_SURFACE,
+    [MaterialType.Ceiling]:   CEILING_SURFACE,
+    [MaterialType.WallWood]:  WALL_WOOD_SURFACE,
 }
 
 export interface MaterialPool {
@@ -148,12 +115,9 @@ export class SharedMaterialManager {
             const t0 = performance.now()
             SharedMaterialManager.logger.debug('🚀 Starting off-thread material prewarm...')
 
-            await Promise.all([
-                this.prewarmMDFVeneer(worker),
-                this.prewarmBakedMaterial(MaterialType.Carpet, CARPET_MAPS),
-                this.prewarmCeiling(worker),
-                this.prewarmWallWood(worker),
-            ])
+            await Promise.all(Object.entries(SURFACES).map(
+                ([type, surface]) => this.prewarmSurface(type as MaterialType, surface, worker)
+            ))
 
             SharedMaterialManager.logger.debug(
                 `✨ Material prewarm complete in ${(performance.now() - t0).toFixed(2)}ms`
@@ -210,85 +174,28 @@ export class SharedMaterialManager {
         console.log('🗑️ SharedMaterialManager disposed')
     }
 
-    // ─── Async prewarm helpers ────────────────────────────────────────────────
+    // ─── Async prewarm ───────────────────────────────────────────────────────
 
-    private async prewarmMDFVeneer(worker: ProceduralTextureWorker): Promise<void> {
-        const [diffuseBitmap, normalBitmap] = await Promise.all([
-            worker.generate('wood_enhanced', { ...MDF_VENEER_DIFFUSE_OPTIONS }),
-            worker.generate('wood_normal', { ...MDF_VENEER_NORMAL_OPTIONS }),
-        ])
-        const diffuse = this.bitmapToTexture(diffuseBitmap, 6, 4)
-        const normal  = this.bitmapToTexture(normalBitmap,  6, 4)
-        
-        FrameBudgetScheduler.getInstance().schedule(
-            () => this.upsertMaterial(MaterialType.MdfVeneer,
-                new THREE.MeshStandardMaterial({ map: diffuse, normalMap: normal, roughness: 0.4, metalness: 0.0 })),
-            { priority: 'normal', estimatedMs: 2, maxDeferMs: 0 }
-        )
-    }
-
-    /** A failed albedo keeps the flat fallback. */
-    private async prewarmBakedMaterial(type: MaterialType, spec: BakedMaterialSpec): Promise<void> {
+    private async prewarmSurface(
+        type: MaterialType, surface: SurfaceRecipe, worker: ProceduralTextureWorker
+    ): Promise<void> {
         const upsert = (material: THREE.MeshStandardMaterial) => this.upsertMaterial(type, material)
-        try {
-            await loadBakedMaterial(spec, TEXTURE_ANISOTROPY, upsert)
-        } catch (error) {
-            SharedMaterialManager.logger.warn(`${type} albedo failed to load, keeping the flat colour:`, error)
+
+        if ('maps' in surface) {
+            // A failed albedo keeps the flat fallback
+            try {
+                await loadBakedMaterial(surface.maps, TEXTURE_ANISOTROPY, upsert)
+            } catch (error) {
+                SharedMaterialManager.logger.warn(`${type} albedo failed to load, keeping the flat colour:`, error)
+            }
+            return
         }
-    }
 
-    private async prewarmCeiling(worker: ProceduralTextureWorker): Promise<void> {
-        const [diffuseBitmap, normalBitmap] = await Promise.all([
-            worker.generate('ceiling_popcorn', { ...CEILING_DIFFUSE_OPTIONS }),
-            worker.generate('ceiling_popcorn_normal', { ...CEILING_NORMAL_OPTIONS }),
-        ])
-        const repeat  = 1 / CEILING_TILE_METRES
-        const diffuse = this.bitmapToTexture(diffuseBitmap, repeat, repeat)
-        const normal  = this.bitmapToTexture(normalBitmap,  repeat, repeat)
-
+        const material = await surface.paint(worker)
         FrameBudgetScheduler.getInstance().schedule(
-            () => this.upsertMaterial(MaterialType.Ceiling,
-                new THREE.MeshStandardMaterial({
-                    map: diffuse, normalMap: normal,
-                    roughness: 0.95, metalness: 0.0,
-                })),
+            () => upsert(material),
             { priority: 'normal', estimatedMs: 2, maxDeferMs: 0 }
         )
-    }
-
-    private async prewarmWallWood(worker: ProceduralTextureWorker): Promise<void> {
-        const [d, n] = await Promise.all([
-            worker.generate('wood_planks', { ...WALL_WOOD_DIFFUSE_OPTIONS }),
-            worker.generate('wood_normal', { ...WALL_WOOD_NORMAL_OPTIONS }),
-        ])
-        // Texture Y = plank bands. Rotated 90deg so planks run vertically on the wall,
-        // which makes repeat.x the vertical repeat and repeat.y the horizontal one.
-        const diffuse = this.bitmapToTexture(d, 1 / WALL_TILE_HEIGHT_METRES, 1 / WALL_TILE_WIDTH_METRES)
-        const normal  = this.bitmapToTexture(n, 1 / WALL_TILE_HEIGHT_METRES, 1 / WALL_TILE_WIDTH_METRES)
-        diffuse.rotation = Math.PI / 2
-        normal.rotation  = Math.PI / 2
-        diffuse.center.set(0.5, 0.5)
-        normal.center.set(0.5, 0.5)
-        
-        FrameBudgetScheduler.getInstance().schedule(
-            () => this.upsertMaterial(MaterialType.WallWood,
-                new THREE.MeshStandardMaterial({
-                    map: diffuse,
-                    normalMap: normal,
-                    roughness: 0.8, metalness: 0.1,
-                })),
-            { priority: 'normal', estimatedMs: 2, maxDeferMs: 0 }
-        )
-    }
-
-    /** Wrap an ImageBitmap in a repeating THREE.Texture. */
-    private bitmapToTexture(bitmap: ImageBitmap, repeatX: number, repeatY: number): THREE.Texture {
-        const texture = new THREE.Texture(bitmap)
-        texture.wrapS = texture.wrapT = THREE.RepeatWrapping
-        texture.repeat.set(repeatX, repeatY)
-        texture.anisotropy = TEXTURE_ANISOTROPY
-        texture.needsUpdate = true
-        return texture
     }
 
     /**
@@ -302,9 +209,8 @@ export class SharedMaterialManager {
     private upsertMaterial(type: MaterialType, material: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
         const existing = this.materialPool!.materials.get(type)
 
-        const variation = SURFACE_VARIATIONS[type]
+        const { variation, motif } = SURFACES[type] ?? {}
         if (variation) applySurfaceVariation(existing ?? material, variation)
-        const motif = SURFACE_MOTIFS[type]
         if (motif) applySurfaceMotif(existing ?? material, motif, TEXTURE_ANISOTROPY)
 
         if (!existing) {
@@ -351,9 +257,12 @@ export class SharedMaterialManager {
 
     /**
      * Synchronous material creation — called by getMaterial() when the cache
-     * is cold (prewarm() not yet awaited). Procedural types will block here.
+     * is cold (prewarm() not yet awaited).
      */
     private createMaterialSync(type: MaterialType): THREE.MeshStandardMaterial {
+        const surface = SURFACES[type]
+        if (surface) return this.createSurfaceFallback(type, surface.fallbackColor)
+
         switch (type) {
             case MaterialType.FallbackGameBox:
                 return new THREE.MeshStandardMaterial({
@@ -370,33 +279,18 @@ export class SharedMaterialManager {
                     roughness: 0.1, metalness: 0.0, transparent: true, opacity: 0.35,
                     side: THREE.DoubleSide,
                 })
-            // Procedural types — generate synchronously as fallback (slow, avoidable via prewarm)
-            case MaterialType.MdfVeneer:
-            case MaterialType.Carpet:
-            case MaterialType.Ceiling:
-            case MaterialType.WallWood:
-                SharedMaterialManager.logger.debug(
-                    `getMaterial(${type}) called before prewarm() — returning flat-color fallback (prewarm not yet complete)`
-                )
-                return this.createProceduralFallback(type)
             default:
                 throw new Error(`Unknown material type: ${type}`)
         }
     }
 
-    /**
-     * Sync fallback for procedural materials when prewarm() wasn't awaited.
-     * Creates a flat-colour approximation — visually imperfect but non-blocking fast.
-     */
-    private createProceduralFallback(type: MaterialType): THREE.MeshStandardMaterial {
-        const FALLBACK_COLORS: Record<string, THREE.ColorRepresentation> = {
-            [MaterialType.MdfVeneer]: 0xE6D3B7,
-            [MaterialType.Carpet]:    COLOR_TOKENS.carpetField,
-            [MaterialType.Ceiling]:   0xF5F5DC,
-            [MaterialType.WallWood]:  0x8B4513,
-        }
+    /** Flat-colour stand-in for a surface whose textures haven't arrived. */
+    private createSurfaceFallback(type: MaterialType, color: THREE.ColorRepresentation): THREE.MeshStandardMaterial {
+        SharedMaterialManager.logger.debug(
+            `getMaterial(${type}) called before prewarm() — returning flat-color fallback (prewarm not yet complete)`
+        )
         return new THREE.MeshStandardMaterial({
-            color:     FALLBACK_COLORS[type] ?? 0x888888,
+            color,
             roughness: 0.8,
             metalness: 0.0,
             name:      `${type}-sync-fallback`,
