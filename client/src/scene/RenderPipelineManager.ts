@@ -4,6 +4,7 @@ import {
     EffectPass,
     Pass,
     RenderPass,
+    SelectiveBloomEffect,
     SMAAEffect,
     SMAAPreset,
     ToneMappingEffect,
@@ -13,12 +14,16 @@ import { N8AOPostPass } from 'n8ao'
 import { AppSettings, QUALITY_LEVEL, type QualityLevel, type SettingChangedEvent } from '../core/AppSettings'
 import { EventManager } from '../core/EventManager'
 import { AppSettingsEventTypes } from '../types/InteractionEvents'
+import { SceneLayer } from './SceneLayers'
 
 /**
  * Owns the rendering pipeline from base scene render through all post-processing passes.
  * SceneManager delegates its non-XR render call here.
  *
- * Pass order: RenderPass → N8AOPostPass → EffectPass(ToneMapping) → EffectPass(SMAA)
+ * Pass order: RenderPass → N8AOPostPass → EffectPass(Bloom, ToneMapping) → EffectPass(SMAA)
+ *
+ * Bloom picks up only meshes on SceneLayer.Bloom: a mesh opts in with layers.enable(). XR renders
+ * without this composer, so nothing blooms there.
  *
  * renderer.toneMapping is NoToneMapping so geometry renders into the HDR buffer without
  * pre-baked tone mapping. ToneMappingEffect(AGX) applies AgX as the final step.
@@ -100,6 +105,9 @@ const MSAA_SAMPLE_MAP: Record<QualityLevel, number> = {
     [QUALITY_LEVEL.ULTRA]: 8,
 }
 
+const BLOOM_INTENSITY = 1.5
+const BLOOM_RADIUS = 0.6
+
 export class RenderPipelineManager {
     private readonly composer: EffectComposer
     /** protected, not private: RenderPipelineManagerDebug (client/src/debug/) wraps these
@@ -131,7 +139,17 @@ export class RenderPipelineManager {
         // N8AOPostPass extends Three.js Pass, not pmndrs Pass — interface is identical at runtime
         this.composer.addPass(this.n8aoPass as unknown as Pass)
 
-        this.toneMappingPass = new EffectPass(camera, new ToneMappingEffect({ mode: ToneMappingMode.AGX }))
+        // No luminance threshold: dark sign colours would fall under it, and the layer already selects.
+        const bloom = new SelectiveBloomEffect(scene, camera, {
+            mipmapBlur: true,
+            intensity: BLOOM_INTENSITY,
+            radius: BLOOM_RADIUS,
+            luminanceThreshold: 0,
+            luminanceSmoothing: 0,
+        })
+        bloom.selection.layer = SceneLayer.Bloom
+        bloom.ignoreBackground = true
+        this.toneMappingPass = new EffectPass(camera, bloom, new ToneMappingEffect({ mode: ToneMappingMode.AGX }))
         this.composer.addPass(this.toneMappingPass)
         const smaaQuality = AppSettings.get('smaaPreset') as QualityLevel
         this.smaaPass = new EffectPass(camera, new SMAAEffect({ preset: SMAA_PRESET_MAP[smaaQuality] }))

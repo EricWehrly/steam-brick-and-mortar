@@ -32,7 +32,7 @@ function mockAppSettingsGet(overrides: Record<string, unknown> = {}): void {
     )
 }
 
-let capturedEffectPasses: { dispose: ReturnType<typeof vi.fn> }[] = []
+let capturedEffectPasses: { effects: unknown[], dispose: ReturnType<typeof vi.fn> }[] = []
 
 vi.mock('postprocessing', () => ({
     EffectComposer: function MockEffectComposer() {
@@ -48,8 +48,11 @@ vi.mock('postprocessing', () => ({
         return capturedComposer
     },
     RenderPass: function MockRenderPass() { return { _type: 'RenderPass' } },
-    EffectPass: function MockEffectPass() {
-        const pass = { _type: 'EffectPass', dispose: vi.fn() }
+    SelectiveBloomEffect: function MockSelectiveBloomEffect() {
+        return { _type: 'SelectiveBloomEffect', selection: { layer: 0 }, ignoreBackground: false }
+    },
+    EffectPass: function MockEffectPass(_camera: unknown, ...effects: unknown[]) {
+        const pass = { _type: 'EffectPass', effects, dispose: vi.fn() }
         capturedEffectPasses.push(pass)
         return pass
     },
@@ -80,6 +83,7 @@ vi.mock('n8ao', () => ({
 
 import { RenderPipelineManager } from '../../../src/scene/RenderPipelineManager'
 import { AppSettingsEventTypes } from '../../../src/types/InteractionEvents'
+import { SceneLayer } from '../../../src/scene/SceneLayers'
 import { EventSource } from '../../../src/core/EventManager'
 
 function emitSettingChanged(settingName: string, value: unknown): void {
@@ -108,6 +112,11 @@ describe('RenderPipelineManager', () => {
 
     it('adds 4 passes to the composer (RenderPass, N8AOPostPass, ToneMappingEffect, SMAAEffect)', () => {
         expect(capturedComposer!.addPass).toHaveBeenCalledTimes(4)
+    })
+
+    it('blooms only the bloom layer, ahead of tone mapping', () => {
+        const [bloom] = capturedEffectPasses[0].effects
+        expect(bloom).toMatchObject({ _type: 'SelectiveBloomEffect', selection: { layer: SceneLayer.Bloom }, ignoreBackground: true })
     })
 
     it('initializes N8AOPostPass from AppSettings ssaoQuality (default level 1: 16 samples, half-res)', () => {

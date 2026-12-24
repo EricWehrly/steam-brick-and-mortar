@@ -2,7 +2,7 @@
 /**
  * NeonGeometryWorker — off-thread font rasterization and tube path extraction.
  *
- * Loads the Three.js font JSON via fetch (workers can fetch, not use DOM FontLoader).
+ * Fetches the TTF and parses it with TTFLoader into the typeface.js glyph format.
  * Builds a flat Float32Array of tube vertex positions per glyph path and posts them
  * back as Transferables (zero-copy).
  *
@@ -26,7 +26,8 @@
  *   OUT: NeonGeometryResponse | NeonGeometryError
  */
 
-import { blockLetterFontUrl } from '../../assets/runtimeAssetUrls'
+import { TTFLoader } from 'three/examples/jsm/loaders/TTFLoader.js'
+import { neonSignFontUrl } from '../../assets/runtimeAssetUrls'
 
 // Worker global scope
 const ctx: DedicatedWorkerGlobalScope = self as unknown as DedicatedWorkerGlobalScope
@@ -80,9 +81,9 @@ let cachedFontData: FontData | null = null
 
 async function loadFont(): Promise<FontData> {
     if (cachedFontData) return cachedFontData
-    const res = await fetch(blockLetterFontUrl)
+    const res = await fetch(neonSignFontUrl)
     if (!res.ok) throw new Error(`Failed to fetch font: ${res.status} ${res.statusText}`)
-    cachedFontData = (await res.json()) as FontData
+    cachedFontData = new TTFLoader().parse(await res.arrayBuffer()) as unknown as FontData
     return cachedFontData
 }
 

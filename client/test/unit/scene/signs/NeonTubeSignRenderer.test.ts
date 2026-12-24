@@ -5,12 +5,15 @@ vi.mock('three', async (importOriginal) => {
     const actual = await importOriginal<typeof THREE>()
     return {
         ...actual,
-        Color: vi.fn().mockImplementation(function () { return {} }),
+        Color: vi.fn().mockImplementation(function () { return { multiplyScalar: vi.fn().mockReturnThis() } }),
+        MeshBasicMaterial: vi.fn().mockImplementation(function () {
+            return { dispose: vi.fn() }
+        }),
         MeshStandardMaterial: vi.fn().mockImplementation(function () {
             return { dispose: vi.fn() }
         }),
         Mesh: vi.fn().mockImplementation(function (geometry: unknown, material: unknown) {
-            return { geometry, material, isObject3D: true, isMesh: true }
+            return { geometry, material, isObject3D: true, isMesh: true, layers: { enable: vi.fn() } }
         }),
         Group: vi.fn().mockImplementation(function () {
             const children: object[] = []
@@ -57,6 +60,7 @@ vi.mock('../../../../src/utils/workers/neon-geometry.worker?worker', () => ({ de
 
 import { NeonTubeSignRenderer } from '../../../../src/scene/signs/NeonTubeSignRenderer'
 import type { SignRequest } from '../../../../src/scene/signs/ISignRenderer'
+import { SceneLayer } from '../../../../src/scene/SceneLayers'
 
 // Mirrors THREE.Object3D.add()'s real contract (sets child.parent) — removeSign() now
 // removes via entry.group.parent?.remove(entry.group) rather than the scene argument
@@ -113,6 +117,25 @@ describe('NeonTubeSignRenderer', () => {
         await vi.waitFor(() => expect(mockBuildTubes).toHaveResolved())
         await Promise.resolve()
         expect(group.children.length).toBeGreaterThan(0)
+    })
+
+    it('wraps each tube in halo shells and sends only the tube to the bloom layer', async () => {
+        const group = renderer.setSign(makeRequest(), makeScene()) as THREE.Object3D & { children: THREE.Mesh[] }
+        await vi.waitFor(() => expect(group.children).toHaveLength(3))
+
+        const [tube, ...halos] = group.children
+        expect(tube.layers.enable).toHaveBeenCalledWith(SceneLayer.Bloom)
+        for (const halo of halos) expect(halo.layers.enable).not.toHaveBeenCalled()
+    })
+
+    it('removeSign() disposes the tube and halo materials', () => {
+        const scene = makeScene()
+        renderer.setSign(makeRequest(), scene)
+        renderer.removeSign('test-sign', scene)
+
+        const materials = [...vi.mocked(THREE.MeshStandardMaterial).mock.results, ...vi.mocked(THREE.MeshBasicMaterial).mock.results]
+        expect(materials).toHaveLength(3)
+        for (const { value } of materials) expect(value.dispose).toHaveBeenCalledOnce()
     })
 
     async function buildOutline(points: number[]) {

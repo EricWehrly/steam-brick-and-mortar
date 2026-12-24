@@ -79,7 +79,7 @@ export class SceneSignManager {
     private static readonly STORE_SIGN = {
         uniqueIdentifier: 'steam-library-title',
         color: BlockbusterColors.steamLibraryAccent,
-        fontSize: 0.35,
+        fontSize: 0.365,
         scale: 2, // at 1 the tubes are about a pixel wide from the entrance
         dropBelowCeiling: 0.5,
         wallClearance: 0.04,
@@ -246,8 +246,6 @@ export class SceneSignManager {
 
 
     /**
-     * Font: helvetiker_bold.typeface.json (MgOpen license — see THIRD_PARTY_LICENSES.md)
-     * TD: add helvetiker copyright to credits UI before public release (phase 3).
      * TODO(layout): position should come from a layout coordinator, not be hardcoded here.
      */
     private syncStoreSign(): void {

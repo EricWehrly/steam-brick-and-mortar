@@ -16,18 +16,26 @@
 import * as THREE from 'three'
 import { EventManager } from '../../core/EventManager'
 import { LightingEventTypes, type PointLightRequestEvent } from '../../types/LightingEvents'
+import { SceneLayer } from '../SceneLayers'
 import { NeonGeometryWorker } from './NeonGeometryWorker'
 import type { ISignRenderer, SignRequest } from './ISignRenderer'
 
 const TUBE_RADIUS         = 0.015
 const SEGMENTS            = 12
-const EMISSIVE_INTENSITY  = 2.5
+const RADIAL_SEGMENTS     = 8
+const EMISSIVE_INTENSITY  = 7
+// Additive shells around each tube: the glow that also shows in XR, where there is no bloom pass.
+const HALO_SHELLS         = [{ radius: 0.028, opacity: 0.3 }, { radius: 0.048, opacity: 0.1 }] as const
+const HALO_BRIGHTNESS     = 3
+const GLOW_INTENSITY      = 4
+const GLOW_DISTANCE       = 3
 const GLOW_OFFSET_Z       = 0.15  // sign-local; closer than this flares on the tubes
 const LOOP_EPSILON        = 1e-6
 
 interface NeonSignEntry {
     group: THREE.Group
-    material: THREE.MeshStandardMaterial
+    /** Shared by every mesh of the sign: the tube material and one per halo shell */
+    materials: readonly THREE.Material[]
     /** Resolves when the worker response has been applied to the group */
     buildPromise: Promise<void>
 }
@@ -65,23 +73,31 @@ export class NeonTubeSignRenderer implements ISignRenderer {
             metalness:         0.0,
         })
 
+        const haloMaterials = HALO_SHELLS.map(({ opacity }) => new THREE.MeshBasicMaterial({
+            color:       new THREE.Color(color).multiplyScalar(HALO_BRIGHTNESS),
+            transparent: true,
+            opacity,
+            blending:    THREE.AdditiveBlending,
+            depthWrite:  false,
+        }))
+
         // Emit point light immediately — color is known now, no need to wait for worker
         // geometry. Parented to the group, so it moves and is removed with the sign.
         EventManager.getInstance().emit<PointLightRequestEvent>(
             LightingEventTypes.PointLightRequested,
             {
                 color,
-                intensity: 1.5,
-                distance:  2.0,
+                intensity: GLOW_INTENSITY,
+                distance:  GLOW_DISTANCE,
                 position:  new THREE.Vector3(0, 0, GLOW_OFFSET_Z),
                 parent:    group,
                 name:      `neon-sign-${request.uniqueIdentifier}`,
             }
         )
 
-        const buildPromise = this.buildGeometry(request, group, material, color, style.fontSize)
+        const buildPromise = this.buildGeometry(request, group, material, haloMaterials, style.fontSize)
 
-        this.entries.set(request.uniqueIdentifier, { group, material, buildPromise })
+        this.entries.set(request.uniqueIdentifier, { group, materials: [material, ...haloMaterials], buildPromise })
         return group
     }
 
@@ -89,7 +105,7 @@ export class NeonTubeSignRenderer implements ISignRenderer {
         request: SignRequest,
         group: THREE.Group,
         material: THREE.MeshStandardMaterial,
-        color: number,
+        haloMaterials: readonly THREE.MeshBasicMaterial[],
         fontSize: number,
     ): Promise<void> {
         const text = request.text ?? ''
@@ -122,14 +138,19 @@ export class NeonTubeSignRenderer implements ISignRenderer {
             }
             const isLoop  = pts3d[0].distanceTo(pts3d[pts3d.length - 1]) < LOOP_EPSILON
             const rings   = Math.ceil(outline.getLength() / TUBE_RADIUS)
-            const tubeGeo = new THREE.TubeGeometry(outline, rings, TUBE_RADIUS, 8, isLoop)
+            const tubeGeo = new THREE.TubeGeometry(outline, rings, TUBE_RADIUS, RADIAL_SEGMENTS, isLoop)
             const tubeMesh = new THREE.Mesh(tubeGeo, material)
             tubeMesh.name = `neon-tube-${request.uniqueIdentifier}-${group.children.length}`
             tubeMesh.castShadow = true
             tubeMesh.receiveShadow = true
+            tubeMesh.layers.enable(SceneLayer.Bloom)
             group.add(tubeMesh)
-        }
 
+            HALO_SHELLS.forEach(({ radius }, shell) => {
+                const haloGeo = new THREE.TubeGeometry(outline, rings, radius, RADIAL_SEGMENTS, isLoop)
+                group.add(new THREE.Mesh(haloGeo, haloMaterials[shell]))
+            })
+        }
     }
 
     removeSign(uniqueIdentifier: string, _scene: THREE.Object3D): boolean {
@@ -142,10 +163,10 @@ export class NeonTubeSignRenderer implements ISignRenderer {
         entry.group.traverse((child) => {
             if (child instanceof THREE.Mesh) {
                 child.geometry.dispose()
-                // material is shared — disposed below
+                // materials are shared — disposed below
             }
         })
-        entry.material.dispose()
+        entry.materials.forEach((material) => material.dispose())
         return true
     }
 
