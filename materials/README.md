@@ -21,10 +21,8 @@ Tests: `python -m unittest discover materials/test`.
 |---|---|
 | `src/<name>/<name>.ptex` | the graph: noises, sliders, outputs, wiring |
 | `src/<name>/<name>.glsl` | the shader node's code |
+| `src/<name>/tile.json` | the tile's world size and stand-in roughness, which the game imports |
 | `src/shared/*.glsl` | functions more than one material can use |
-
-The baked carpet albedo is grey. The game colours it and draws the diamonds
-(`client/src/utils/materials/diamondMotif.ts`).
 
 A shader node names its files in `glsl_code` and `glsl_global`. Those keys are ours, so the node is empty if
 the `.ptex` is opened directly in Material Maker's editor.
