@@ -2,7 +2,10 @@
 
 **Identifier**: `vr-uikit-menu-migration`
 **Parent feature**: [VR Support](../features/vr-support.md) — sub-scope 2 (VR Headset → Spatial UI)
-**Status**: Planned, not started (written 2026-08-19)
+**Status**: Abandoned 2026-12-23. The VR menu is the DOM pause menu drawn into the scene with
+HTML-in-Canvas (`scene/html-canvas/VRMenuSurface.ts`, `scene/uikit/VRSettingsPanelCoordinator.ts`),
+so there is one menu and no per-panel port. The uikit settings menu this plan built was removed; its
+last state is commit `7cd1a126`. Everything below is history, not a to-do list.
 **Supersedes**: [`vr-spatial-settings-menu-plan.md`](vr-spatial-settings-menu-plan.md) — that plan's
 whole design was DOM projection (`HTMLMesh`/`InteractiveGroup`), which was tried and abandoned; see
 "Why the old plan doesn't apply" below.
@@ -451,9 +454,6 @@ meantime. (An earlier draft of this story said "per panel, in the port"; that co
 - **The tail, after the last port and Story 6**: `PauseMenuManager`'s DOM rendering and
   `setDomVisualsSuppressed`, the `MenuPanelChanged` two-way sync, `SettingsSchemaDomRenderer`, and
   `TemplateEngine` if nothing else uses it.
-
-Tracked as `dom-menu-panel-retirement` in [`tech-debt.md`](../tech-debt.md), which carries the full
-done-when list.
 
 ## Non-goals (explicitly out of scope; revisit later)
 
