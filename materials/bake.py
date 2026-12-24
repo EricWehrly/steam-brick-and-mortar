@@ -1,8 +1,9 @@
 """Bakes a store material's textures with Material Maker.
 
-    python materials/bake.py carpet
+    python materials/bake.py           every material
+    python materials/bake.py carpet    one
 
-Reads materials/src/<name>/<name>.ptex, fills its shader node from the .glsl files it names,
+The textures are not in git, so a fresh checkout has none until this runs. Reads materials/src/<name>/<name>.ptex, fills its shader node from the .glsl files it names,
 exports the maps and hands them to materials/src/<name>/finish_bake.py, which writes
 client/public/textures/materials/<name>/.
 
@@ -116,12 +117,17 @@ def bake(name, env):
     return out_dir
 
 
+def material_names():
+    return sorted(graph.parent.name for graph in (MATERIALS_DIR / 'src').glob('*/*.ptex'))
+
+
 def main(argv):
-    if len(argv) != 1:
+    if len(argv) > 1:
         print(__doc__, file=sys.stderr)
         return 2
     try:
-        print(f'baked to {bake(argv[0], os.environ)}')
+        for name in argv or material_names():
+            print(f'baked to {bake(name, os.environ)}')
     except BakeError as error:
         print(f'bake: {error}', file=sys.stderr)
         return 1

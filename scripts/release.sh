@@ -33,6 +33,16 @@ WITH_INSTALLER=false
 SKIP_DATA=false
 
 # ---------------------------------------------------------------------------
+# Step 0: Bake the store's material textures, which are shipped but not in git. A build without
+# them succeeds and ships a flat floor. Needs MM_PATH and GODOT_CMD, see materials/README.md.
+# ---------------------------------------------------------------------------
+bake_materials() {
+    log_step "Baking material textures"
+
+    python "$REPO_ROOT/materials/bake.py"
+}
+
+# ---------------------------------------------------------------------------
 # Step 1: Pull the whole app-details cache the Lambda has already built in S3.
 #
 # Read-only. No Terraform, no infrastructure change. Grabs everything under
@@ -176,6 +186,7 @@ main() {
     done
 
     require_api_url
+    bake_materials
     rm -rf "$RELEASE_OUT_DIR"
     mkdir -p "$RELEASE_OUT_DIR"
 

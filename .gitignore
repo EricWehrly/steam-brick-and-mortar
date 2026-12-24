@@ -169,6 +169,9 @@ release-out/
 # artwork grid (pack.jpg) + pack-index.json. Regenerated on every release run; not source, never commit.
 client/public/artwork-cache/
 
+# Baked by materials/bake.py (release.sh Step 0) - shipped, not source.
+client/public/textures/materials/
+
 # Python bytecode (SourceIO addon in blender/addons/)
 **/__pycache__/
 *.py[cod]

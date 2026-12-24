@@ -73,6 +73,11 @@ class FindToolsTest(unittest.TestCase):
             bake.find_tools({})
 
 
+class MaterialNamesTest(unittest.TestCase):
+    def test_lists_the_materials_and_not_the_shared_code(self):
+        self.assertEqual(bake.material_names(), ['carpet'])
+
+
 class FinishCarpetTest(unittest.TestCase):
     def test_writes_the_three_store_textures(self):
         with tempfile.TemporaryDirectory() as work:
