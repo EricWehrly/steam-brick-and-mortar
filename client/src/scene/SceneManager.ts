@@ -20,6 +20,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { BlockbusterColors } from '../utils/Colors'
 import { RenderPipelineManager } from './RenderPipelineManager'
 import { RenderPipelineManagerDebug } from '../debug/RenderPipelineManagerDebug'
+import { XrRenderPipeline } from './XrRenderPipeline'
 import { SkyboxManager, SkyboxPresets } from './SkyboxManager'
 import { PropRenderer } from './PropRenderer'
 import { DataManager } from '../core/data/DataManager'
@@ -65,6 +66,7 @@ export class SceneManager {
     private cameraRig: THREE.Group
     private renderer: THREE.WebGLRenderer
     private renderPipelineManager: RenderPipelineManager
+    private readonly xrRenderPipeline: XrRenderPipeline
     private propRenderer: PropRenderer | null = null
     private skyboxManager: SkyboxManager
     private renderLoopRegistry: RenderLoopRegistry
@@ -124,6 +126,7 @@ export class SceneManager {
         // RenderPipelineManagerDebug self-gates on UrlUtils.isDiagnosticsEnabled() — safe to
         // always construct, matching ThreeWebGLRendererDebug/SceneManagerDebug's own pattern.
         this.renderPipelineManager = new RenderPipelineManagerDebug(this.renderer, this.scene, this.camera)
+        this.xrRenderPipeline = new XrRenderPipeline(this.renderer, this.scene, this.camera)
         this.setupEventListeners()
         this.initializeSkybox()
 
@@ -254,9 +257,9 @@ export class SceneManager {
             // Execute all registered render loop callbacks
             this.renderLoopRegistry.executeAll(now, deltaTime)
 
-            // XR takes over projection entirely; post-processing pipeline bypassed in XR.
+            // XR takes over projection entirely, so the desktop composer can't draw it.
             if (this.renderer.xr.isPresenting) {
-                this.renderer.render(this.scene, this.camera)
+                this.xrRenderPipeline.render()
             } else {
                 this.renderPipelineManager.render()
             }
@@ -295,6 +298,7 @@ export class SceneManager {
         this.envRenderTarget?.dispose()
         this.scene.environment = null
         this.renderPipelineManager.dispose()
+        this.xrRenderPipeline.dispose()
         this.renderer.dispose()
         document.body.removeChild(this.renderer.domElement)
     }

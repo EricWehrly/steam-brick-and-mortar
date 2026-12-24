@@ -13,6 +13,7 @@ const mockRenderer = {
     xr: { enabled: false, isPresenting: false, addEventListener: vi.fn(), removeEventListener: vi.fn() },
     dispose: vi.fn(),
     render: vi.fn(),
+    getRenderTarget: vi.fn(() => null),
     setAnimationLoop: vi.fn(),
 }
 const mockPipelineRender = vi.fn()
