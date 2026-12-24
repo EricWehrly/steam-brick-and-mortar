@@ -10,7 +10,6 @@ export const DISPLAY_ADVANCED_SCHEMA: SettingsPanelSchema = {
     id: 'display-advanced',
     title: 'Advanced',
     icon: '🔬',
-    group: 'Display',
     resettable: true,
     sections: [
         {

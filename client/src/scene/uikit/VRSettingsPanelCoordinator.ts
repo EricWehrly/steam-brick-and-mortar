@@ -44,12 +44,10 @@
  * actually closed anything). SystemUICoordinator instead calls the real pauseMenuManager.open()
  * once at startup when forced, so both surfaces open through the exact same path.
  *
- * Anchor strategy (settled 2026-08-19 via live headset testing, see
- * docs/plans/vr-uikit-menu-migration-plan.md) is switchable via VRPanelAnchorMode:
- * 'camera-attached' (default - moves with the player's head, like a HUD) won out over
- * 'world-lock' (pinned to a fixed point in front of the player at open time) and 'grip-attached'
- * (follows the primary controller - swings while you point at it with the same hand). The losing
- * modes are kept, not deleted, in case a future panel shape wants a different anchor.
+ * Anchor strategy is switchable via VRPanelAnchorMode: 'world-lock' (default - placed once in
+ * front of the player at open time, then still in the world), 'camera-attached' (moves with the
+ * head, like a HUD) and 'grip-attached' (follows the primary controller). Movement is suspended
+ * while open by SystemUICoordinator's InputEventTypes.Pause, not here; head look is unaffected.
  */
 
 import * as THREE from 'three'
@@ -62,6 +60,8 @@ import { RenderLoopRegistry } from '../RenderLoopRegistry'
 import type { XRControllerSource } from '../../webxr/XRControllerManager'
 import { VRSettingsMenuShell } from './VRSettingsMenuShell'
 import { UikitPointerBridge } from './UikitPointerBridge'
+import { InputManager } from '../../input/InputManager'
+import { InputAction } from '../../input/InputActions'
 
 // Same "held in front of the viewer" convention GameBoxFoldCoordinator uses, but further out
 // (was -0.6, matching parity with the game box) - the panel itself grew (see
@@ -73,21 +73,15 @@ const GRIP_LOCAL_OFFSET = new THREE.Vector3(0, 0.05, -0.3)
 // Distance in front of the player the panel world-locks to at open time - matches
 // CAMERA_LOCAL_OFFSET's magnitude so the two modes place the panel at the same initial distance.
 const WORLD_LOCK_DISTANCE = 0.9
+/** Menu scroll speed at full stick tilt, in uikit px. */
+const STICK_SCROLL_PX_PER_MS = 0.9
 
-/** Which fixed point the VR settings panel is anchored to while open. 'camera-attached' (default,
- *  settled 2026-08-19) parents it to the camera so it moves with the player's head like a HUD -
- *  the winner of a live headset A/B against the other two modes, kept below for a future panel
- *  that might want a different anchor. 'world-lock' pins it to a point in front of the player
- *  computed once at open time, so it stays still in the world while they look/move around it.
- *  'grip-attached' follows the primary controller. See the constructor's anchorMode parameter to
- *  switch. */
+/** Which fixed point the VR settings panel is anchored to while open - see the file header. */
 export type VRPanelAnchorMode = 'camera-attached' | 'world-lock' | 'grip-attached'
-// 'camera-attached' - the 2026-08-19 A/B winner - is what this whole settings menu keeps using.
-// The world-lock trial (2026-08-20) was a misunderstanding: it was meant to try the *Category
-// Reference* content as a standalone world-positioned panel, not to change how the main settings
-// menu anchors - see VRCategoryReferenceCoordinator.ts, which owns that trial instead and doesn't
-// touch this constant.
-const DEFAULT_ANCHOR_MODE: VRPanelAnchorMode = 'camera-attached'
+const DEFAULT_ANCHOR_MODE: VRPanelAnchorMode = 'world-lock'
+// Render-loop ticks between an XR session starting/ending and the camera holding the new view's
+// pose: it only arrives inside renderer.render(), which runs after the tick's callbacks.
+const FRAMES_UNTIL_CAMERA_POSED = 2
 
 export class VRSettingsPanelCoordinator {
     private readonly eventManager: EventManager
@@ -105,6 +99,7 @@ export class VRSettingsPanelCoordinator {
     private menuOpen = false
     private inImmersiveSession = false
     private showOnFlatscreen = false
+    private framesUntilReplacement = 0
 
     constructor(
         eventManager: EventManager,
@@ -153,11 +148,13 @@ export class VRSettingsPanelCoordinator {
 
     private readonly handleXRSessionStart = (): void => {
         this.inImmersiveSession = true
+        this.framesUntilReplacement = FRAMES_UNTIL_CAMERA_POSED
         this.syncVisibility()
     }
 
     private readonly handleXRSessionEnd = (): void => {
         this.inImmersiveSession = false
+        this.framesUntilReplacement = FRAMES_UNTIL_CAMERA_POSED
         this.syncVisibility()
     }
 
@@ -185,6 +182,7 @@ export class VRSettingsPanelCoordinator {
         }
 
         this.attachToAnchor(this.menuShell.container, camera, scene)
+        this.menuShell.setShown(true)
 
         this.active = true
     }
@@ -202,6 +200,7 @@ export class VRSettingsPanelCoordinator {
         // that's about to come right back with the same anchor almost every time. attachToAnchor()
         // only actually reparents when the target genuinely changed.
         this.menuShell.container.visible = false
+        this.menuShell.setShown(false)
 
         this.active = false
     }
@@ -217,11 +216,6 @@ export class VRSettingsPanelCoordinator {
     }
 
     private attachToAnchor(container: THREE.Object3D, camera: THREE.Camera, scene: THREE.Scene): void {
-        // Logged every activation, on purpose - this is a live A/B still being evaluated in
-        // headset (see the class doc comment and docs/plans/vr-uikit-menu-migration-plan.md's
-        // anchoring decision), not settled behavior. Flip DEFAULT_ANCHOR_MODE (or pass an
-        // explicit anchorMode to the constructor) to compare the two.
-        console.log(`VRSettingsPanelCoordinator: anchoring panel via '${this.anchorMode}'.`)
         container.visible = true
 
         if (this.anchorMode === 'camera-attached') {
@@ -277,7 +271,20 @@ export class VRSettingsPanelCoordinator {
         container.quaternion.copy(yawQuaternion)
     }
 
+    /** A menu already open across a session change was placed from the previous view's pose. */
+    private replaceOnceCameraPosed(): void {
+        if (this.framesUntilReplacement === 0 || --this.framesUntilReplacement > 0 || !this.active) {
+            return
+        }
+        const scene = DataManager.getInstance().get<THREE.Scene>(DataKey.MainScene)
+        const camera = DataManager.getInstance().get<THREE.Camera>(DataKey.MainCamera)
+        if (scene && camera) {
+            this.attachToAnchor(this.menuShell.container, camera, scene)
+        }
+    }
+
     private readonly update = (_now: number, deltaTime: number): void => {
+        this.replaceOnceCameraPosed()
         if (!this.active) {
             return
         }
@@ -285,10 +292,24 @@ export class VRSettingsPanelCoordinator {
         // Retries until the renderer exists; a no-op once attached.
         this.pointerBridge.attach()
         this.pointerBridge.update()
+        this.scrollFromStick(deltaTime)
         // Component.update()'s own contract: "must only be called for the root component" - the
         // shell's own top-level Container is that root. deltaTime is already milliseconds
         // (RenderLoopRegistry's unit), matching what uikit's own update(delta) example passes.
         this.menuShell.container.update(deltaTime)
+    }
+
+    /** Whatever normally moves the player (XR/gamepad left stick, W/S) scrolls the open menu;
+     *  movement is paused while a menu is open but the axes still resolve. */
+    private scrollFromStick(deltaTime: number): void {
+        const actions = InputManager.getActiveInstance()?.actionResolver
+        if (!actions) {
+            return
+        }
+        const tilt = actions.getAxisValue(InputAction.MoveBack) - actions.getAxisValue(InputAction.MoveForward)
+        if (tilt !== 0) {
+            this.menuShell.scrollBy(tilt * STICK_SCROLL_PX_PER_MS * deltaTime)
+        }
     }
 
     dispose(): void {

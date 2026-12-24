@@ -6,10 +6,8 @@
  *
  * Owns its own root styling (background/border-radius/depthTest/renderOrder/pixelSize) rather than
  * inheriting it from a shared shell - it's not a tab inside VRSettingsMenuShell. Originally tried
- * as a tab there, piloting `world-lock` anchoring on the whole settings menu; that was a
- * misunderstanding (direct correction, 2026-08-20) - the trial was meant to place *this* panel as
- * its own standalone world-positioned object, leaving the settings menu on `camera-attached` as
- * before. See VRCategoryReferenceCoordinator.ts, which owns that placement.
+ * as a tab there; it is its own standalone world-positioned object instead. See
+ * VRCategoryReferenceCoordinator.ts, which owns that placement.
  *
  * pixelSize comes from resolveMenuPixelSize(appSettings) (VRMenuPixelSize.ts) rather than a bare
  * constant, so this panel respects the Display/UI tab's UI Font Scale slider like every other

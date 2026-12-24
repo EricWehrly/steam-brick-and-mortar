@@ -1,0 +1,317 @@
+{
+	"connections": [
+		{
+			"from": "bend_x",
+			"from_port": 0,
+			"to": "surface",
+			"to_port": 0
+		},
+		{
+			"from": "bend_y",
+			"from_port": 0,
+			"to": "surface",
+			"to_port": 1
+		},
+		{
+			"from": "strand",
+			"from_port": 0,
+			"to": "surface",
+			"to_port": 2
+		},
+		{
+			"from": "lint",
+			"from_port": 0,
+			"to": "surface",
+			"to_port": 3
+		},
+		{
+			"from": "surface",
+			"from_port": 2,
+			"to": "normal",
+			"to_port": 0
+		},
+		{
+			"from": "surface",
+			"from_port": 0,
+			"to": "Material",
+			"to_port": 0
+		},
+		{
+			"from": "metallic_none",
+			"from_port": 0,
+			"to": "Material",
+			"to_port": 1
+		},
+		{
+			"from": "surface",
+			"from_port": 1,
+			"to": "Material",
+			"to_port": 2
+		},
+		{
+			"from": "emission_none",
+			"from_port": 0,
+			"to": "Material",
+			"to_port": 3
+		},
+		{
+			"from": "normal",
+			"from_port": 0,
+			"to": "Material",
+			"to_port": 4
+		},
+		{
+			"from": "surface",
+			"from_port": 3,
+			"to": "Material",
+			"to_port": 5
+		},
+		{
+			"from": "surface",
+			"from_port": 2,
+			"to": "Material",
+			"to_port": 6
+		}
+	],
+	"label": "carpet",
+	"name": "carpet",
+	"node_position": {
+		"x": 0,
+		"y": 0
+	},
+	"nodes": [
+		{
+			"name": "bend_x",
+			"node_position": {
+				"x": 0,
+				"y": 0
+			},
+			"parameters": {
+				"iterations": 2,
+				"persistence": 0.6,
+				"scale_x": 32,
+				"scale_y": 32
+			},
+			"seed_int": 3668340004,
+			"type": "perlin"
+		},
+		{
+			"name": "bend_y",
+			"node_position": {
+				"x": 240,
+				"y": 0
+			},
+			"parameters": {
+				"iterations": 2,
+				"persistence": 0.6,
+				"scale_x": 32,
+				"scale_y": 32
+			},
+			"seed_int": 387276951,
+			"type": "perlin"
+		},
+		{
+			"name": "strand",
+			"node_position": {
+				"x": 480,
+				"y": 0
+			},
+			"parameters": {
+				"iterations": 2,
+				"persistence": 0.6,
+				"scale_x": 192,
+				"scale_y": 48
+			},
+			"seed_int": 1401181194,
+			"type": "perlin"
+		},
+		{
+			"name": "lint",
+			"node_position": {
+				"x": 720,
+				"y": 0
+			},
+			"parameters": {
+				"iterations": 2,
+				"persistence": 0.7,
+				"scale_x": 256,
+				"scale_y": 256
+			},
+			"seed_int": 2415085437,
+			"type": "perlin"
+		},
+		{
+			"name": "surface",
+			"node_position": {
+				"x": 960,
+				"y": 0
+			},
+			"parameters": {
+				"pile_depth": 0.7,
+				"tone_variation": 0.04,
+				"tufts": 192
+			},
+			"shader_model": {
+				"glsl_code": "carpet.glsl",
+				"glsl_global": [
+					"../shared/cell_noise.glsl",
+					"constants.glsl"
+				],
+				"inputs": [
+					{
+						"default": "0.5",
+						"function": true,
+						"label": "bend_x",
+						"name": "bend_x",
+						"type": "f"
+					},
+					{
+						"default": "0.5",
+						"function": true,
+						"label": "bend_y",
+						"name": "bend_y",
+						"type": "f"
+					},
+					{
+						"default": "0.5",
+						"function": true,
+						"label": "strand",
+						"name": "strand",
+						"type": "f"
+					},
+					{
+						"default": "0.5",
+						"function": true,
+						"label": "lint",
+						"name": "lint",
+						"type": "f"
+					}
+				],
+				"instance": "",
+				"name": "Carpet surface",
+				"outputs": [
+					{
+						"rgb": "clamp(vec3(CARPET_ALBEDO_GREY)*(1.0+$(name_uv).x), 0.0, 1.0)",
+						"type": "rgb"
+					},
+					{
+						"f": "clamp(CARPET_ROUGHNESS+CARPET_ROUGHNESS_LINT*$(name_uv).z, 0.0, 1.0)",
+						"type": "f"
+					},
+					{
+						"f": "clamp($(name_uv).y, 0.0, 1.0)",
+						"type": "f"
+					},
+					{
+						"f": "clamp($(name_uv).w, 0.0, 1.0)",
+						"type": "f"
+					}
+				],
+				"parameters": [
+					{
+						"default": 192,
+						"label": "Tufts across the tile",
+						"max": 192,
+						"min": 24,
+						"name": "tufts",
+						"step": 8,
+						"type": "float"
+					},
+					{
+						"default": 0.7,
+						"label": "Depth of the gaps between tufts",
+						"max": 1,
+						"min": 0,
+						"name": "pile_depth",
+						"step": 0.05,
+						"type": "float"
+					},
+					{
+						"default": 0.04,
+						"label": "Light and dark between tufts",
+						"max": 0.3,
+						"min": 0,
+						"name": "tone_variation",
+						"step": 0.01,
+						"type": "float"
+					}
+				]
+			},
+			"type": "shader"
+		},
+		{
+			"name": "normal",
+			"node_position": {
+				"x": 1200,
+				"y": 0
+			},
+			"parameters": {
+				"param0": 11,
+				"param1": 0.08,
+				"param2": 0,
+				"param4": 1
+			},
+			"type": "normal_map"
+		},
+		{
+			"name": "metallic_none",
+			"node_position": {
+				"x": 0,
+				"y": 180
+			},
+			"parameters": {
+				"color": {
+					"a": 1.0,
+					"b": 0.0,
+					"g": 0.0,
+					"r": 0.0,
+					"type": "Color"
+				}
+			},
+			"type": "uniform"
+		},
+		{
+			"name": "emission_none",
+			"node_position": {
+				"x": 240,
+				"y": 180
+			},
+			"parameters": {
+				"color": {
+					"a": 1.0,
+					"b": 0.0,
+					"g": 0.0,
+					"r": 0.0,
+					"type": "Color"
+				}
+			},
+			"type": "uniform"
+		},
+		{
+			"name": "Material",
+			"node_position": {
+				"x": 480,
+				"y": 180
+			},
+			"parameters": {
+				"albedo_color": {
+					"a": 1.0,
+					"b": 1.0,
+					"g": 1.0,
+					"r": 1.0,
+					"type": "Color"
+				},
+				"ao_light_affect": 1,
+				"depth_scale": 0.05,
+				"emission_energy": 1,
+				"metallic": 1,
+				"normal_scale": 1,
+				"roughness": 1,
+				"size": 10
+			},
+			"type": "material"
+		}
+	],
+	"parameters": {},
+	"type": "graph"
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { action, range, schemaSettingKeys, schemaTabTitle, toggle, type SettingsPanelSchema } from '../../../../src/ui/settings/SettingsSchema'
+import { action, range, schemaSettingKeys, toggle, type SettingsPanelSchema } from '../../../../src/ui/settings/SettingsSchema'
 import { SETTINGS_ACTION } from '../../../../src/ui/settings/SettingsActions'
 
 const BASIC = { label: 'L', min: 0, max: 1, step: 0.1 }
@@ -65,16 +65,6 @@ describe('schemaSettingKeys', () => {
         }
 
         expect(schemaSettingKeys(withNote)).toEqual(['uiFontScale'])
-    })
-})
-
-describe('schemaTabTitle', () => {
-    it('qualifies the title with its group when the panel has one', () => {
-        expect(schemaTabTitle({ id: 'x', title: 'Advanced', icon: '🔬', group: 'Display', sections: [] })).toBe('Display · Advanced')
-    })
-
-    it('is just the title when the panel has no group', () => {
-        expect(schemaTabTitle({ id: 'x', title: 'Debug', icon: '🐞', sections: [] })).toBe('Debug')
     })
 })
 

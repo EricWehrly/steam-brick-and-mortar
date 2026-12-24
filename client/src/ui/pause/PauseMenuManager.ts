@@ -6,6 +6,7 @@
 
 import * as THREE from 'three'
 import { PauseMenuPanel } from './PauseMenuPanel'
+import { DISPLAY_TAB_GROUP, type MenuTabGroup } from './MenuTabGroups'
 import { renderTemplate } from '../../utils/TemplateEngine'
 import pauseMenuStructureTemplate from '../../templates/pause-menu/main-structure.html?raw'
 import '../../styles/pause-menu/pause-menu-manager.css'
@@ -43,14 +44,6 @@ export interface SystemDependencies {
     renderer: THREE.WebGLRenderer
 }
 
-interface PauseMenuTabGroup {
-    id: string
-    title: string
-    icon: string
-    childPanelIds: string[]
-    defaultChildPanelId: string
-}
-
 
 export class PauseMenuManager {
     private state: PauseMenuState = {
@@ -62,7 +55,7 @@ export class PauseMenuManager {
     private config: Required<PauseMenuConfig>
     private systemDependencies: SystemDependencies | null = null
     private panels: Map<string, PauseMenuPanel> = new Map()
-    private tabGroups: Map<string, PauseMenuTabGroup> = new Map()
+    private tabGroups: Map<string, MenuTabGroup> = new Map()
     private panelParentTabIds: Map<string, string> = new Map()
     private topLevelTabIds: string[] = []
     private lastActivePanelId: string | null = null
@@ -221,7 +214,7 @@ export class PauseMenuManager {
         this.createPanelTab(panel)
     }
 
-    registerTabGroup(group: PauseMenuTabGroup): void {
+    registerTabGroup(group: MenuTabGroup): void {
         this.tabGroups.set(group.id, group)
         group.childPanelIds.forEach(childPanelId => {
             this.panelParentTabIds.set(childPanelId, group.id)
@@ -248,14 +241,8 @@ export class PauseMenuManager {
         // Register game settings panel
         this.registerPanel(new GameSettingsPanel({}, this.appSettings))
 
-        this.registerTabGroup({
-            id: 'display',
-            title: 'Display',
-            icon: '🖥️',
-            // TODO(act3-ui-normalization): add 'ui-settings' child panel when UI Scale slider is implemented.
-            childPanelIds: ['graphics-settings', 'camera-settings', 'display-advanced'],
-            defaultChildPanelId: 'graphics-settings'
-        })
+        // TODO(act3-ui-normalization): add a DOM 'display-ui' panel when UI Scale slider is implemented.
+        this.registerTabGroup(DISPLAY_TAB_GROUP)
         
         // Register graphics settings panel
         const graphicsPanel = new GraphicsSettingsPanel({}, this.appSettings)

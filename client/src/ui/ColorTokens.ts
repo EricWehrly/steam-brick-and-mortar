@@ -35,7 +35,10 @@ const FALLBACKS = {
     error: '#dc3545',
 
     border: '#333333',
-    borderBright: '#555555'
+    borderBright: '#555555',
+
+    carpetField: '#c30000',
+    carpetMotif: '#c2262a'
 } as const
 
 type ColorTokenKey = keyof typeof FALLBACKS
@@ -58,7 +61,10 @@ const CSS_VAR_NAMES: Record<ColorTokenKey, string> = {
     error: '--color-error',
 
     border: '--color-border',
-    borderBright: '--color-border-bright'
+    borderBright: '--color-border-bright',
+
+    carpetField: '--color-carpet-field',
+    carpetMotif: '--color-carpet-motif'
 }
 
 function readCssColorTokens(): Record<ColorTokenKey, string> {
