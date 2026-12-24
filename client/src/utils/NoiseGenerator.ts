@@ -80,18 +80,6 @@ export class NoiseGenerator {
   }
 
   /**
-   * Carpet fiber noise - creates realistic carpet texture
-   */
-  public static carpetFiber(x: number, y: number, fiberDensity: number = 0.3): number {
-    // Create fiber pattern with multiple octaves
-    const fiber1 = this.octaveNoise(x * 0.1, y * 0.1, 2, 0.5, 1);
-    const fiber2 = this.octaveNoise(x * 0.05, y * 0.2, 3, 0.3, 1);
-    const fiber3 = this.octaveNoise(x * 0.2, y * 0.1, 2, 0.7, 1);
-    
-    return (fiber1 + fiber2 + fiber3) * fiberDensity;
-  }
-
-  /**
    * Popcorn ceiling noise - creates bumpy ceiling texture
    */
   public static popcornCeiling(x: number, y: number, bumpSize: number = 0.4, density: number = 0.6): number {
