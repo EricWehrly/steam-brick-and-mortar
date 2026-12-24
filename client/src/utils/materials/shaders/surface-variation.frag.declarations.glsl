@@ -18,13 +18,14 @@ const vec3 SURFACE_CELL_X = vec3(1.0, 0.0, 0.0);
 const vec3 SURFACE_CELL_Y = vec3(0.0, 1.0, 0.0);
 const vec3 SURFACE_CELL_Z = vec3(0.0, 0.0, 1.0);
 
+// -1..1, so tones and noise built on it centre on "unchanged"
 float surfaceHash(vec3 p) {
     p = fract(p * SURFACE_HASH_SCALE);
     p += dot(p, p.zyx + SURFACE_HASH_SHIFT);
-    return fract((p.x + p.y) * p.z);
+    return mix(-1.0, 1.0, fract((p.x + p.y) * p.z));
 }
 
-// Value noise, 0..1
+// Value noise, -1..1
 float surfaceNoise(vec3 p) {
     vec3 cell = floor(p);
     vec3 blend = smoothstep(0.0, 1.0, fract(p));
@@ -44,5 +45,5 @@ float surfaceNoise(vec3 p) {
 float surfaceMottle(vec3 p) {
     float broad = surfaceNoise(p / SURFACE_BROAD_METRES);
     float fine = surfaceNoise(p / SURFACE_FINE_METRES);
-    return mix(fine, broad, SURFACE_BROAD_WEIGHT) * 2.0 - 1.0;
+    return mix(fine, broad, SURFACE_BROAD_WEIGHT);
 }
