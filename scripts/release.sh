@@ -39,7 +39,10 @@ SKIP_DATA=false
 bake_materials() {
     log_step "Baking material textures"
 
-    python "$REPO_ROOT/materials/bake.py"
+    if ! python "$REPO_ROOT/materials/bake.py"; then
+        log_error "Material bake failed, see the message above. Setup: materials/README.md"
+        exit 1
+    fi
 }
 
 # ---------------------------------------------------------------------------

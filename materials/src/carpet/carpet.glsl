@@ -2,6 +2,8 @@
 // Body of the "surface" node in carpet.ptex, in Material Maker's template syntax: the dollar names
 // are the node's UV, noise inputs and sliders.
 // Must declare the node's vec4: (light and dark around zero, height, roughness offset -1..1, ao).
+// The tile is 0.75 m across, so 192 tufts are about 4 mm each; CARPET_MAPS.tileMetres in the client
+// has to match.
 
 vec2 $(name_uv)_q = $uv + vec2($bend_x($uv) - 0.5, $bend_y($uv) - 0.5)*(2.0/$tufts);
 vec2 $(name_uv)_c = cell_noise($(name_uv)_q, $tufts, 0.447);
