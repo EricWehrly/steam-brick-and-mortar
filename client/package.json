@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "start": "vite --open",
-    "build": "tsc && yarn build:bookmarklets && vite build",
+    "build": "yarn build:materials && tsc && yarn build:bookmarklets && vite build",
+    "build:materials": "python ../materials/bake.py",
     "build:bookmarklets": "node scripts/build-bookmarklets.mjs",
     "release": "bash ../scripts/release.sh",
     "preview": "vite preview",
