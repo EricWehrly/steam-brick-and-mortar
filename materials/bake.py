@@ -30,9 +30,9 @@ EXPORTED_MAPS = ('albedo', 'normal', 'orm')
 TIMEOUT_S = 600
 # A map whose every channel varies less than this came out blank
 FLAT_STDDEV = 0.5
-# Each is a fix in our fork that the export depends on: without the first Material Maker opens its
-# editor and waits forever, without the second every export is 2048.
-FORK_MARKERS = ('get_cmdline_user_args', 'image_size = texture_size')
+# In our fork's parse_args.gd only: without it Material Maker ignores the arguments after `--`, opens
+# its editor and waits forever
+FORK_MARKER = 'get_cmdline_user_args'
 
 
 class BakeError(Exception):
@@ -58,7 +58,7 @@ def find_tools(env):
         raise BakeError('set MM_PATH to the material-maker checkout')
     parse_args = Path(mm_path) / 'parse_args.gd'
     source = parse_args.read_text(encoding='utf-8') if parse_args.is_file() else ''
-    if not all(marker in source for marker in FORK_MARKERS):
+    if FORK_MARKER not in source:
         raise BakeError(f'{mm_path} is not our material-maker fork (github.com/EricWehrly/material-maker)')
     godot = shutil.which(env.get('GODOT_CMD') or 'godot')
     if not godot:
