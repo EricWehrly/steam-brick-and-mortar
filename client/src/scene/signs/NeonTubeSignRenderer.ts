@@ -23,6 +23,7 @@ const TUBE_RADIUS         = 0.015
 const SEGMENTS            = 12
 const EMISSIVE_INTENSITY  = 2.5
 const GLOW_OFFSET_Z       = 0.15  // sign-local; closer than this flares on the tubes
+const LOOP_EPSILON        = 1e-6
 
 interface NeonSignEntry {
     group: THREE.Group
@@ -113,8 +114,15 @@ export class NeonTubeSignRenderer implements ISignRenderer {
                 pts3d.push(new THREE.Vector3(tubePts[i], tubePts[i + 1], tubePts[i + 2]))
             }
             if (pts3d.length < 2) continue
-            const curve   = new THREE.CatmullRomCurve3(pts3d, true)
-            const tubeGeo = new THREE.TubeGeometry(curve, pts3d.length * 2, TUBE_RADIUS, 8, true)
+            // A spline through these points would bow the straight strokes, and only an
+            // outline that ends where it began is a loop.
+            const outline = new THREE.CurvePath<THREE.Vector3>()
+            for (let i = 1; i < pts3d.length; i++) {
+                outline.add(new THREE.LineCurve3(pts3d[i - 1], pts3d[i]))
+            }
+            const isLoop  = pts3d[0].distanceTo(pts3d[pts3d.length - 1]) < LOOP_EPSILON
+            const rings   = Math.ceil(outline.getLength() / TUBE_RADIUS)
+            const tubeGeo = new THREE.TubeGeometry(outline, rings, TUBE_RADIUS, 8, isLoop)
             const tubeMesh = new THREE.Mesh(tubeGeo, material)
             tubeMesh.name = `neon-tube-${request.uniqueIdentifier}-${group.children.length}`
             tubeMesh.castShadow = true

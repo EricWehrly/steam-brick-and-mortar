@@ -30,7 +30,6 @@ vi.mock('three', async (importOriginal) => {
                 isObject3D: true,
             }
         }),
-        CatmullRomCurve3: vi.fn().mockImplementation(function () { return {} }),
         TubeGeometry: vi.fn().mockImplementation(function () { return { dispose: vi.fn() } }),
     }
 })
@@ -114,6 +113,25 @@ describe('NeonTubeSignRenderer', () => {
         await vi.waitFor(() => expect(mockBuildTubes).toHaveResolved())
         await Promise.resolve()
         expect(group.children.length).toBeGreaterThan(0)
+    })
+
+    async function buildOutline(points: number[]) {
+        mockBuildTubes.mockResolvedValueOnce({ ...makeTubeData(), tubes: [new Float32Array(points)] })
+        renderer.setSign(makeRequest(), makeScene())
+        await vi.waitFor(() => expect(THREE.TubeGeometry).toHaveBeenCalled())
+        const [path, , , , isClosed] = vi.mocked(THREE.TubeGeometry).mock.calls[0]
+        return { path: path as THREE.Curve<THREE.Vector3>, isClosed }
+    }
+
+    it('keeps strokes straight and leaves an open outline open', async () => {
+        const { path, isClosed } = await buildOutline([0, 0, 0, 1, 0, 0, 1, 1, 0])
+        expect(path.getPoint(0.25).toArray()).toEqual([0.5, 0, 0])
+        expect(isClosed).toBe(false)
+    })
+
+    it('closes an outline that ends where it began', async () => {
+        const { isClosed } = await buildOutline([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0])
+        expect(isClosed).toBe(true)
     })
 
     it('emits PointLightRequested immediately (not deferred to worker completion)', () => {

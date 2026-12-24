@@ -62,6 +62,8 @@ export interface NeonGeometryError {
 // ─── Internal font type (subset of Three.js Font) ────────────────────────────
 
 interface FontGlyph {
+    /** Horizontal advance in font units */
+    ha: number
     o?: string
 }
 
@@ -161,7 +163,7 @@ function parseGlyphPaths(glyph: FontGlyph, resolution: number, segments: number)
 // ─── Main handler ─────────────────────────────────────────────────────────────
 
 async function handleRequest(req: NeonGeometryRequest): Promise<void> {
-    const { messageId, text, fontSize, segments } = req
+    const { messageId, text, fontSize, tubeRadius, segments } = req
 
     let fontData: FontData
     try {
@@ -192,14 +194,9 @@ async function handleRequest(req: NeonGeometryRequest): Promise<void> {
             allContours.push(contour.map(p => ({ x: p.x * scale + cursorX, y: p.y * scale })))
         }
 
-        // Advance cursor: approximate glyph width from bounds
-        const pts = contours.flat()
-        if (pts.length > 0) {
-            const maxX = Math.max(...pts.map(p => p.x)) * scale
-            cursorX += maxX + 0.02 * scale
-        } else {
-            cursorX += 0.3 * scale
-        }
+        // A tube adds its radius to both sides of an outline, so the font's advance alone
+        // leaves neighbouring letters touching.
+        cursorX += (glyph.ha / resolution) * scale + 2 * tubeRadius
     }
 
     // Compute bounding box for centering
