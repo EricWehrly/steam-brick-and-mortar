@@ -13,15 +13,6 @@ import {
 } from '../../../../src/types/InteractionEvents'
 import type { GameDataReadyEvent } from '../../../../src/types/EnvironmentEvents'
 
-vi.mock('../../../../src/utils/TextureManager', async () => {
-    const { MockTextureManager } = await import('../../../mocks/utils/TextureManager.mock')
-    return {
-        TextureManager: {
-            getInstance: () => MockTextureManager.getInstance(),
-        },
-    }
-})
-
 describe('BatchCoordinator does not own GameDataReady emission', () => {
     let scene: THREE.Scene
     let eventManager: EventManager

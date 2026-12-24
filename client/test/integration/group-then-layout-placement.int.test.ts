@@ -17,15 +17,6 @@ import type { ArrangementRequestedEvent, GameDataReadyEvent, LayoutRequestedEven
 import { GroupModes, SortModes } from '../../src/types/LayoutTypes'
 import type { SteamGame } from '../../src/steam'
 
-vi.mock('../../src/utils/TextureManager', async () => {
-    const { MockTextureManager } = await import('../mocks/utils/TextureManager.mock')
-    return {
-        TextureManager: {
-            getInstance: () => MockTextureManager.getInstance(),
-        },
-    }
-})
-
 vi.mock('../../src/steam-integration/SteamIntegration', () => ({
     SteamIntegration: {
         getInstance: () => ({
