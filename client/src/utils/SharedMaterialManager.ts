@@ -44,7 +44,7 @@ const TEXTURE_ANISOTROPY = 8
 /** Flat fallback; the baked albedo carries its own colour (materials/src/carpet/finish_bake.py) */
 const CARPET_COLOR = '#8B0000'
 
-/** tileMetres and roughness match materials/src/carpet/carpet.stock.json, so the tufts keep their real size */
+/** tileMetres is the size materials/src/carpet/carpet.ptex is drawn for; roughness matches its base roughness */
 export const CARPET_MAPS: BakedMaterialSpec = {
     albedoUrl:  carpetAlbedoUrl,
     normalUrl:  carpetNormalUrl,
