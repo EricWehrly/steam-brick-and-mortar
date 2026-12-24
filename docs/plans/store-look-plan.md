@@ -16,7 +16,11 @@ The carpet is a PBR bake (albedo, normal, ORM at 2048 px over 0.75 m) from
 `materials/src/carpet/carpet.ptex`, a Material Maker graph. To re-bake, export the graph with the
 `edub_toolkit` repo's Material Maker wrapper (`mm-export.sh`), then run
 `materials/src/carpet/finish_bake.py`, which adds the colour and diamond motif and writes the WebP files.
-`carpet.stock.json` records the recipe it was authored from, which needs the toolkit's stock materials.
+
+`carpet.ptex` is unedited generator output, so don't hand-edit it: its inline GLSL (Material Maker
+only takes custom shaders as strings inside the graph) comes from the `carpet` recipe in the toolkit's
+`tools/stock-materials`, run with the parameters in `carpet.stock.json`. That generator is on the
+toolkit branch `claude/stock-materials`, which is not pushed yet, so the graph stays in this repo.
 
 ## Next: lighting
 
