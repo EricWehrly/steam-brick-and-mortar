@@ -24,7 +24,7 @@ The main thread locking improvement was a direct performance benefit — workers
 - Error handling standardized across all workers
 - `WorkerErrorUtils` fold-into-ManagedWorker reviewer note from PR #39 resolved
 - **Done**: carpet texture generation moved off main thread (`carpet-worker-offload` resolved — 2026-04-13).
-- **Pending**: one future quality gap — the off-thread `carpet_enhanced` painter produces a diffuse-only texture; the main-thread `ProceduralCarpetPatternGenerator` path also generated a normal map and supported richer style variants. Normal map support can be added to the worker painter in a future pass if the visual difference is noticeable.
+- The carpet is now baked PBR maps loaded from files, so the worker no longer paints it.
 
 ## Notes
 
