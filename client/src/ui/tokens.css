@@ -40,6 +40,10 @@
     --color-border:        #333333;
     --color-border-bright: #555555;   /* Active / focused */
 
+    /* ─── Store floor ────────────────────────────────────────────────── */
+    --color-carpet-field: #c30000;
+    --color-carpet-motif: #c2262a;
+
     /* ─── Spacing ────────────────────────────────────────────────────── */
     --space-xs: 4px;
     --space-sm: 8px;

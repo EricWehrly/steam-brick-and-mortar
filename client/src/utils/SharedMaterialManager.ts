@@ -32,6 +32,8 @@ import {
     WALL_WOOD_NORMAL_OPTIONS,
 } from './materials/presets/woodTextureProfiles'
 import { applySurfaceVariation, type SurfaceVariation } from './materials/surfaceVariation'
+import { applyDiamondMotif, type DiamondMotif } from './materials/diamondMotif'
+import { COLOR_TOKENS } from '../ui/ColorTokens'
 
 /** World size of one texture tile. Room planes carry UVs in metres, so repeat = 1 / metres. */
 const CEILING_TILE_METRES = 2.4
@@ -41,7 +43,7 @@ const WALL_TILE_HEIGHT_METRES = 6.4
 /** Sharpness at grazing angles (floor, ceiling); three clamps to the GPU's maximum */
 const TEXTURE_ANISOTROPY = 8
 
-/** Flat fallback; the baked albedo carries its own colour (materials/src/carpet/finish_bake.py) */
+/** Flat fallback; the baked carpet is coloured by SURFACE_MOTIFS */
 const CARPET_COLOR = '#8B0000'
 
 /** tileMetres is the size materials/src/carpet/carpet.ptex is drawn for; roughness matches its base roughness */
@@ -73,6 +75,13 @@ const SURFACE_VARIATIONS: Partial<Record<MaterialType, SurfaceVariation>> = {
         planksPerTile: WALL_WOOD_DIFFUSE_OPTIONS.numPlanks, plankTone: 0.22,
     },
     [MaterialType.MdfVeneer]: { brightness: 0.1, gloss: 0.08 },
+}
+
+const SURFACE_MOTIFS: Partial<Record<MaterialType, DiamondMotif>> = {
+    [MaterialType.Carpet]: {
+        fieldColor: COLOR_TOKENS.carpetField, motifColor: COLOR_TOKENS.carpetMotif,
+        perTile: 4, halfDiagonal: 0.3,
+    },
 }
 
 export interface MaterialPool {
@@ -297,6 +306,8 @@ export class SharedMaterialManager {
 
         const variation = SURFACE_VARIATIONS[type]
         if (variation) applySurfaceVariation(existing ?? material, variation)
+        const motif = SURFACE_MOTIFS[type]
+        if (motif) applyDiamondMotif(existing ?? material, motif)
 
         if (!existing) {
             this.materialPool!.materials.set(type, material)

@@ -56,7 +56,8 @@ describe('SharedMaterialManager baked carpet', () => {
         expect(manager.getMaterial(MaterialType.Carpet)).toBe(floorMaterial)
         expect(floorMaterial.map).toBe(albedo)
         expect(albedo.colorSpace).toBe(THREE.SRGBColorSpace)
-        // The albedo is already coloured; the fallback tint must not survive
+        // The diamond motif colours the grey albedo; the fallback tint must not multiply on top
+        expect(floorMaterial.customProgramCacheKey()).toContain('diamond-motif')
         expect(floorMaterial.color.getHexString()).toBe('ffffff')
         expect(floorMaterial.roughness).toBe(1)
         expect(requested()).toEqual(['albedo.webp', 'normal.webp', 'orm.webp'])
