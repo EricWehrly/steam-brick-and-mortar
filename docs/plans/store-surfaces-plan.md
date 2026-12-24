@@ -1,0 +1,42 @@
+# Carpet styles and the next baked surfaces
+
+Id: `procedural-texture-quality`. Parent: [Procedural Texture Quality Pass](../features/procedural-texture-quality.md).
+Follows the carpet bake in the [store look plan](store-look-plan.md).
+
+## Carpet styles
+
+The old canvas generators (`client/src/utils/textures/patterns/`, in git history once the unused-code
+cleanup lands) had seven styles:
+
+- **Classic** (diamond, rectangle, subtle): a faint darker motif on red. The baked carpet's motif
+  already covers this look.
+- **80s arcade** (standard, bubble letters, escher, abstract): four neon colours, scattered and scaled.
+
+The baked carpet keeps its pile, normal and roughness maps for every style. Only the print changes:
+
+1. Replace the one-bit motif mask and its two colour uniforms in `surfaceMotif.ts` with a colour print
+   canvas. The shader multiplies it by the grey albedo over its mean, as it does now.
+2. Give the print its own repeat. The pile tile is 0.75 m, and scattered shapes would visibly repeat at
+   that size; 3 m is the starting value.
+3. Port each arcade style as a function that draws onto the print. The old shapes are cut off at the
+   tile edge, so draw each one again across the opposite edge.
+
+## Next surfaces
+
+Still painted on a canvas at startup, in the order to bake them:
+
+1. **Wall planks**: the largest surface after the floor.
+2. **Popcorn ceiling**: mostly a normal map, see [popcorn ceiling plan](popcorn-ceiling-plan.md).
+3. **Shelf veneer**: small on screen, behind the game boxes.
+
+Each is a Material Maker graph in `materials/src/` and a surface recipe, as for the carpet. The
+`procedural-textures` branch has drywall, brick and paneling painters to use as references.
+
+## Open questions
+
+| Question | Recommended | Cost of the alternative |
+|---|---|---|
+| Which styles to port? | Standard, escher and abstract | Bubble letters read as random text on a floor; porting it is one more drawing function |
+| Arcade background colour | Dark navy, as arcade carpet usually is | The old red keeps the store's colours but fights the neon |
+| Keep the old neon glow? | No: carpet fibre does not glow | Glow softens every edge and suits a black-light look |
+| How is a style chosen? | A constant until the theme menu exists | A menu option now adds UI that themes would replace |
