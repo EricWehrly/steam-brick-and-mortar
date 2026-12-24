@@ -28,6 +28,7 @@ import { UIComponentUtils } from '../../../utils/UIComponentUtils'
 import { exportSettingsToFile, importSettingsFromFile } from '../../settings/SettingsFileTransfer'
 import type { EventManager } from '../../../core/EventManager'
 
+// TD: dom-menu-panel-retirement
 export class ApplicationPanel extends PauseMenuPanel {
     public readonly id = 'application'
     public readonly title = 'Application'

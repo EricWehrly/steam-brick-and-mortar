@@ -1,13 +1,27 @@
 /**
- * Declarative description of a settings panel made of sliders, rendered by
- * SettingsSchemaDomRenderer. Framework-agnostic: no DOM or THREE imports.
+ * Declarative description of a whole settings panel - its identity, its copy, and its controls -
+ * consumed by both a DOM renderer (SettingsSchemaDomRenderer.ts) and a VR uikit renderer
+ * (scene/uikit/SettingsSchemaUIKitRenderer.ts), so a panel lives in exactly one place instead of
+ * being hand-duplicated per surface. Framework-agnostic on purpose - no DOM or THREE imports here.
  *
- * Defaults are not part of a schema: AppSettings owns them, so a reset passes
- * schemaSettingKeys(schema) to AppSettings.resetSettingsToDefaults(). Each tab's schema data lives
- * in its own file under ./schemas/.
+ * A schema is the panel: on the VR side there is no per-panel class to go read, and editing a tab
+ * means editing its schema file (review feedback, 2026-09-09: "figuring out how to edit these menus
+ * through these files is not at all intuitive"). Layout/appearance is the renderer's and
+ * styles/vr-menu.css's business; nothing here carries a size, a color, or a Container.
+ *
+ * Defaults are deliberately NOT part of this schema: AppSettings.getDefaultSetting()/
+ * resetSettingsToDefaults() already own that (see AppSettings.ts's getDefaultSettings()), so a
+ * schema-driven reset just passes schemaSettingKeys(schema) through to it rather than carrying a
+ * third copy of every default value.
+ *
+ * Holds only the generic types and helpers - a specific tab's schema data (e.g.
+ * DISPLAY_ADVANCED_SCHEMA) lives in its own file under ./schemas/, not here (review feedback,
+ * 2026-09-09: "I don't think the schema for a specific tab belongs in here").
  */
 
 import type { ApplicationSettings } from '../../core/AppSettings'
+import type { ConfirmationPrompt, SettingsActionPayload } from '../../types/InteractionEvents'
+import type { SettingsActionId } from './SettingsActions'
 
 /** Keys of ApplicationSettings whose value is a number - the only settings a range control can
  *  bind to. Distributes over the union so a RangeSettingControl's `setting` field type-checks
@@ -19,7 +33,7 @@ export type NumericSettingKey = {
 export interface RangeSettingControl {
     readonly kind: 'range'
     readonly setting: NumericSettingKey
-    /** DOM element id - must be unique within the panel. */
+    /** DOM element id / uikit row key - must be unique within the panel. */
     readonly id: string
     readonly label: string
     readonly description?: string
@@ -79,6 +93,122 @@ function decimalPlaces(step: number): number {
     return fractionDigits + (exponent ? Number(exponent) : 0)
 }
 
+/** Standalone copy in the flow of a section - an explanation or caveat that belongs between
+ *  controls rather than attached to any one of them. Not bound to a setting. */
+export interface NoteContent {
+    readonly kind: 'note'
+    readonly text: string
+}
+
+/** Keys of ApplicationSettings whose value is a boolean - what a toggle can bind to. */
+export type BooleanSettingKey = {
+    [K in keyof ApplicationSettings]: ApplicationSettings[K] extends boolean ? K : never
+}[keyof ApplicationSettings]
+
+export interface ToggleSettingControl {
+    readonly kind: 'toggle'
+    readonly setting: BooleanSettingKey
+    readonly label: string
+    readonly description?: string
+}
+
+export interface ToggleOptions {
+    readonly label: string
+    readonly description?: string
+}
+
+/** Builds a toggle, deriving `kind`. */
+export function toggle(setting: BooleanSettingKey, options: ToggleOptions): ToggleSettingControl {
+    return { kind: 'toggle', setting, ...options }
+}
+
+/** A button that asks the app to do something other than set a setting. Pressing it raises
+ *  UIEventTypes.SettingsActionRequested carrying `action`; nothing about how it's carried out lives
+ *  in the schema or the renderer. Not bound to a setting. */
+export interface ActionContent {
+    readonly kind: 'action'
+    readonly action: SettingsActionId
+    readonly label: string
+    /** Travels on the request (and through the confirmation) to tell the owner which use of the
+     *  action this button is. */
+    readonly payload?: SettingsActionPayload
+    /** Asked through ConfirmationRequested before the action runs, so it doesn't matter which
+     *  surface answers. */
+    readonly confirm?: ConfirmationPrompt
+    /** Hidden while an immersive session is presenting - for actions that depend on browser UI
+     *  (a file picker, a download) that can't be reached from inside a headset. */
+    readonly flatscreenOnly?: boolean
+}
+
+export interface ActionOptions {
+    readonly label: string
+    readonly payload?: SettingsActionPayload
+    readonly confirm?: ConfirmationPrompt
+    readonly flatscreenOnly?: boolean
+}
+
+/** Builds an action, deriving `kind`. */
+export function action(actionId: SettingsActionId, options: ActionOptions): ActionContent {
+    return { kind: 'action', action: actionId, ...options }
+}
+
+/** A live label/value row filled by UIEventTypes.ReadoutsUpdated; shows a placeholder until its
+ *  owner reports. Not bound to a setting. */
+export interface ReadoutContent {
+    readonly kind: 'readout'
+    /** What an owner reports against; unique within the app. */
+    readonly id: string
+    readonly label: string
+}
+
+/** Builds a readout, deriving `kind`. */
+export function readout(id: string, label: string): ReadoutContent {
+    return { kind: 'readout', id, label }
+}
+
+/** Keys of ApplicationSettings whose value is a string - what a select can bind to. */
+export type StringSettingKey = {
+    [K in keyof ApplicationSettings]: ApplicationSettings[K] extends string ? K : never
+}[keyof ApplicationSettings]
+
+export interface SelectOption<Value extends string = string> {
+    readonly value: Value
+    readonly label: string
+}
+
+/** A choice among a few named values. `options` is typed per setting by select() below, then
+ *  erased to plain strings here so one control type covers every string setting. */
+export interface SelectSettingControl {
+    readonly kind: 'select'
+    readonly setting: StringSettingKey
+    readonly label: string
+    readonly description?: string
+    readonly options: readonly SelectOption[]
+}
+
+export interface SelectOptions<Value extends string> {
+    readonly label: string
+    readonly description?: string
+    readonly options: readonly SelectOption<Value>[]
+}
+
+/** Builds a select, deriving `kind`. Generic
+ *  over the key so each option's value is checked against that setting's own value type - a typo'd
+ *  or foreign value is a compile error rather than a setting silently set to something invalid. */
+export function select<Key extends StringSettingKey>(
+    setting: Key,
+    options: SelectOptions<ApplicationSettings[Key] & string>
+): SelectSettingControl {
+    return { kind: 'select', setting, ...options }
+}
+
+/** A control bound to a setting - what schemaSettingKeys() collects and a schema-driven reset
+ *  restores. */
+export type SettingControl = RangeSettingControl | ToggleSettingControl | SelectSettingControl
+
+/** Anything a section can contain, in render order. */
+export type SectionContent = SettingControl | ActionContent | NoteContent | ReadoutContent
+
 export interface SettingsSection {
     /** Omitted for a section that's just a run of controls with no heading of its own - a panel
      *  whose title already says everything the heading would. */
@@ -86,20 +216,30 @@ export interface SettingsSection {
     /** Rendered once beneath the heading, above the controls - distinct from each control's own
      *  per-control description. */
     readonly description?: string
-    readonly content: readonly RangeSettingControl[]
+    readonly content: readonly SectionContent[]
 }
 
 export interface SettingsPanelSchema {
     readonly id: string
-    /** The panel's own name, unqualified ('Advanced'). */
+    /** The panel's own name, unqualified ('Advanced'), matching the DOM PauseMenuPanel of the same
+     *  id. */
     readonly title: string
     readonly icon: string
-    /** The panel offers a "Reset to Defaults" that restores every setting the schema binds. */
+    /** Renders a "Reset to Defaults" action that restores every setting the schema binds. */
     readonly resettable?: boolean
     readonly sections: readonly SettingsSection[]
 }
 
-/** Every control's setting key, as AppSettings.resetSettingsToDefaults() wants them. */
+/** A control is whatever is bound to a setting - exactly the content that carries a `setting` key,
+ *  so a new control kind is picked up without editing a list here. Actions and notes don't. */
+export function isSettingControl(content: SectionContent): content is SettingControl {
+    return 'setting' in content
+}
+
+/** Flattens every control's setting key across every section - the exact input
+ *  AppSettings.resetSettingsToDefaults() wants for a schema-driven reset. */
 export function schemaSettingKeys(schema: SettingsPanelSchema): ReadonlyArray<keyof ApplicationSettings> {
-    return schema.sections.flatMap(section => section.content.map(control => control.setting))
+    return schema.sections.flatMap(section =>
+        section.content.filter(isSettingControl).map(control => control.setting)
+    )
 }

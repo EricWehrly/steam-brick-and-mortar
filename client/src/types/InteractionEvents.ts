@@ -22,6 +22,7 @@ import type { SteamGameData } from '../scene/game-box/types/GameData'
 import type { IStockStrategy } from '../scene/props/shared/StockStrategy'
 import type { LayoutMode } from './LayoutTypes'
 import type { ImportedGame, ImportChannel } from '../steam-integration/Library'
+import type { SettingsActionId } from '../ui/settings/SettingsActions'
 
 // =============================================================================
 // STEAM EVENTS
@@ -231,6 +232,58 @@ export interface MenuOpenEvent extends BaseInteractionEvent {
 
 export interface MenuCloseEvent extends BaseInteractionEvent {
     menuType: 'pause' | 'settings' | 'debug' | 'game-box'
+}
+
+/**
+ * Fired whenever the settings menu's visible panel changes - both directions. PauseMenuManager
+ * emits it from showPanel() (guarded to skip a no-op re-show, which also prevents this event
+ * looping between the two emitters) and reacts to it from the other side by calling its own
+ * showPanel(); the VR uikit tab shell (VRSettingsMenuShell) does the same in reverse. Neither side
+ * calls the other directly - see docs/plans/vr-uikit-menu-migration-plan.md's "who owns the
+ * active panel" decision. panelId matches PauseMenuPanel.id / VRMenuTab.panelId; a receiver for
+ * a panelId it doesn't recognize (the DOM menu has panels VR hasn't ported yet, or vice versa)
+ * should ignore the event rather than clearing its own display.
+ */
+export interface MenuPanelChangedEvent extends BaseInteractionEvent {
+    readonly panelId: string
+}
+
+/** What an "are you sure?" modal says. */
+export interface ConfirmationPrompt {
+    readonly title: string
+    readonly message: string
+    readonly confirmLabel: string
+}
+
+/**
+ * The user wants a settings action carried out - reset everything, export, import - and has already
+ * confirmed it if it needed confirming. Each action's owner subscribes and acts on its own ids.
+ */
+export interface SettingsActionRequestedEvent extends BaseInteractionEvent {
+    readonly actionId: SettingsActionId
+    readonly payload?: SettingsActionPayload
+}
+
+/** What distinguishes one use of an action id from another (which of several presets); the
+ *  action's owner validates it, since it arrives from a schema. */
+export type SettingsActionPayload = Readonly<Record<string, string | number | boolean>>
+
+/** Raised instead of SettingsActionRequested for an action that needs a yes first; the confirm
+ *  dialog raises SettingsActionRequested for `actionId` and `payload` only if the user confirms. */
+export interface ConfirmationRequestedEvent extends BaseInteractionEvent, ConfirmationPrompt {
+    readonly actionId: SettingsActionId
+    readonly payload?: SettingsActionPayload
+}
+
+/** A freshly built panel asking whoever owns these readout ids to report them. */
+export interface ReadoutsRequestedEvent extends BaseInteractionEvent {
+    readonly ids: readonly string[]
+}
+
+/** An owner reporting display text for readout rows (ReadoutContent); a readout absent from
+ *  `values` keeps what it shows. */
+export interface ReadoutsUpdatedEvent extends BaseInteractionEvent {
+    readonly values: Readonly<Record<string, string>>
 }
 
 export interface ImageCacheStatsRequestEvent extends BaseInteractionEvent {
@@ -462,6 +515,11 @@ export const InputEventTypes = {
 export const UIEventTypes = {
     MenuOpen: 'ui:menu-open',
     MenuClose: 'ui:menu-close',
+    MenuPanelChanged: 'ui:menu-panel-changed',
+    SettingsActionRequested: 'ui:settings-action-requested',
+    ConfirmationRequested: 'ui:confirmation-requested',
+    ReadoutsRequested: 'ui:readouts-requested',
+    ReadoutsUpdated: 'ui:readouts-updated',
     ImageCacheStatsRequest: 'ui:image-cache-stats-request',
     ArrangementRequested: 'ui:arrangement-requested',
     LayoutRequested: 'ui:layout-requested',

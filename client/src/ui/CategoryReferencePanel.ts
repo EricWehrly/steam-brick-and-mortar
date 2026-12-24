@@ -16,6 +16,9 @@ import '../styles/category-reference-panel.css'
 
 // ─── Static category data ──────────────────────────────────────────────────
 
+// Exported so VRCategoryReferencePanel.ts (client/src/scene/uikit/panels/) can render the same
+// data instead of hand-duplicating it - this content is exactly the kind of "same intent in two
+// places" the VR uikit migration is trying to eliminate elsewhere (see SettingsSchema.ts).
 export interface CategoryEntry {
     label: string
     description: string
@@ -81,6 +84,7 @@ export const SORT_DIMENSIONS: CategoryEntry[] = [
 
 // ─── Panel ────────────────────────────────────────────────────────────────────
 
+// TD: dom-menu-panel-retirement
 export class CategoryReferencePanel {
     private container: HTMLElement | null = null
     private toggleButton: HTMLElement | null = null
