@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
-import { SharedMaterialManager, MaterialType, CARPET_MAPS } from '../../../src/utils/SharedMaterialManager'
+import { SharedMaterialManager, MaterialType } from '../../../src/utils/SharedMaterialManager'
+import { CARPET_SURFACE } from '../../../src/utils/materials/surfaces/carpetSurface'
+import type { SurfaceRecipe } from '../../../src/utils/materials/surfaces/surfaceRecipe'
 import { TextureLoader } from '../../../src/utils/materials/TextureLoader'
 import { FrameBudgetScheduler } from '../../../src/utils/FrameBudgetScheduler'
-import type { BakedMaterialSpec } from '../../../src/utils/materials/bakedMaterial'
+import type { ProceduralTextureWorker } from '../../../src/utils/textures/ProceduralTextureWorker'
 import { mockCanvas2d } from '../../mocks/canvas2d'
 
 interface PendingLoad {
@@ -17,9 +19,10 @@ describe('SharedMaterialManager baked carpet', () => {
 
     function prewarmCarpet(): Promise<void> {
         const internals = manager as unknown as {
-            prewarmBakedMaterial(type: MaterialType, spec: BakedMaterialSpec): Promise<void>
+            prewarmSurface(type: MaterialType, surface: SurfaceRecipe, worker: ProceduralTextureWorker): Promise<void>
         }
-        return internals.prewarmBakedMaterial(MaterialType.Carpet, CARPET_MAPS)
+        // A baked surface loads from files and never touches the worker
+        return internals.prewarmSurface(MaterialType.Carpet, CARPET_SURFACE, {} as ProceduralTextureWorker)
     }
 
     const requested = () => [...pending.keys()]
