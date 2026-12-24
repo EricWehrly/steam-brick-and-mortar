@@ -73,7 +73,8 @@ question below was resolved as "build per-prop-type placers, not a shared system
   image's real aspect, with a proportional (not flat) border, so the aperture always matches the
   outer footprint's aspect — real local screenshots (all 16:10) fill the frame with zero
   letterboxing. "Glass front" is faked via low material roughness on the image plane, not a
-  second surface. Molding color is `BlockbusterColors.steamLibraryAccent` (`0x003087`).
+  second surface. Molding color is `BlockbusterColors.steamLibraryAccent` (`0x003087`), shared
+  with `SceneSignManager`'s Steam-library block-letter sign so the two can't drift apart.
 - `client/src/scene/props/wall-art/WallPosterLayout.ts` — pure slot math: 3-poster-width gaps
   (pitch = 4x frame width = 10.8m), centered per wall, corner margin one frame-width deep.
 - `client/src/scene/props/wall-art/WallTargets.ts` — per-wall geometry mapping (back/left/right;

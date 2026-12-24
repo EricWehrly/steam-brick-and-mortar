@@ -9,7 +9,7 @@
 import type * as THREE from 'three'
 import type { SignStyleConfig } from './signs/ISignRenderer'
 
-export type RenderKind = 'canvas' | 'neon-tube'
+export type RenderKind = 'canvas' | 'neon-tube' | 'block-letter'
 
 export type SignMountStyle = 'above-shelf' | 'wall' | 'ceiling'
 
@@ -53,7 +53,8 @@ export interface ShelfTopSurface {
  * Descriptor passed to SceneSignManager.placeSign().
  *
  * anchorPosition is a semantic reference point (shelf origin, ceiling plane, etc.).
- * For canvas signs, mount drives position resolution. For neon-tube signs, anchorPosition is used as the direct world position.
+ * For canvas signs, mount drives position resolution. For 3D signs (neon-tube,
+ * block-letter), anchorPosition is used as the direct world position.
  */
 export interface SignDescriptor {
     uniqueIdentifier: string

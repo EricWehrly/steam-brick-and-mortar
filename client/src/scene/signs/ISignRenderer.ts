@@ -7,13 +7,15 @@
  * Current implementations:
  *   CanvasSignRenderer       — flat PlaneGeometry with baked canvas texture (fast, 2D)
  *   NeonTubeSignRenderer     — TubeGeometry along font outline paths (3D, deferred build)
+ *   BlockLetterSignRenderer  — extruded TextGeometry letters (3D, font-loaded async)
  *
  * Usage:
  *   SceneSignManager selects a renderer and delegates to it.
  *   Each renderer owns its own GPU resources and lifecycle.
  *
  * Worker note:
- *   NeonTube builds its geometry off the main thread. The root Object3D is added to the scene
+ *   Geometry-heavy renderers (NeonTube, BlockLetter) build geometry off the main
+ *   thread or via async font loading. The root Object3D is added to the scene
  *   immediately on setSign(); geometry is applied on completion.
  */
 
@@ -55,6 +57,9 @@ export interface SignRequest {
  *   "0.05 0.1"           — vertical | horizontal
  *   "0.05 0.1 0.08"      — top | horizontal | bottom
  *   "0.05 0.1 0.08 0.06" — top | right | bottom | left
+ *
+ * depth applies to 3D extrude renderers (BlockLetterSignRenderer).
+ * Canvas renderers ignore it.
  */
 export interface SignStyleConfig {
     /** Primary / foreground color (hex int, e.g. 0xff6600) */
@@ -67,6 +72,8 @@ export interface SignStyleConfig {
     fontSize?: number
     /** CSS-shorthand padding string in metres (default "0.05") */
     padding?: string
+    /** Extrude depth in metres — 3D signs only (default varies by renderer) */
+    depth?: number
 }
 
 export interface ISignRenderer {

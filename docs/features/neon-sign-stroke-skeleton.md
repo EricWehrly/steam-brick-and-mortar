@@ -19,7 +19,7 @@ The current `NeonTubeSignRenderer` traces glyph *outline contours* as tube loops
 - No seam artifacts, no hollow outlines
 - No new runtime dependencies
 - Existing worker tests still pass
-- The neon sign is the store sign, on the back wall facing the entrance
+- The neon sign is the store title sign, on the back wall facing the entrance
 - Font asset licensing documented in `THIRD_PARTY_LICENSES.md` and credits UI
 
 ## Stories / Tasks
@@ -29,7 +29,7 @@ The current `NeonTubeSignRenderer` traces glyph *outline contours* as tube loops
 - **10.1.1.3** Trace skeleton pixels into ordered polylines, splitting at branch points
 - **10.1.1.4** Smooth + resample; hand off to existing `CatmullRomCurve3` + `TubeGeometry` path
 - **10.1.1.5** Prototype Hershey fonts as lower-effort alternative; compare visual quality
-- **10.1.2.1** (done, outline tubes) Neon store sign placed by `SceneSignManager.syncStoreSign`; it replaces the "Steam Library" block-letter sign
+- **10.1.2.1** (done, outline tubes) Neon title sign placed by `SceneSignManager.syncStoreSign`, in place of the block-letter instance; `BlockLetterSignRenderer` stays supported
 - **10.1.2.2** Resolve font asset licensing
 - **10.1.2.3** Add helvetiker copyright to credits UI (MgOpen license — permissive but not MIT)
 

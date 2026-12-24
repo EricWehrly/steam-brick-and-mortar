@@ -104,8 +104,8 @@ export class NeonTubeSignRenderer implements ISignRenderer {
             return
         }
 
-        // Worker may have been disposed while the request was in flight
-        if (!this.entries.has(request.uniqueIdentifier)) return
+        // The sign may have been removed or re-set while the request was in flight
+        if (this.entries.get(request.uniqueIdentifier)?.group !== group) return
 
         for (const tubePts of result.tubes) {
             const pts3d: THREE.Vector3[] = []

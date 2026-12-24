@@ -9,6 +9,7 @@ import { DataKey } from '../core/data/DataTypes'
 import { EventManager } from '../core/EventManager'
 import { CanvasSignRenderer } from './signs/CanvasSignRenderer'
 import { NeonTubeSignRenderer } from './signs/NeonTubeSignRenderer'
+import { BlockLetterSignRenderer } from './signs/BlockLetterSignRenderer'
 import type { ISignRenderer, SignRequest } from './signs/ISignRenderer'
 import type { RenderKind, SignDescriptor, SignMount, ShelfTopSurface } from './SignTypes'
 import {
@@ -17,9 +18,11 @@ import {
     SteamEventTypes,
     type ShelfReadyEvent,
     type RoomResizedEvent,
+    type SteamDataLoadedEvent,
 } from '../types/InteractionEvents'
 import { ShelfSurfaceUtils } from './props/shared/ShelfSurfaceUtils'
 import { RoomConstants } from './RoomManager'
+import { BlockbusterColors } from '../utils/Colors'
 
 export interface SignStyle {
     backgroundColor: number
@@ -67,18 +70,19 @@ export class SceneSignManager {
     private readonly rendererByIdentifier = new Map<string, RenderKind>()
     private roomDepth: number = RoomConstants.DEFAULT_ROOM_DEPTH
     private roomHeight: number = RoomConstants.DEFAULT_ROOM_HEIGHT
+    private steamLibraryTitleText = 'STEAM LIBRARY'
 
     private static readonly ABOVE_SHELF_DEFAULT_Y_OFFSET = 0.6
     private static readonly SIGN_Z_FACE_PLAYER = 0.01
 
     // The store's title sign, high on the back wall facing the entrance.
     private static readonly STORE_SIGN = {
-        uniqueIdentifier: 'store-title',
-        text: 'steam',
-        color: 0xff6a00,
-        scale: 4,
-        dropBelowCeiling: 1.1,
-        wallClearance: 0.1,
+        uniqueIdentifier: 'steam-library-title',
+        color: BlockbusterColors.steamLibraryAccent,
+        fontSize: 0.35,
+        scale: 2, // at 1 the tubes are about a pixel wide from the entrance
+        dropBelowCeiling: 0.5,
+        wallClearance: 0.04,
     } as const
 
     // Tech debt: docs/roadmaps/tech-debt.md → SceneSignManager scene access pattern
@@ -87,6 +91,7 @@ export class SceneSignManager {
         this.rendererByKind = {
             canvas:         new CanvasSignRenderer(),
             'neon-tube':    new NeonTubeSignRenderer(),
+            'block-letter': new BlockLetterSignRenderer(),
         }
 
         EventManager.getInstance().registerEventHandler(
@@ -102,8 +107,21 @@ export class SceneSignManager {
         )
         EventManager.getInstance().registerEventHandler(
             SteamEventTypes.DataLoaded,
-            this.syncStoreSign.bind(this)
+            (event: CustomEvent<SteamDataLoadedEvent>) => this.handleSteamDataLoaded(event.detail)
         )
+    }
+
+    private handleSteamDataLoaded(detail: SteamDataLoadedEvent): void {
+        this.steamLibraryTitleText = this.buildSteamLibraryTitle(detail.userInput)
+        this.syncStoreSign()
+    }
+
+    private buildSteamLibraryTitle(displayName?: string): string {
+        const trimmedName = displayName?.trim()
+        if (!trimmedName) {
+            return 'STEAM LIBRARY'
+        }
+        return `${trimmedName}'s Steam Library`
     }
 
     private handleShelfCreated(detail: ShelfReadyEvent): void {
@@ -242,22 +260,25 @@ export class SceneSignManager {
         }
 
         // Room-local coordinates — the room frame already carries the room's world offset.
-        const { uniqueIdentifier, text, color, scale, dropBelowCeiling, wallClearance } = SceneSignManager.STORE_SIGN
+        const { uniqueIdentifier, color, fontSize, scale, dropBelowCeiling, wallClearance } = SceneSignManager.STORE_SIGN
         const position = new THREE.Vector3(0, this.roomHeight - dropBelowCeiling, -(this.roomDepth / 2) + wallClearance)
+        const text = this.steamLibraryTitleText
 
-        // Move rather than re-place: a re-place rebuilds the tube geometry and adds another glow light.
+        // Move rather than re-place while the text holds: a re-place rebuilds the tubes and glow light.
         const placed = roomFrame.getObjectByName(uniqueIdentifier)
-        if (placed) {
+        if (placed?.userData.text === text) {
             placed.position.copy(position)
             return
         }
-        this.placeSign('neon-tube', {
+        const sign = this.placeSign('neon-tube', {
             uniqueIdentifier,
             text,
             anchorPosition: position,
             scale,
-            style: { color },
-        }, roomFrame).name = uniqueIdentifier
+            style: { color, fontSize },
+        }, roomFrame)
+        sign.name = uniqueIdentifier
+        sign.userData.text = text
     }
 
     private resolvePosition(anchor: THREE.Vector3, mount: SignMount): THREE.Vector3 {

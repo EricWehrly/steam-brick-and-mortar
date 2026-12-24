@@ -293,7 +293,8 @@ API. Track further design/implementation there, not here.
 a `ShadowPolicy.ts` module already exists (`applyLightShadowPolicy()` etc.) and is applied to
 lights in `LightingRenderer.ts` — the centralized-policy design question for *lights* is already
 answered. What's still per-object, at creation sites, with no policy: mesh objects — floors
-(`RoomManager.ts`), signage (`SignageRenderer.ts`, `NeonTubeSignRenderer.ts`). The open question narrows to: does `ShadowPolicy.ts`'s existing
+(`RoomManager.ts`), signage (`SignageRenderer.ts`, `BlockLetterSignRenderer.ts`,
+`NeonTubeSignRenderer.ts`). The open question narrows to: does `ShadowPolicy.ts`'s existing
 approach extend cleanly to meshes, or do meshes need a different policy shape than lights did.
 
 **Done when**:
@@ -304,6 +305,7 @@ approach extend cleanly to meshes, or do meshes need a different policy shape th
 **Related files**:
 - `client/src/scene/RoomManager.ts`
 - `client/src/scene/SignageRenderer.ts`
+- `client/src/scene/signs/BlockLetterSignRenderer.ts`
 - `client/src/scene/signs/NeonTubeSignRenderer.ts`
 - `client/src/scene/LightingRenderer.ts`
 

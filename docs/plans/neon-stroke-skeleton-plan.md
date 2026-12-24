@@ -76,7 +76,8 @@ visual quality before committing to the skeleton approach.
 
 ## Font file concern
 
-The neon worker (fetch + typeface.json) depends on `/fonts/helvetiker_bold.typeface.json` being present
+Both `BlockLetterSignRenderer` (FontLoader / typeface.json) and the neon worker
+(fetch + typeface.json) depend on `/fonts/helvetiker_bold.typeface.json` being present
 at runtime as a public asset.
 
 This is a bundled static file, not a network dependency — it ships with the client.

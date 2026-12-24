@@ -48,6 +48,13 @@ vi.mock('../../../src/scene/signs/NeonTubeSignRenderer', () => ({
     }),
 }))
 
+const blockSetSignSpy = vi.fn()
+vi.mock('../../../src/scene/signs/BlockLetterSignRenderer', () => ({
+    BlockLetterSignRenderer: vi.fn().mockImplementation(function () {
+        return { setSign: blockSetSignSpy, removeSign: vi.fn().mockReturnValue(false), clearAll: vi.fn(), dispose: vi.fn() }
+    }),
+}))
+
 vi.mock('../../../src/scene/SignageRenderer', () => ({
     SignageRenderer: class {
         createSign() { return new THREE.Mesh() }
@@ -71,6 +78,7 @@ describe('SceneSignManager — text resolution', () => {
         vi.clearAllMocks()
         canvasSetSignSpy.mockImplementation(() => makeMesh())
         neonSetSignSpy.mockImplementation(() => new THREE.Group())
+        blockSetSignSpy.mockImplementation(() => new THREE.Group())
     })
 
     it('passes uniqueIdentifier as text when descriptor.text is omitted (canvas)', () => {
@@ -112,6 +120,7 @@ describe('SceneSignManager — mount math', () => {
         vi.clearAllMocks()
         canvasSetSignSpy.mockImplementation(() => makeMesh())
         neonSetSignSpy.mockImplementation(() => new THREE.Group())
+        blockSetSignSpy.mockImplementation(() => new THREE.Group())
     })
 
     it('applies frontOffset along signFacingY for above-shelf mount', () => {
@@ -156,6 +165,7 @@ describe('SceneSignManager — lifecycle', () => {
         vi.clearAllMocks()
         canvasSetSignSpy.mockImplementation(() => makeMesh())
         neonSetSignSpy.mockImplementation(() => new THREE.Group())
+        blockSetSignSpy.mockImplementation(() => new THREE.Group())
     })
 
     it('does not place canvas signs on RoomResized (those are data-driven via ShelfSignPlanner)', () => {
@@ -173,36 +183,56 @@ describe('SceneSignManager — lifecycle', () => {
         })
     }
 
-    it('hangs the neon store sign on the back wall on RoomResized', () => {
-        const manager = new SceneSignManager()
-        expect(neonSetSignSpy).not.toHaveBeenCalled()
-        resizeRoom(16)
-        expect(neonSetSignSpy).toHaveBeenCalledOnce()
-        const [request, container] = neonSetSignSpy.mock.calls[0]
-        expect(request).toMatchObject({ uniqueIdentifier: 'store-title', text: 'steam' })
-        expect(request.position.z).toBeCloseTo(-7.9, 6)
-        expect(container).toBe(mockRoomFrame)
-        manager.dispose()
-    })
+    function loadLibrary(userInput?: string): void {
+        EventManager.getInstance().emit<SteamDataLoadedEvent>(SteamEventTypes.DataLoaded, { userInput })
+    }
 
-    it('places the store sign when library data arrives without a resize (empty store)', () => {
-        const manager = new SceneSignManager()
-        EventManager.getInstance().emit<SteamDataLoadedEvent>(SteamEventTypes.DataLoaded, {})
-        expect(neonSetSignSpy).toHaveBeenCalledOnce()
-        manager.dispose()
-    })
-
-    it('moves the placed sign to the new back wall instead of placing another', () => {
-        neonSetSignSpy.mockImplementation(function (_request, container: THREE.Object3D) {
+    function addSignToContainer(): void {
+        neonSetSignSpy.mockImplementation(function (request: { uniqueIdentifier: string }, container: THREE.Object3D) {
+            container.getObjectByName(request.uniqueIdentifier)?.removeFromParent()
             const group = new THREE.Group()
             container.add(group)
             return group
         })
+    }
+
+    it('hangs the neon title on the back wall, in place of the block letters', () => {
+        const manager = new SceneSignManager()
+        expect(neonSetSignSpy).not.toHaveBeenCalled()
+        resizeRoom(16)
+        expect(blockSetSignSpy).not.toHaveBeenCalled()
+        expect(neonSetSignSpy).toHaveBeenCalledOnce()
+        const [request, container] = neonSetSignSpy.mock.calls[0]
+        expect(request).toMatchObject({ uniqueIdentifier: 'steam-library-title', text: 'STEAM LIBRARY' })
+        expect(request.position.z).toBeCloseTo(-7.96, 6)
+        expect(container).toBe(mockRoomFrame)
+        manager.dispose()
+    })
+
+    it('titles the sign with the library owner, without a resize (empty store)', () => {
+        const manager = new SceneSignManager()
+        loadLibrary('Ada')
+        expect(neonSetSignSpy.mock.calls[0][0].text).toBe("Ada's Steam Library")
+        manager.dispose()
+    })
+
+    it('moves the placed sign to the new back wall instead of placing another', () => {
+        addSignToContainer()
         const manager = new SceneSignManager()
         resizeRoom(16)
         resizeRoom(24)
         expect(neonSetSignSpy).toHaveBeenCalledOnce()
-        expect(mockRoomFrame.getObjectByName('store-title')?.position.z).toBeCloseTo(-11.9, 6)
+        expect(mockRoomFrame.getObjectByName('steam-library-title')?.position.z).toBeCloseTo(-11.96, 6)
+        manager.dispose()
+    })
+
+    it('rebuilds the sign when the title changes', () => {
+        addSignToContainer()
+        const manager = new SceneSignManager()
+        resizeRoom(16)
+        loadLibrary('Ada')
+        expect(neonSetSignSpy).toHaveBeenCalledTimes(2)
+        expect(neonSetSignSpy.mock.calls[1][0].text).toBe("Ada's Steam Library")
         manager.dispose()
     })
 })

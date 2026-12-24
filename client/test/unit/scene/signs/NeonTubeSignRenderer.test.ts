@@ -131,6 +131,14 @@ describe('NeonTubeSignRenderer', () => {
         expect(mockEmit.mock.calls[0][1].parent).toBe(group)
     })
 
+    it('drops the tubes of a build that a later setSign() replaced', async () => {
+        const scene = makeScene()
+        const replaced = renderer.setSign(makeRequest(), scene) as THREE.Object3D & { children: object[] }
+        const current = renderer.setSign(makeRequest(), scene) as THREE.Object3D & { children: object[] }
+        await vi.waitFor(() => expect(current.children.length).toBeGreaterThan(0))
+        expect(replaced.children).toHaveLength(0)
+    })
+
     it('removeSign() removes the group from the scene', () => {
         const scene = makeScene()
         renderer.setSign(makeRequest(), scene)
