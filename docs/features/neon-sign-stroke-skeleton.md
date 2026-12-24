@@ -30,11 +30,12 @@ The current `NeonTubeSignRenderer` traces glyph *outline contours* as tube loops
 - **10.1.1.4** Smooth + resample; hand off to the existing `TubeGeometry` path
 - **10.1.1.5** Prototype Hershey fonts as lower-effort alternative; compare visual quality
 - **10.1.2.1** (done, outline tubes) Neon title sign placed by `SceneSignManager.syncStoreSign`, in place of the block-letter instance; `BlockLetterSignRenderer` stays supported
-- **10.1.2.2** Resolve font asset licensing
-- **10.1.2.3** Add helvetiker copyright to credits UI (MgOpen license — permissive but not MIT)
+- **10.1.2.2** (done) Resolve font asset licensing: the neon sign uses Figtree Bold (OFL 1.1), credited in `THIRD_PARTY_LICENSES.md`
+- **10.1.2.3** Add the Figtree and helvetiker (block letters) copyrights to a credits UI; none exists yet
+- **10.1.2.4** Bloom in XR: desktop blooms through `RenderPipelineManager`; in a headset the sign has only its halo shells
 
 ## Notes / Open Questions
 
 - Hershey fonts may be the right call if medial axis tracing is overkill for the letter set in use. Prototype both before committing.
-- Font revisit candidates (compared in the store 2026-12-23; the sign stays on helvetiker): **Tilt Neon** (OFL) for an outline sign; **EMS Tech**, **EMS Readability** and **Hershey Sans** for single-tube lettering. The shipped helvetiker is an outline font, so single-tube needs one of these or stories 10.1.1.1-4.
+- Font revisit candidates (compared in the store 2026-12-23; the sign uses Figtree): **Tilt Neon** (OFL) for an outline sign; **EMS Tech**, **EMS Readability** and **Hershey Sans** for single-tube lettering. Figtree is an outline font, so single-tube needs one of these or stories 10.1.1.1-4.
 - See full technical analysis in `docs/plans/neon-stroke-skeleton-plan.md`.

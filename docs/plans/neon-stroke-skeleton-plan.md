@@ -34,7 +34,7 @@ We keep Three.js as the only runtime dependency. All extraction runs in the exis
 
 ### Implementation steps
 
-1. **Font data input** — continue using `helvetiker_bold.typeface.json` (already loaded)
+1. **Font data input** — continue using `Figtree-Bold.ttf` (already loaded and parsed with `TTFLoader`)
    or switch to a Hershey font (see Alternative below). No new runtime dep either way.
 
 2. **Glyph polygon fill** — rasterize each glyph outline to a binary pixel grid inside
@@ -67,7 +67,7 @@ Pros:
 Cons:
 - Distinctive aesthetic (engineering/drafting look — could be a feature for neon)
 - Limited character set (ASCII only, no Unicode)
-- Would need to bundle the Hershey font data file (~30 KB) instead of helvetiker
+- Would need to bundle the Hershey font data file (~30 KB) instead of Figtree
 
 A Hershey font renderer in the worker would be ~100 lines. Worth a prototype to compare
 visual quality before committing to the skeleton approach.
@@ -76,12 +76,9 @@ visual quality before committing to the skeleton approach.
 
 ## Font file concern
 
-Both `BlockLetterSignRenderer` (FontLoader / typeface.json) and the neon worker
-(fetch + typeface.json) depend on `/fonts/helvetiker_bold.typeface.json` being present
-at runtime as a public asset.
-
-This is a bundled static file, not a network dependency — it ships with the client.
-However, it is third-party font data (Three.js examples asset, MIT licensed).
+The neon worker fetches `Figtree-Bold.ttf` (OFL 1.1) and `BlockLetterSignRenderer` loads
+`helvetiker_bold.typeface.json` (MgOpen); both ship with the client as public assets and are
+credited in `THIRD_PARTY_LICENSES.md`.
 
 Options if we want to eliminate it:
 - **Canvas fallback:** render text to a canvas, use the result as a texture (already done
@@ -89,11 +86,6 @@ Options if we want to eliminate it:
 - **SVG path text:** use browser SVG text measurement to get bounding paths, convert to
   Three.js shapes. Works in the main thread but not in workers.
 - **Hershey:** as above — different file, but smaller and unambiguously public domain
-
-Recommended: keep helvetiker for now (it uses the MgOpen license — permissive for
-software distribution but NOT the same as MIT; the font cannot be sold standalone).
-Document the license in `THIRD_PARTY_LICENSES.md` (already done), note it in credits,
-and revisit if the font file becomes a compliance concern at public release.
 
 ---
 
