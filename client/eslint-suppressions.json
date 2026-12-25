@@ -1,0 +1,512 @@
+{
+  "src/core/SteamBrickAndMortarApp.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 3
+    }
+  },
+  "src/core/data/SteamArtworkStateManager.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/debug/DebugFunctions.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 4
+    }
+  },
+  "src/debug/GameArtworkInspector.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 4
+    }
+  },
+  "src/debug/GameFinder.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 5
+    }
+  },
+  "src/debug/GameSpotlight.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/debug/HeapMemoryReporter.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/debug/RenderLoopDiagnostics.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/debug/RenderPipelineManagerDebug.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 3
+    }
+  },
+  "src/debug/SceneManagerDebug.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/debug/ThreeWebGLRendererDebug.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/input/InputActionResolver.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/input/InputBindingCapture.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/input/InputManager.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/lighting/LightFactory.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/scene/AssetLoader.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/scene/LightingRenderer.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 4
+    }
+  },
+  "src/scene/SceneCoordinator.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/scene/SceneManager.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/scene/SceneSignManager.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 3
+    }
+  },
+  "src/scene/ShelfSignPlanner.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 5
+    }
+  },
+  "src/scene/SkyboxManager.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/scene/batch/BatchCoordinator.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/scene/categorization/GameSorter.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/scene/game-box-fold/GameBoxFoldCoordinator.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/scene/game-box-fold/GameBoxFoldModel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/scene/game-box-fold/panels/GameBoxStorePanel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/scene/game-box/GameBoxPerformanceManager.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/scene/game-box/GameBoxTextureManager.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/scene/game-box/instancing/GameArtworkRequest.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/scene/game-box/instancing/HighTextureCache.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 4
+    }
+  },
+  "src/scene/game-box/instancing/LitArtworkMaterial.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/scene/game-box/instancing/LodArtworkOrchestratorDebug.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 16
+    }
+  },
+  "src/scene/game-box/instancing/LodDistanceManagerDebug.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 4
+    }
+  },
+  "src/scene/game-box/instancing/PixelDataCache.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/scene/game-box/instancing/TextureWorkerPool.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/scene/game-box/instancing/pixel-cache.worker.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 18
+    }
+  },
+  "src/scene/game-box/instancing/texture-processing.worker.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 3
+    }
+  },
+  "src/scene/instancing/InstancedShelfRenderer.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 3
+    }
+  },
+  "src/scene/liminal/LiminalCorridorLayout.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/scene/liminal/LiminalWindowCoordinator.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/scene/props/StorePropsCoordinator.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 3
+    }
+  },
+  "src/scene/props/shared/ArcLayoutUtils.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 4
+    }
+  },
+  "src/scene/props/shared/ArtworkUtils.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/scene/props/shared/RowLayoutUtils.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 4
+    }
+  },
+  "src/scene/props/shared/SpokeLayoutUtils.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 3
+    }
+  },
+  "src/scene/props/shared/StockStrategy.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/scene/props/wall-art/WallPosterLayout.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/scene/props/wall-art/WallTargets.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 6
+    }
+  },
+  "src/scene/shelves/ShelfLayoutCoordinator.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 3
+    }
+  },
+  "src/scene/signs/BlockLetterSignRenderer.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 3
+    }
+  },
+  "src/scene/spawning/ArtworkPrefetchCoordinator.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 3
+    }
+  },
+  "src/scene/spawning/GameBoxSpawner.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 5
+    }
+  },
+  "src/scene/stickers/ShelfStickerHandler.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 3
+    }
+  },
+  "src/scene/stickers/ShelfStickerIntegration.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/steam-integration/SteamIntegration.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 6
+    }
+  },
+  "src/steam/GamesLoader.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/steam/SteamApiClient.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 3
+    }
+  },
+  "src/steam/batch/BatchAppDetailsClient.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 5
+    }
+  },
+  "src/steam/cache/IndexedDbCache.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 19
+    }
+  },
+  "src/steam/cache/SimpleCacheManager.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/steam/http/HttpClient.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/ui/CategoryReferencePanel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 3
+    }
+  },
+  "src/ui/ColorTokens.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/ui/GameLibraryListPanel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/ui/LayoutControlPanel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 9
+    }
+  },
+  "src/ui/LightingControlsPanel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 9
+    }
+  },
+  "src/ui/PerformanceMonitor.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/ui/ScenePropsPanel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 7
+    }
+  },
+  "src/ui/SteamUIPanel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 15
+    }
+  },
+  "src/ui/WebXRUIPanel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/ui/binder/BinderGameDetailPanel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/ui/binder/GameLibraryBinderUI.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 11
+    }
+  },
+  "src/ui/coordinators/FocusCoordinator.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/ui/coordinators/SystemUICoordinator.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/ui/debug/CompassRose.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/ui/pause/PauseMenuManager.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 7
+    }
+  },
+  "src/ui/pause/panels/ApplicationPanel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/ui/pause/panels/CacheManagementPanel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 8
+    }
+  },
+  "src/ui/pause/panels/CameraSettingsPanel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 15
+    }
+  },
+  "src/ui/pause/panels/ControlsPanel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 15
+    }
+  },
+  "src/ui/pause/panels/DebugPanel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 8
+    }
+  },
+  "src/ui/pause/panels/GameSettingsPanel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 18
+    }
+  },
+  "src/ui/pause/panels/GraphicsSettingsPanel.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 48
+    }
+  },
+  "src/ui/settings/schemas/CameraSettingsSchema.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/ui/startup/StartupProgressUI.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 10
+    }
+  },
+  "src/utils/FrameBudgetScheduler.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/utils/Logger.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 7
+    }
+  },
+  "src/utils/ManagedWorker.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 3
+    }
+  },
+  "src/utils/MeshPrewarmer.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/utils/PerformanceMonitor.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/utils/SharedMaterialManager.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/utils/StartupEventTracker.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 4
+    }
+  },
+  "src/utils/UIComponentUtils.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 9
+    }
+  },
+  "src/utils/materials/BaseMaterialGenerator.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/utils/materials/CeilingMaterialGenerator.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 3
+    }
+  },
+  "src/utils/materials/TextureLoader.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  },
+  "src/utils/textures/CeilingTextureGenerator.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/utils/textures/procedural-texture.worker.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/utils/workers/neon-geometry.worker.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 2
+    }
+  },
+  "src/webxr/WebXRCoordinator.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 4
+    }
+  },
+  "src/webxr/WebXRManager.ts": {
+    "local/no-anonymous-callbacks": {
+      "count": 1
+    }
+  }
+}
