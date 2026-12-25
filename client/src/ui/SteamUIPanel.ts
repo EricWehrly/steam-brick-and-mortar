@@ -9,11 +9,12 @@ import { getElementByIdSafe } from '../utils'
 import { renderTemplate } from '../utils/TemplateEngine'
 import { EventManager, EventSource } from '../core/EventManager'
 import { SteamEventTypes } from '../types/InteractionEvents'
-import type { SteamImportLibraryEvent } from '../types/InteractionEvents'
+import type { SteamImportLibraryEvent, SteamLoadFailedEvent, SteamLoadFailureReason } from '../types/InteractionEvents'
 import { SteamIntegration } from '../steam-integration/SteamIntegration'
 import { validateLibraryExportPayload } from '../steam-integration/Library'
 import { togglePanelCollapse } from './components/PanelCollapse'
 import { Logger } from '../utils/Logger'
+import { ValidationUtils } from '../utils/ValidationUtils'
 import steamCacheStatsTemplate from '../templates/steam-ui/cache-stats.html?raw'
 
 /** The comment-free build of export-library.js (yarn build:bookmarklets), not the readable
@@ -23,6 +24,19 @@ import steamCacheStatsTemplate from '../templates/steam-ui/cache-stats.html?raw'
 const BOOKMARKLET_SOURCE_URL = `${import.meta.env.BASE_URL}bookmarklets/export-library.min.js`
 /** How long the panel can go unclicked before it starts the draw-attention pulse (ui-panel.css). */
 const ATTENTION_IDLE_MS = 40_000
+/** Plain text only: `input` is user-typed, and showStatus renders `<br>` messages as HTML. */
+function loadFailureMessage(reason: SteamLoadFailureReason, input: string): string {
+  switch (reason) {
+    case 'vanity-not-found':
+      return `Custom URL "${input}" was not found. A display name isn't a custom URL; try your 17-digit SteamID or full profile URL.`
+    case 'no-games':
+      return `No games found for "${input}". Check the SteamID, and that "Game details" is public in your Steam privacy settings.`
+    case 'network':
+      return 'Network error while contacting Steam. Check your connection and try again.'
+    case 'api':
+      return `Steam API error while loading "${input}". Please try again in a moment.`
+  }
+}
 
 export class SteamUIPanel {
   private static readonly logger = Logger.createLogFunctions(SteamUIPanel.name)
@@ -130,6 +144,8 @@ export class SteamUIPanel {
       }
     })
 
+    this.eventManager.registerEventHandler<SteamLoadFailedEvent>(SteamEventTypes.LoadFailed, this.showLoadFailure.bind(this))
+
     // Load Games button
     if (this.loadGamesButton) {
       this.loadGamesButton.addEventListener('click', () => {
@@ -210,6 +226,11 @@ export class SteamUIPanel {
 
   }
   
+  private showLoadFailure(event: CustomEvent<SteamLoadFailedEvent>): void {
+    const { reason, input } = event.detail
+    this.showStatus(loadFailureMessage(reason, ValidationUtils.sanitizeForDisplay(input)), 'error')
+  }
+
   private handleImportFromFileLinkClick(event: MouseEvent): void {
     event.preventDefault()
     this.importFileInput?.click()

@@ -17,6 +17,7 @@ import type {
     SteamCacheStatsEvent,
     SteamImageCacheClearEvent,
     SteamDataLoadedEvent,
+    SteamLoadFailedEvent,
     SteamLibraryManifestReadyEvent,
     SteamGamesBatchEvent,
     SteamNetworkFetchProgressEvent,
@@ -59,6 +60,7 @@ export interface InteractionEventMap {
     [SteamEventTypes.ImageCacheClear]: SteamImageCacheClearEvent
     // Integration/session signal (UI/cache refresh)
     [SteamEventTypes.DataLoaded]: SteamDataLoadedEvent
+    [SteamEventTypes.LoadFailed]: SteamLoadFailedEvent
     // Immutable library membership seam (capacity sizing)
     [SteamEventTypes.LibraryManifestReady]: SteamLibraryManifestReadyEvent
     [SteamEventTypes.GamesBatchReady]: SteamGamesBatchEvent

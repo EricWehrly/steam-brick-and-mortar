@@ -255,7 +255,7 @@ describe('SteamIntegration Unit Tests', () => {
             })
 
             const mockUserGames = {
-                steamid: '76561198000000000', game_count: 0, games: [], retrieved_at: '2023-01-01T00:00:00Z'
+                steamid: '76561198000000000', game_count: 1, games: [{ appid: 1, name: 'Game 1', playtime_forever: 0 }], retrieved_at: '2023-01-01T00:00:00Z'
                 // Note: no vanity_url in the response - the games-by-steamid endpoint doesn't resolve one.
             }
             // @ts-expect-error - Accessing private member for testing
@@ -275,7 +275,7 @@ describe('SteamIntegration Unit Tests', () => {
             AppSettings.getInstance().setSetting('maxGames', 20)
             try {
                 const mockUserGames = {
-                    steamid: '76561198000000000', vanity_url: 'testuser', game_count: 25, games: [], retrieved_at: '2023-01-01T00:00:00Z'
+                    steamid: '76561198000000000', vanity_url: 'testuser', game_count: 25, games: [{ appid: 1, name: 'Game 1', playtime_forever: 0 }], retrieved_at: '2023-01-01T00:00:00Z'
                 }
                 // @ts-expect-error - Accessing private member for testing
                 steamIntegration.steamClient.resolveVanityUrl = vi.fn().mockResolvedValue({ steamid: '76561198000000000', vanity_url: 'testuser', resolved_at: '2023-01-01T00:00:00Z' })

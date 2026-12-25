@@ -12,7 +12,9 @@
 
 import type { SteamApiClient } from '../steam'
 import type { GameLibraryManager, GameLibraryState } from './GameLibraryManager'
-import { EventManager } from '../core/EventManager'
+import { EventManager, EventSource } from '../core/EventManager'
+import { SteamEventTypes } from '../types/InteractionEvents'
+import type { SteamLoadFailedEvent, SteamLoadFailureReason } from '../types/InteractionEvents'
 import { StorePropsEventTypes } from '../scene/props/PropsEvents'
 import type { StorePropsLibraryReloadRequestEvent } from '../scene/props/PropsEvents'
 import { computeLibraryDiff } from './Library'
@@ -31,6 +33,20 @@ export function resolveDisplayName(vanityUrl: string | undefined): string | unde
     const trimmed = vanityUrl?.trim()
     return trimmed && !trimmed.toLowerCase().startsWith('steamid:') ? trimmed : undefined
 }
+
+/** Matches the messages thrown by HttpClient/SteamApiClient, which carry no error codes. */
+function classifyLoadError(error: unknown): SteamLoadFailureReason {
+    const message = error instanceof Error ? error.message : ''
+    if (error instanceof NoGamesError) return 'no-games'
+    // Browser-specific fetch() rejection texts, plus HttpClient's own timeout.
+    if (/failed to fetch|networkerror|load failed|request timeout/i.test(message)) return 'network'
+    // The proxy relays Steam's "No match" for an unknown vanity URL.
+    if (/no match|failed to resolve/i.test(message)) return 'vanity-not-found'
+    return 'api'
+}
+
+/** Steam reports a private profile and a wrong SteamID as a successful, empty library. */
+class NoGamesError extends Error {}
 
 export interface OnlineLibraryLoaderDeps {
     readonly steamClient: SteamApiClient
@@ -82,6 +98,11 @@ export async function loadOnlineLibrary(userInput: string, forceUpdate: boolean 
         logger.info(forceUpdate ? 'Library load (forced update) completed' : 'Library load completed')
     } catch (error) {
         logger.error('Library load failed:', error)
+        EventManager.getInstance().emit<SteamLoadFailedEvent>(SteamEventTypes.LoadFailed, {
+            reason: classifyLoadError(error),
+            input: ValidationUtils.parseSteamUserInput(userInput).value,
+            source: EventSource.System
+        })
         // Nothing loaded yet (a startup auto-load, not a user retrying over an existing
         // session) — fall back to the demo store so DataLoaded still fires and the Steam
         // UI panel becomes visible instead of staying hidden with no recovery path.
@@ -107,6 +128,8 @@ async function loadGamesForUser(userInput: string, ignoreCache: boolean, deps: O
     const preservedVanityUrl = currentUserData?.steamid === steamId ? currentUserData.vanity_url : undefined
 
     const userGames = await deps.steamClient.getUserGames(steamId, ignoreCache)
+    // Thrown before anything below touches the store, so what's rendered stays rendered.
+    if (!userGames.games.length) throw new NoGamesError(`No games returned for ${steamId}`)
     userGames.steamid = steamId
     userGames.vanity_url = userGames.vanity_url ?? preservedVanityUrl ?? vanityUrl
 
