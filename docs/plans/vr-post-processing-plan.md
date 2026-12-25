@@ -4,7 +4,8 @@ Feature: [`postprocessing-effects`](../features/postprocessing-effects.md)
 Status: bloom spike built behind `vrBloom` (default off); headset check outstanding
 
 Yes, post-processing can run in VR: draw the scene into our own target, then process each eye's
-half onto the headset framebuffer (`client/src/scene/XrRenderPipeline.ts`).
+half onto the headset framebuffer. `client/src/scene/XrRenderPipeline.ts` owns the frame;
+`XrEyeBloom.ts` owns the bloom.
 
 Checked against `three` 0.183.2, `postprocessing` 6.39.1, `n8ao` 1.10.2.
 
@@ -65,9 +66,8 @@ real headset has been measured.
 ## Remaining
 
 - Headset check (needs a person): glow lines up in both eyes, comfort, strength, frame rate.
-- The sign joins `SceneLayer.Bloom` in the neon sign change
-  ([pull 185](https://github.com/EricWehrly/steam-brick-and-mortar/pull/185)). Without it nothing
-  is on the layer and the setting has no visible effect.
+- The neon sign is what sits on `SceneLayer.Bloom`
+  ([pull 185](https://github.com/EricWehrly/steam-brick-and-mortar/pull/185), merged).
 
 ## Open questions
 
