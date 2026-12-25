@@ -5,8 +5,9 @@ python materials/bake.py
 ```
 
 Writes each material's albedo, normal and ORM maps to `client/public/textures/materials/<name>/` (name one
-to bake only it). They ship with the app but are not in git. `yarn build` (and so `scripts/release.sh`)
-bakes them; the dev server does not, so run it once in a fresh checkout or the floor is flat.
+to bake only it). They ship with the app but are not in git. `yarn build` bakes what is missing or changed;
+where it cannot (no fork, no Godot, no Python) it says so and builds anyway, with a flat-coloured floor.
+`scripts/release.sh` stops instead. The dev server does not bake, so run this once in a fresh checkout.
 
 ## Needs
 
