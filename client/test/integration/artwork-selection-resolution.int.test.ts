@@ -16,7 +16,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { DataManager } from '../../src/core/data/DataManager'
 import { DataDomain } from '../../src/core/data/DataTypes'
 import { SteamArtworkStateManager } from '../../src/core/data/SteamArtworkStateManager'
-import { SteamDataManager } from '../../src/core/data/SteamDataManager'
 import { GameLibraryListPanel } from '../../src/ui/GameLibraryListPanel'
 import { 
     GameArtworkProvider, 
@@ -65,7 +64,6 @@ describe('Artwork Selection Resolution Integration', () => {
     beforeEach(() => {
         vi.clearAllMocks()
         DataManager.resetInstance()
-        ;(SteamDataManager as unknown as { _instance: null })._instance = null
 
         DataManager.getInstance().set<SteamGameData[]>(
             'steam.games',

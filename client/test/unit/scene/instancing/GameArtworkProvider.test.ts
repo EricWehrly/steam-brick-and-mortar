@@ -14,7 +14,6 @@ import { DataDomain } from '../../../../src/core/data/DataTypes'
 import { EventManager } from '../../../../src/core/EventManager'
 import { GameEventTypes } from '../../../../src/types/InteractionEvents'
 import { SteamArtworkStateManager } from '../../../../src/core/data/SteamArtworkStateManager'
-import { SteamDataManager } from '../../../../src/core/data/SteamDataManager'
 import {
     GameArtworkProvider,
     ARTWORK_DIMENSIONS,
@@ -94,7 +93,6 @@ describe('GameArtworkProvider', () => {
         setupIndexedDBMock()
         AppDetailsCache.resetForTesting()
         DataManager.resetInstance()
-        ;(SteamDataManager as unknown as { _instance: null })._instance = null
 
         DataManager.getInstance().set<SteamGameData[]>(
             'steam.games',
