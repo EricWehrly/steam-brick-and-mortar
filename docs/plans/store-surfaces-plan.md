@@ -14,8 +14,10 @@ cleanup lands) had seven styles:
 
 The baked carpet keeps its pile, normal and roughness maps for every style. Only the print changes:
 
-1. Replace the one-bit motif mask and its two colour uniforms in `surfaceMotif.ts` with a colour print
-   canvas. The shader multiplies it by the grey albedo over its mean, as it does now.
+1. Replace the one-bit motif mask and its motif colour uniform in `surfaceMotif.ts` with a colour print
+   canvas holding only the shapes, transparent between them. The shader takes
+   `mix(uMotifFieldColor, print.rgb, print.a)` and multiplies it by the grey albedo over its mean, as it
+   does now. The base colour stays a uniform, so it can change under any print without redrawing it.
 2. Give the print its own repeat. The pile tile is 0.75 m, and scattered shapes would visibly repeat at
    that size; 3 m is the starting value.
 3. Port each arcade style as a function that draws onto the print. The old shapes are cut off at the
@@ -37,6 +39,6 @@ Each is a Material Maker graph in `materials/src/` and a surface recipe, as for 
 | Question | Recommended | Cost of the alternative |
 |---|---|---|
 | Which styles to port? | Standard, escher and abstract | Bubble letters read as random text on a floor; porting it is one more drawing function |
-| Arcade background colour | Dark navy, as arcade carpet usually is | The old red keeps the store's colours but fights the neon |
+| Default base under the arcade styles | Dark navy, as arcade carpet usually is | The old red keeps the store's colours but fights the neon |
 | Keep the old neon glow? | No: carpet fibre does not glow | Glow softens every edge and suits a black-light look |
 | How is a style chosen? | A constant until the theme menu exists | A menu option now adds UI that themes would replace |
