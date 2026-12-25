@@ -211,8 +211,11 @@ export class SteamApiClient {
                 SteamApiClient.logger.warn('User has 0 games — may indicate privacy settings or an empty library')
             }
 
-            // 48 hour TTL for game lists
-            this.cache.set(cacheKey, response, { ttlMs: CACHED_USER_TTL })
+            // 48 hour TTL for game lists. An empty one isn't cached, so a retry after making the
+            // profile public reaches Steam again.
+            if (response.game_count > 0) {
+                this.cache.set(cacheKey, response, { ttlMs: CACHED_USER_TTL })
+            }
             return response
         } catch (error) {
             SteamApiClient.logger.error('Failed to fetch user games:', error)

@@ -43,6 +43,19 @@ describe('SteamUIPanel Cache Availability Events', () => {
     vi.clearAllMocks()
   })
 
+  it('shows an error when a library load fails, with the input stripped of markup', async () => {
+    const { EventManager, EventSource } = await import('../../../src/core/EventManager')
+
+    EventManager.getInstance().emit(SteamEventTypes.LoadFailed, {
+      reason: 'vanity-not-found', input: '<br>nobody', source: EventSource.System
+    })
+
+    const status = document.getElementById('steam-status')!
+    expect(status.textContent).toContain('Custom URL "brnobody" was not found')
+    expect(status.querySelector('br')).toBeNull()
+    expect(status.className).toBe('status-error')
+  })
+
   it('should call SteamIntegration.hasCachedData when user types valid input', async () => {
     const testInput = 'testuser'
     

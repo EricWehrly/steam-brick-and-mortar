@@ -56,6 +56,14 @@ export interface SteamDataLoadedEvent extends BaseInteractionEvent {
     userInput?: string
 }
 
+export type SteamLoadFailureReason = 'vanity-not-found' | 'no-games' | 'network' | 'api'
+
+export interface SteamLoadFailedEvent extends BaseInteractionEvent {
+    readonly reason: SteamLoadFailureReason
+    /** The vanity name or SteamID that was tried, as parsed from what the user typed. */
+    readonly input: string
+}
+
 /**
  * Emitted when library membership is fixed for a load run.
  *
@@ -425,6 +433,7 @@ export const SteamEventTypes = {
     ImageCacheClear: 'steam:image-cache-clear',
     /** Session/integration signal (UI/cache panels), not pipeline readiness. */
     DataLoaded: 'steam:data-loaded',
+    LoadFailed: 'steam:load-failed',
     /** Immutable membership signal for a load run (appid set + counts). */
     LibraryManifestReady: 'steam:library-manifest-ready',
     GamesBatchReady: 'steam:games-batch-ready',

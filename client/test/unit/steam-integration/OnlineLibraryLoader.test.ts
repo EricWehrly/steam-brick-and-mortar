@@ -9,7 +9,8 @@ const { mockEventManagerInstance } = vi.hoisted(() => ({
 }))
 
 vi.mock('../../../src/core/EventManager', () => ({
-    EventManager: { getInstance: vi.fn(() => mockEventManagerInstance) }
+    EventManager: { getInstance: vi.fn(() => mockEventManagerInstance) },
+    EventSource: { System: 'system' }
 }))
 
 vi.mock('../../../src/utils', () => ({
@@ -94,6 +95,34 @@ describe('loadOnlineLibrary', () => {
         await loadOnlineLibrary('76561198000000000', undefined, deps)
 
         expect(onFailureFallback).not.toHaveBeenCalled()
+    })
+
+    const failureReason = () => mockEventManagerInstance.emit.mock.calls
+        .find(([type]) => type === 'steam:load-failed')?.[1]
+
+    it.each([
+        ['No match', 'vanity-not-found'],
+        ['Failed to fetch', 'network'],
+        ['Request timeout after 10000ms', 'network'],
+        ['Steam API error: Request failed with status code 500', 'api'],
+    ])('emits load-failed for "%s" as %s', async (message, reason) => {
+        steamClient.resolveVanityUrl.mockRejectedValue(new Error(message))
+
+        await loadOnlineLibrary('testuser', undefined, deps)
+
+        expect(failureReason()).toMatchObject({ reason, input: 'testuser' })
+    })
+
+    it('treats an empty library (private profile or wrong SteamID) as a failure without touching the store', async () => {
+        steamClient.getUserGames.mockResolvedValue({
+            steamid: '', vanity_url: undefined, game_count: 0, games: [], retrieved_at: '2026-01-01T00:00:00Z'
+        } as SteamUser)
+
+        await loadOnlineLibrary('76561198000000000', undefined, deps)
+
+        expect(failureReason()).toMatchObject({ reason: 'no-games', input: '76561198000000000' })
+        expect(onLoaded).not.toHaveBeenCalled()
+        expect(gameLibrary.getState().userData).toBeFalsy()
     })
 
     it('preserves an already-rendered vanity URL for the same steamId instead of the bare-steamId placeholder', async () => {
