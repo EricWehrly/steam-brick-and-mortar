@@ -1,16 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import * as THREE from 'three'
 import { EventManager } from '../../../src/core/EventManager'
-import { RoomEventTypes, type RoomResizedEvent } from '../../../src/types/InteractionEvents'
+import {
+    RoomEventTypes,
+    SteamEventTypes,
+    type RoomResizedEvent,
+    type SteamDataLoadedEvent,
+} from '../../../src/types/InteractionEvents'
 
 // ─── Scene / DataManager mock ─────────────────────────────────────────────────
 
 const mockScene = new THREE.Scene()
 
+const mockRoomFrame = new THREE.Group()
+
 vi.mock('../../../src/core/data/DataManager', () => ({
     DataManager: {
         getInstance: () => ({
-            get: () => mockScene,
+            get: () => mockRoomFrame,
             getOrThrow: () => mockScene,
         }),
     },
@@ -67,6 +74,7 @@ describe('SceneSignManager — text resolution', () => {
     beforeEach(() => {
         EventManager.getInstance().removeAllListeners()
         mockScene.clear()
+        mockRoomFrame.clear()
         vi.clearAllMocks()
         canvasSetSignSpy.mockImplementation(() => makeMesh())
         neonSetSignSpy.mockImplementation(() => new THREE.Group())
@@ -108,6 +116,7 @@ describe('SceneSignManager — mount math', () => {
     beforeEach(() => {
         EventManager.getInstance().removeAllListeners()
         mockScene.clear()
+        mockRoomFrame.clear()
         vi.clearAllMocks()
         canvasSetSignSpy.mockImplementation(() => makeMesh())
         neonSetSignSpy.mockImplementation(() => new THREE.Group())
@@ -152,22 +161,11 @@ describe('SceneSignManager — lifecycle', () => {
     beforeEach(() => {
         EventManager.getInstance().removeAllListeners()
         mockScene.clear()
+        mockRoomFrame.clear()
         vi.clearAllMocks()
         canvasSetSignSpy.mockImplementation(() => makeMesh())
         neonSetSignSpy.mockImplementation(() => new THREE.Group())
         blockSetSignSpy.mockImplementation(() => new THREE.Group())
-    })
-
-    it('places block letter sign on RoomResized', () => {
-        const manager = new SceneSignManager()
-        EventManager.getInstance().emit<RoomResizedEvent>(RoomEventTypes.Resized, {
-            dimensions: { width: 22, depth: 16, height: 3.2 },
-        })
-        expect(blockSetSignSpy).toHaveBeenCalledOnce()
-        const request = blockSetSignSpy.mock.calls[0][0]
-        expect(request.text).toBe('STEAM LIBRARY')
-        expect(request.uniqueIdentifier).toBe('steam-library-title')
-        manager.dispose()
     })
 
     it('does not place canvas signs on RoomResized (those are data-driven via ShelfSignPlanner)', () => {
@@ -176,6 +174,65 @@ describe('SceneSignManager — lifecycle', () => {
             dimensions: { width: 22, depth: 16, height: 3.2 },
         })
         expect(canvasSetSignSpy).not.toHaveBeenCalled()
+        manager.dispose()
+    })
+
+    function resizeRoom(depth: number): void {
+        EventManager.getInstance().emit<RoomResizedEvent>(RoomEventTypes.Resized, {
+            dimensions: { width: 22, depth, height: 3.2 },
+        })
+    }
+
+    function loadLibrary(userInput?: string): void {
+        EventManager.getInstance().emit<SteamDataLoadedEvent>(SteamEventTypes.DataLoaded, { userInput })
+    }
+
+    function addSignToContainer(): void {
+        neonSetSignSpy.mockImplementation(function (request: { uniqueIdentifier: string }, container: THREE.Object3D) {
+            container.getObjectByName(request.uniqueIdentifier)?.removeFromParent()
+            const group = new THREE.Group()
+            container.add(group)
+            return group
+        })
+    }
+
+    it('hangs the neon title on the back wall, in place of the block letters', () => {
+        const manager = new SceneSignManager()
+        expect(neonSetSignSpy).not.toHaveBeenCalled()
+        resizeRoom(16)
+        expect(blockSetSignSpy).not.toHaveBeenCalled()
+        expect(neonSetSignSpy).toHaveBeenCalledOnce()
+        const [request, container] = neonSetSignSpy.mock.calls[0]
+        expect(request).toMatchObject({ uniqueIdentifier: 'steam-library-title', text: 'STEAM LIBRARY' })
+        expect(request.position.z).toBeCloseTo(-7.96, 6)
+        expect(container).toBe(mockRoomFrame)
+        manager.dispose()
+    })
+
+    it('titles the sign with the library owner, without a resize (empty store)', () => {
+        const manager = new SceneSignManager()
+        loadLibrary('Ada')
+        expect(neonSetSignSpy.mock.calls[0][0].text).toBe("Ada's Steam Library")
+        manager.dispose()
+    })
+
+    it('moves the placed sign to the new back wall instead of placing another', () => {
+        addSignToContainer()
+        const manager = new SceneSignManager()
+        resizeRoom(16)
+        resizeRoom(24)
+        expect(neonSetSignSpy).toHaveBeenCalledOnce()
+        expect(mockRoomFrame.getObjectByName('steam-library-title')?.position.z).toBeCloseTo(-11.96, 6)
+        manager.dispose()
+    })
+
+    it('rebuilds the sign when the title changes', () => {
+        addSignToContainer()
+        const manager = new SceneSignManager()
+        resizeRoom(16)
+        loadLibrary('Ada')
+        expect(neonSetSignSpy).toHaveBeenCalledTimes(2)
+        expect(neonSetSignSpy.mock.calls[1][0].text).toBe("Ada's Steam Library")
         manager.dispose()
     })
 })

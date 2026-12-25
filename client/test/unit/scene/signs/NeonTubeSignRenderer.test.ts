@@ -5,12 +5,15 @@ vi.mock('three', async (importOriginal) => {
     const actual = await importOriginal<typeof THREE>()
     return {
         ...actual,
-        Color: vi.fn().mockImplementation(function () { return {} }),
+        Color: vi.fn().mockImplementation(function () { return { multiplyScalar: vi.fn().mockReturnThis() } }),
+        MeshBasicMaterial: vi.fn().mockImplementation(function () {
+            return { dispose: vi.fn() }
+        }),
         MeshStandardMaterial: vi.fn().mockImplementation(function () {
             return { dispose: vi.fn() }
         }),
         Mesh: vi.fn().mockImplementation(function (geometry: unknown, material: unknown) {
-            return { geometry, material, isObject3D: true, isMesh: true }
+            return { geometry, material, isObject3D: true, isMesh: true, layers: { enable: vi.fn() } }
         }),
         Group: vi.fn().mockImplementation(function () {
             const children: object[] = []
@@ -30,7 +33,6 @@ vi.mock('three', async (importOriginal) => {
                 isObject3D: true,
             }
         }),
-        CatmullRomCurve3: vi.fn().mockImplementation(function () { return {} }),
         TubeGeometry: vi.fn().mockImplementation(function () { return { dispose: vi.fn() } }),
     }
 })
@@ -58,6 +60,7 @@ vi.mock('../../../../src/utils/workers/neon-geometry.worker?worker', () => ({ de
 
 import { NeonTubeSignRenderer } from '../../../../src/scene/signs/NeonTubeSignRenderer'
 import type { SignRequest } from '../../../../src/scene/signs/ISignRenderer'
+import { SceneLayer } from '../../../../src/scene/SceneLayers'
 
 // Mirrors THREE.Object3D.add()'s real contract (sets child.parent) — removeSign() now
 // removes via entry.group.parent?.remove(entry.group) rather than the scene argument
@@ -116,6 +119,44 @@ describe('NeonTubeSignRenderer', () => {
         expect(group.children.length).toBeGreaterThan(0)
     })
 
+    it('wraps each tube in halo shells and sends only the tube to the bloom layer', async () => {
+        const group = renderer.setSign(makeRequest(), makeScene()) as THREE.Object3D & { children: THREE.Mesh[] }
+        await vi.waitFor(() => expect(group.children).toHaveLength(3))
+
+        const [tube, ...halos] = group.children
+        expect(tube.layers.enable).toHaveBeenCalledWith(SceneLayer.Bloom)
+        for (const halo of halos) expect(halo.layers.enable).not.toHaveBeenCalled()
+    })
+
+    it('removeSign() disposes the tube and halo materials', () => {
+        const scene = makeScene()
+        renderer.setSign(makeRequest(), scene)
+        renderer.removeSign('test-sign', scene)
+
+        const materials = [...vi.mocked(THREE.MeshStandardMaterial).mock.results, ...vi.mocked(THREE.MeshBasicMaterial).mock.results]
+        expect(materials).toHaveLength(3)
+        for (const { value } of materials) expect(value.dispose).toHaveBeenCalledOnce()
+    })
+
+    async function buildOutline(points: number[]) {
+        mockBuildTubes.mockResolvedValueOnce({ ...makeTubeData(), tubes: [new Float32Array(points)] })
+        renderer.setSign(makeRequest(), makeScene())
+        await vi.waitFor(() => expect(THREE.TubeGeometry).toHaveBeenCalled())
+        const [path, , , , isClosed] = vi.mocked(THREE.TubeGeometry).mock.calls[0]
+        return { path: path as THREE.Curve<THREE.Vector3>, isClosed }
+    }
+
+    it('keeps strokes straight and leaves an open outline open', async () => {
+        const { path, isClosed } = await buildOutline([0, 0, 0, 1, 0, 0, 1, 1, 0])
+        expect(path.getPoint(0.25).toArray()).toEqual([0.5, 0, 0])
+        expect(isClosed).toBe(false)
+    })
+
+    it('closes an outline that ends where it began', async () => {
+        const { isClosed } = await buildOutline([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0])
+        expect(isClosed).toBe(true)
+    })
+
     it('emits PointLightRequested immediately (not deferred to worker completion)', () => {
         const scene = makeScene()
         renderer.setSign(makeRequest(), scene)
@@ -123,6 +164,20 @@ describe('NeonTubeSignRenderer', () => {
         const [eventType, payload] = mockEmit.mock.calls[0]
         expect(eventType).toBe('lighting:point-light-requested')
         expect(payload.color).toBe(0xff6600)
+    })
+
+    it('parents the glow light to the sign group so they move together', () => {
+        const scene = makeScene()
+        const group = renderer.setSign(makeRequest(), scene)
+        expect(mockEmit.mock.calls[0][1].parent).toBe(group)
+    })
+
+    it('drops the tubes of a build that a later setSign() replaced', async () => {
+        const scene = makeScene()
+        const replaced = renderer.setSign(makeRequest(), scene) as THREE.Object3D & { children: object[] }
+        const current = renderer.setSign(makeRequest(), scene) as THREE.Object3D & { children: object[] }
+        await vi.waitFor(() => expect(current.children.length).toBeGreaterThan(0))
+        expect(replaced.children).toHaveLength(0)
     })
 
     it('removeSign() removes the group from the scene', () => {

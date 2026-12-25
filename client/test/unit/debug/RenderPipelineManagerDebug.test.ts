@@ -57,6 +57,7 @@ vi.mock('postprocessing', () => ({
         capturedEffectPasses.push(pass)
         return pass
     },
+    SelectiveBloomEffect: function MockSelectiveBloomEffect() { return { selection: {} } },
     SMAAEffect: function MockSMAAEffect() { return {} },
     ToneMappingEffect: function MockToneMappingEffect() { return {} },
     ToneMappingMode: { AGX: 'AGX' },
