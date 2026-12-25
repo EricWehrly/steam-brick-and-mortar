@@ -7,7 +7,7 @@
     "dev": "vite",
     "start": "vite --open",
     "build": "yarn build:materials && tsc && yarn build:bookmarklets && vite build",
-    "build:materials": "python ../materials/bake.py",
+    "build:materials": "python ../materials/bake.py || echo Material bake did not run, see above. Building with the textures already baked, if any.",
     "build:bookmarklets": "node scripts/build-bookmarklets.mjs",
     "release": "bash ../scripts/release.sh",
     "preview": "vite preview",
