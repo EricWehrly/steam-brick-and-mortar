@@ -38,6 +38,16 @@ distribution platform requirements. See also: docs/plans/neon-stroke-skeleton-pl
 
 ---
 
+## Figtree Bold (font)
+
+**File:** `client/public/fonts/Figtree-Bold.ttf`
+**Used by:** the neon store sign
+**Copyright:** Copyright 2022 The Figtree Project Authors
+**Source:** https://github.com/erikdkennedy/figtree
+**License:** SIL Open Font License 1.1, full text in `client/public/fonts/Figtree-OFL.txt` (ships beside the font)
+
+---
+
 ## Skybox: Aurora Sky
 
 **File:** `client/public/textures/skyboxes/aurorasky.png`  

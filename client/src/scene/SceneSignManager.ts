@@ -75,6 +75,16 @@ export class SceneSignManager {
     private static readonly ABOVE_SHELF_DEFAULT_Y_OFFSET = 0.6
     private static readonly SIGN_Z_FACE_PLAYER = 0.01
 
+    // The store's title sign, high on the back wall facing the entrance.
+    private static readonly STORE_SIGN = {
+        uniqueIdentifier: 'steam-library-title',
+        color: BlockbusterColors.steamLibraryAccent,
+        fontSize: 0.365,
+        scale: 2, // at 1 the tubes are about a pixel wide from the entrance
+        dropBelowCeiling: 0.5,
+        wallClearance: 0.04,
+    } as const
+
     // Tech debt: docs/roadmaps/tech-debt.md → SceneSignManager scene access pattern
     constructor() {
         this.scene = DataManager.getInstance().getOrThrow<THREE.Scene>(DataKey.MainScene)
@@ -103,7 +113,7 @@ export class SceneSignManager {
 
     private handleSteamDataLoaded(detail: SteamDataLoadedEvent): void {
         this.steamLibraryTitleText = this.buildSteamLibraryTitle(detail.userInput)
-        this.syncSteamLibraryBlockSign()
+        this.syncStoreSign()
     }
 
     private buildSteamLibraryTitle(displayName?: string): string {
@@ -132,7 +142,7 @@ export class SceneSignManager {
         this.roomDepth = detail.dimensions.depth
         this.roomHeight = detail.dimensions.height
         // TODO(layout): replace with layout coordinator invalidation.
-        this.syncSteamLibraryBlockSign()
+        this.syncStoreSign()
     }
 
     /**
@@ -236,40 +246,37 @@ export class SceneSignManager {
 
 
     /**
-     * TD(neon-skeleton): neon entrance sign disabled — stroke-skeleton rendering not yet implemented.
-     * See docs/plans/neon-stroke-skeleton-plan.md to re-enable.
-     */
-    /**
-     * Font: helvetiker_bold.typeface.json (MgOpen license — see THIRD_PARTY_LICENSES.md)
-     * TD: add helvetiker copyright to credits UI before public release (phase 3).
      * TODO(layout): position should come from a layout coordinator, not be hardcoded here.
      */
-    private syncSteamLibraryBlockSign(): void {
+    private syncStoreSign(): void {
         const roomFrame = DataManager.getInstance().get<THREE.Group>(DataKey.RoomFrame)
         if (!roomFrame) {
-            // Fires from RoomResized, which RoomManager only emits after the room frame
-            // exists — absence here means bootstrap ordering broke, not a normal race.
-            console.warn('[SceneSignManager] syncSteamLibraryBlockSign: room frame not published yet')
+            // RoomManager publishes the frame on construction — absence means bootstrap
+            // ordering broke, not a normal race.
+            console.warn('[SceneSignManager] syncStoreSign: room frame not published yet')
             return
         }
 
-        // Mounted high on the back wall, facing the player at the entrance. Room-local
-        // coordinates — the room frame already carries the room's world position/offset,
-        // matching how RoomManager builds its own walls (see RoomManager.ensureWalls).
-        // Offset by half the sign depth so letters sit flush against the wall surface.
-        const SIGN_DEPTH = 0.08
-        const backWallZ   = -(this.roomDepth / 2) + SIGN_DEPTH / 2
-        const signHeightY = this.roomHeight - 0.5
-        this.placeSign('block-letter', {
-            uniqueIdentifier: 'steam-library-title',
-            text: this.steamLibraryTitleText,
-            anchorPosition: new THREE.Vector3(0, signHeightY, backWallZ),
-            style: {
-                color: BlockbusterColors.steamLibraryAccent,
-                fontSize: 0.35,
-                depth: SIGN_DEPTH,
-            },
+        // Room-local coordinates — the room frame already carries the room's world offset.
+        const { uniqueIdentifier, color, fontSize, scale, dropBelowCeiling, wallClearance } = SceneSignManager.STORE_SIGN
+        const position = new THREE.Vector3(0, this.roomHeight - dropBelowCeiling, -(this.roomDepth / 2) + wallClearance)
+        const text = this.steamLibraryTitleText
+
+        // Move rather than re-place while the text holds: a re-place rebuilds the tubes and glow light.
+        const placed = roomFrame.getObjectByName(uniqueIdentifier)
+        if (placed?.userData.text === text) {
+            placed.position.copy(position)
+            return
+        }
+        const sign = this.placeSign('neon-tube', {
+            uniqueIdentifier,
+            text,
+            anchorPosition: position,
+            scale,
+            style: { color, fontSize },
         }, roomFrame)
+        sign.name = uniqueIdentifier
+        sign.userData.text = text
     }
 
     private resolvePosition(anchor: THREE.Vector3, mount: SignMount): THREE.Vector3 {

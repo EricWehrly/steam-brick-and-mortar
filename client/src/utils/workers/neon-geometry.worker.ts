@@ -2,7 +2,7 @@
 /**
  * NeonGeometryWorker — off-thread font rasterization and tube path extraction.
  *
- * Loads the Three.js font JSON via fetch (workers can fetch, not use DOM FontLoader).
+ * Fetches the TTF and parses it with TTFLoader into the typeface.js glyph format.
  * Builds a flat Float32Array of tube vertex positions per glyph path and posts them
  * back as Transferables (zero-copy).
  *
@@ -26,7 +26,8 @@
  *   OUT: NeonGeometryResponse | NeonGeometryError
  */
 
-import { blockLetterFontUrl } from '../../assets/runtimeAssetUrls'
+import { TTFLoader } from 'three/examples/jsm/loaders/TTFLoader.js'
+import { neonSignFontUrl } from '../../assets/runtimeAssetUrls'
 
 // Worker global scope
 const ctx: DedicatedWorkerGlobalScope = self as unknown as DedicatedWorkerGlobalScope
@@ -62,6 +63,8 @@ export interface NeonGeometryError {
 // ─── Internal font type (subset of Three.js Font) ────────────────────────────
 
 interface FontGlyph {
+    /** Horizontal advance in font units */
+    ha: number
     o?: string
 }
 
@@ -78,9 +81,9 @@ let cachedFontData: FontData | null = null
 
 async function loadFont(): Promise<FontData> {
     if (cachedFontData) return cachedFontData
-    const res = await fetch(blockLetterFontUrl)
+    const res = await fetch(neonSignFontUrl)
     if (!res.ok) throw new Error(`Failed to fetch font: ${res.status} ${res.statusText}`)
-    cachedFontData = (await res.json()) as FontData
+    cachedFontData = new TTFLoader().parse(await res.arrayBuffer()) as unknown as FontData
     return cachedFontData
 }
 
@@ -115,11 +118,11 @@ function parseGlyphPaths(glyph: FontGlyph, resolution: number, segments: number)
             const y = parseFloat(parts[i++]) / resolution
             current.push({ x, y })
         } else if (cmd === 'q') {
-            // quadratic bezier — control point + end point
-            const cpX = parseFloat(parts[i++]) / resolution
-            const cpY = parseFloat(parts[i++]) / resolution
+            // quadratic bezier — typeface.js stores the END point before the control point
             const endX = parseFloat(parts[i++]) / resolution
             const endY = parseFloat(parts[i++]) / resolution
+            const cpX = parseFloat(parts[i++]) / resolution
+            const cpY = parseFloat(parts[i++]) / resolution
             const start = current[current.length - 1]
             for (let s = 1; s <= segments; s++) {
                 const t = s / segments
@@ -130,13 +133,13 @@ function parseGlyphPaths(glyph: FontGlyph, resolution: number, segments: number)
                 })
             }
         } else if (cmd === 'b') {
-            // cubic bezier
+            // cubic bezier — end point first, as above
+            const endX = parseFloat(parts[i++]) / resolution
+            const endY = parseFloat(parts[i++]) / resolution
             const cp1X = parseFloat(parts[i++]) / resolution
             const cp1Y = parseFloat(parts[i++]) / resolution
             const cp2X = parseFloat(parts[i++]) / resolution
             const cp2Y = parseFloat(parts[i++]) / resolution
-            const endX = parseFloat(parts[i++]) / resolution
-            const endY = parseFloat(parts[i++]) / resolution
             const start = current[current.length - 1]
             for (let s = 1; s <= segments; s++) {
                 const t = s / segments
@@ -161,7 +164,7 @@ function parseGlyphPaths(glyph: FontGlyph, resolution: number, segments: number)
 // ─── Main handler ─────────────────────────────────────────────────────────────
 
 async function handleRequest(req: NeonGeometryRequest): Promise<void> {
-    const { messageId, text, fontSize, segments } = req
+    const { messageId, text, fontSize, tubeRadius, segments } = req
 
     let fontData: FontData
     try {
@@ -192,14 +195,9 @@ async function handleRequest(req: NeonGeometryRequest): Promise<void> {
             allContours.push(contour.map(p => ({ x: p.x * scale + cursorX, y: p.y * scale })))
         }
 
-        // Advance cursor: approximate glyph width from bounds
-        const pts = contours.flat()
-        if (pts.length > 0) {
-            const maxX = Math.max(...pts.map(p => p.x)) * scale
-            cursorX += maxX + 0.02 * scale
-        } else {
-            cursorX += 0.3 * scale
-        }
+        // A tube adds its radius to both sides of an outline, so the font's advance alone
+        // leaves neighbouring letters touching.
+        cursorX += (glyph.ha / resolution) * scale + 2 * tubeRadius
     }
 
     // Compute bounding box for centering
