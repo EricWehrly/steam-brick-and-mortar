@@ -39,10 +39,12 @@ them. Nothing enforces it, so they come back.
   `:matches(CallExpression, NewExpression):not([callee.property.name=/^(map|flatMap|filter|find|findIndex|some|every|sort|reduce|replace)$/]) > :matches(ArrowFunctionExpression, FunctionExpression[id=null])`,
   plus `Property[method=false] > ...` and `AssignmentExpression > ...` variants.
 
-**Status (2026-11-11)**: live as `warn` in `client/eslint.config.js` (`src/**`): 442 hits, 82 of them in the legacy DOM pause-menu panels. Selectors verified against real code, with two widenings of the allow-list: `forEach`/`traverse` (iteration bodies) and `new Promise` executors. Biggest clusters: `.catch`/`.then`, `setTimeout`/`requestAnimationFrame`, event listeners, `IndexedDbCache`, `pixel-cache.worker`, UI panels.
+**Status (2026-11-11)**: live in `client/eslint.config.js` (`src/**`): 442 hits, 82 of them in the legacy DOM pause-menu panels. Selectors verified against real code, with two widenings of the allow-list: `forEach`/`traverse` (iteration bodies) and `new Promise` executors. Biggest clusters: `.catch`/`.then`, `setTimeout`/`requestAnimationFrame`, event listeners, `IndexedDbCache`, `pixel-cache.worker`, UI panels.
+
+**Status (2026-12-24)**: new hits fail `yarn lint`. The rule is `local/no-anonymous-callbacks` at `error`; the 420 existing hits are counted per file in `client/eslint-suppressions.json` (ESLint bulk suppressions). A file over its count reports every hit in it. After fixing hits, run `yarn lint --prune-suppressions` (lint fails on a stale count). Never re-run `--suppress-rule` to get a new hit through.
 
 **Fix**:
-- Promote to `error` once its hits are handled.
+- Delete `client/eslint-suppressions.json` once its hits are handled.
 - The DOM pause-menu panels, `SystemUICoordinator` and other pre-#171 code: fix when touched.
 
 **Related files**:

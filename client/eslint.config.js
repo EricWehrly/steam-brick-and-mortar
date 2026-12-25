@@ -1,6 +1,7 @@
 import js from '@eslint/js'
 import tseslint from '@typescript-eslint/eslint-plugin'
 import tsparser from '@typescript-eslint/parser'
+import { builtinRules } from 'eslint/use-at-your-own-risk'
 
 const IMPORT_SELECTORS = [
   {
@@ -143,7 +144,14 @@ export default [
     // IMPORT_SELECTORS. Tests are exempt: describe/it callbacks are meant to be anonymous.
     files: ['src/**/*.ts', 'src/**/*.tsx'],
     rules: {
-      'no-restricted-syntax': ['warn', ...IMPORT_SELECTORS, ...CALLBACK_SELECTORS, ...SINGLETON_PARAM_SELECTORS],
+      'no-restricted-syntax': ['warn', ...IMPORT_SELECTORS, ...SINGLETON_PARAM_SELECTORS],
+      // Existing hits are counted per file in eslint-suppressions.json; after fixing one, run
+      // `yarn lint --prune-suppressions` or lint fails on the stale count.
+      'local/no-anonymous-callbacks': ['error', ...CALLBACK_SELECTORS],
+    },
+    // Second name for the core rule: severity and suppression counts are per rule name.
+    plugins: {
+      local: { rules: { 'no-anonymous-callbacks': builtinRules.get('no-restricted-syntax') } },
     },
   },
   {
