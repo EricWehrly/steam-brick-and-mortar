@@ -23,7 +23,7 @@ import { SceneLayer } from './SceneLayers'
  * Pass order: RenderPass → N8AOPostPass → EffectPass(Bloom, ToneMapping) → EffectPass(SMAA)
  *
  * Bloom picks up only meshes on SceneLayer.Bloom: a mesh opts in with layers.enable(). XR renders
- * without this composer, so nothing blooms there.
+ * without this composer: XrRenderPipeline draws its own bloom there.
  *
  * renderer.toneMapping is NoToneMapping so geometry renders into the HDR buffer without
  * pre-baked tone mapping. ToneMappingEffect(AGX) applies AgX as the final step.
