@@ -47,6 +47,8 @@
     flex-wrap: wrap;
 }
 
+/* Export downloads a file and Import opens a file picker: browser UI a headset doesn't show.
+   TD: vr-settings-file-io */
 .pause-menu[data-vr-hosted] [data-flatscreen-only] {
     display: none;
 }

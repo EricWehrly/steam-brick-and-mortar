@@ -85,8 +85,12 @@ export class ApplicationPanel extends PauseMenuPanel {
         showMenuConfirm({
             message: 'Reset all settings to defaults? This cannot be undone.',
             confirmLabel: 'Reset',
-            onConfirm: () => this.appSettings.resetToDefaults(EventSource.UI)
+            onConfirm: this.applyDefaults
         })
+    }
+
+    private readonly applyDefaults = (): void => {
+        this.appSettings.resetToDefaults(EventSource.UI)
     }
 
     private exportSettings(): void {

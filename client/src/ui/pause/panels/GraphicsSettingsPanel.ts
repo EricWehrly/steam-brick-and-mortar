@@ -447,7 +447,7 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
                 sliderId: 'ui-font-scale',
                 valueDisplayId: 'ui-font-scale-value',
                 formatDisplay: formatMenuScale,
-                onChange: (value) => this.updateSetting('uiFontScale', value)
+                onChange: this.applyMenuScale
             }
         ])
     }
@@ -523,6 +523,10 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
     ): void {
         this.appSettings.setSetting(key, value, EventSource.UI)
         console.log(`🎨 Graphics setting updated: ${key} = ${value}`)
+    }
+
+    private readonly applyMenuScale = (value: number): void => {
+        this.updateSetting('uiFontScale', value)
     }
 
     private resetToDefaults(): void {

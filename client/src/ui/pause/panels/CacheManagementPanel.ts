@@ -312,7 +312,7 @@ export class CacheManagementPanel extends PauseMenuPanel {
         showMenuConfirm({
             message: 'Clear all cached data? Images will need to download again.',
             confirmLabel: 'Clear Cache',
-            onConfirm: () => void this.clearCache()
+            onConfirm: this.clearCache.bind(this)
         })
     }
 

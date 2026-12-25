@@ -253,14 +253,16 @@ export class GameSettingsPanel extends PauseMenuPanel {
             message: 'Clear the cached Steam profile and reload? Game and artwork caches are left intact. '
                 + 'Close any other tab or window with this app open first, or its cache may write back.',
             confirmLabel: 'Clear and reload',
-            onConfirm: () => {
-                EventManager.getInstance().emit<SteamCacheClearEvent>(SteamEventTypes.CacheClear, {
-                    scope: 'identity',
-                    source: EventSource.UI
-                })
-                window.location.reload()
-            }
+            onConfirm: this.forgetProfileAndReload.bind(this)
         })
+    }
+
+    private forgetProfileAndReload(): void {
+        EventManager.getInstance().emit<SteamCacheClearEvent>(SteamEventTypes.CacheClear, {
+            scope: 'identity',
+            source: EventSource.UI
+        })
+        window.location.reload()
     }
 
     private updateSetting<K extends keyof SteamSettings>(key: K, value: SteamSettings[K]): void {
