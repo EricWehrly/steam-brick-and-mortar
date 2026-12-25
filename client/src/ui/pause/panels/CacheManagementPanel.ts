@@ -5,6 +5,7 @@
  */
 
 import { PauseMenuPanel, type PauseMenuPanelConfig } from '../PauseMenuPanel'
+import { showMenuConfirm } from '../MenuConfirmDialog'
 import { renderTemplate } from '../../../utils/TemplateEngine'
 import cacheManagementPanelTemplate from '../templates/cache-management-panel.html?raw'
 import { PixelDataCache } from '../../../scene/game-box/instancing/PixelDataCache'
@@ -102,7 +103,7 @@ export class CacheManagementPanel extends PauseMenuPanel {
         UIComponentUtils.setupButtons(panel, [
             { buttonId: 'refresh-cache-btn', onClick: this.refreshCache.bind(this) },
             { buttonId: 'validate-cache-btn', onClick: this.validateCache.bind(this) },
-            { buttonId: 'clear-cache-btn', onClick: this.clearCache.bind(this) },
+            { buttonId: 'clear-cache-btn', onClick: this.confirmClearCache.bind(this) },
             { buttonId: 'download-missing-btn', onClick: this.downloadMissing.bind(this) },
             { buttonId: 'load-cached-user-btn', onClick: this.loadSelectedCachedUser.bind(this) }
         ])
@@ -307,10 +308,15 @@ export class CacheManagementPanel extends PauseMenuPanel {
         }
     }
 
-    private async clearCache(): Promise<void> {
-        const confirmed = window.confirm('Are you sure you want to clear all cached data? This will require re-downloading images.')
-        if (!confirmed) return
+    private confirmClearCache(): void {
+        showMenuConfirm({
+            message: 'Clear all cached data? Images will need to download again.',
+            confirmLabel: 'Clear Cache',
+            onConfirm: this.clearCache.bind(this)
+        })
+    }
 
+    private async clearCache(): Promise<void> {
         const panel = this.getPanelElement()
         if (!panel) return
 

@@ -84,6 +84,9 @@ VR is sequenced late in Act 2 deliberately: after Gate 1 infrastructure is stabl
 - VR controller interaction and raycasting connects to the raycast drag suppression work already in the subagent threads.
 - See `docs/architecture/webxr-architecture.md` for the foundational design decisions.
 - **Next step is scoping, not code**: write `docs/plans/vr-support-plan.md` covering at least sub-scope 1 (VR Controllers) — the WebXR infrastructure audit above should feed directly into it. Get sign-off before writing any implementation code, per this project's planning rules.
+- **VR settings menu (2026-12-23)**: the DOM pause menu drawn into the scene with HTML-in-Canvas. A
+  browser without that API shows a notice in its place. The uikit settings menu
+  ([plan](../plans/vr-uikit-menu-migration-plan.md), abandoned) is no longer used.
 - **`vr-uikit-menu-sync-recheck` reconciled (2026-09-05)**: `feature/vr-uikit-menu-migration` was
   rebuilt onto `act2/default` after PR #161/#162 landed the game box's own uikit migration.
   `ControllerAimCorrection.ts`'s shared pitch constant, the renamed `XRControllerSource`/

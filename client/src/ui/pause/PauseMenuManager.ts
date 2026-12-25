@@ -25,6 +25,7 @@ import { SteamEventTypes, InputEventTypes, UIEventTypes } from '../../types/Inte
 import type { SteamDataLoadedEvent, MenuPanelChangedEvent, CancelPressedEvent, MenuOpenEvent, MenuCloseEvent } from '../../types/InteractionEvents'
 import { AppSettings } from '../../core/AppSettings'
 import { DebugPanel } from './panels/DebugPanel'
+import { dismissMenuConfirm } from './MenuConfirmDialog'
 
 export interface PauseMenuState {
     isOpen: boolean
@@ -306,6 +307,9 @@ export class PauseMenuManager {
 
         // Hide all panels
         this.hideAllPanels()
+        if (this.menuContainer) {
+            dismissMenuConfirm(this.menuContainer)
+        }
         
         // Hide overlay
         if (this.overlay) {

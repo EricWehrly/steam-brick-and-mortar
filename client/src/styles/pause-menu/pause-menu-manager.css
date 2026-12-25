@@ -15,6 +15,7 @@
 }
 
 .pause-menu {
+    position: relative;
     background: #1a1a1a;
     border: 1px solid #444;
     border-radius: 12px;
@@ -25,6 +26,70 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
+}
+
+/* The menu drawn into VR (VRMenuSurface sets its size). No pointer can drag a tab strip or a
+   scrollbar there, so tabs wrap and scrollbars are hidden; rounded corners would render black. */
+.pause-menu[data-vr-hosted] {
+    box-sizing: border-box;
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+}
+
+.pause-menu[data-vr-hosted] * {
+    scrollbar-width: none;
+}
+
+.pause-menu[data-vr-hosted] .pause-menu-tabs,
+.pause-menu[data-vr-hosted] .pause-menu-subtabs {
+    flex-shrink: 0;
+    flex-wrap: wrap;
+}
+
+/* Export downloads a file and Import opens a file picker: browser UI a headset doesn't show.
+   TD: vr-settings-file-io */
+.pause-menu[data-vr-hosted] [data-flatscreen-only] {
+    display: none;
+}
+
+.pause-menu-confirm {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.7);
+}
+
+.pause-menu-confirm-box {
+    max-width: 80%;
+    padding: 20px;
+    background: var(--color-surface-2);
+    border: 1px solid var(--color-border-bright);
+    border-radius: 8px;
+    color: var(--color-text-primary);
+}
+
+.pause-menu-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.pause-menu-confirm-actions button {
+    padding: 8px 16px;
+    background: var(--color-surface-3);
+    border: 1px solid var(--color-border-bright);
+    border-radius: 4px;
+    color: var(--color-text-primary);
+    cursor: pointer;
+}
+
+.pause-menu-confirm-actions button[data-confirm-action="accept"] {
+    background: var(--color-error);
 }
 
 .pause-menu-header {

@@ -21,6 +21,8 @@ import { LightingEventTypes, type CeilingToggleEvent, type LightingToggleEvent, 
 import { UIComponentUtils } from '../../../utils/UIComponentUtils'
 import { RangeControl, SelectControl } from '../../components/UIComponent'
 
+const formatMenuScale = (scale: number): string => `${scale.toFixed(2)}×`
+
 export class GraphicsSettingsPanel extends PauseMenuPanel {
     readonly id = 'graphics-settings'
     readonly title = 'Graphics'
@@ -128,6 +130,19 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
                 formatDisplay: (v) => v.toFixed(2),
                 trackLabels: ['0.5', '2.0'],
                 valueId: 'pixel-ratio-value'
+            }).render(),
+
+            menuScaleControl: new RangeControl({
+                id: 'ui-font-scale',
+                label: 'VR Menu Size',
+                hint: { text: 'applies on release', kind: 'instant' },
+                min: 0.75,
+                max: 2.0,
+                step: 0.05,
+                value: this.appSettings.getSetting('uiFontScale'),
+                formatDisplay: formatMenuScale,
+                trackLabels: ['0.75 (small)', '2.0 (large)'],
+                valueId: 'ui-font-scale-value'
             }).render(),
 
             lightingQualityControl: new SelectControl({
@@ -425,6 +440,14 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
                 valueDisplayId: 'pixel-ratio-value',
                 formatDisplay: (v) => v.toFixed(2),
                 onInput: (value) => this.updateSetting('pixelRatioScale', value)
+            },
+            {
+                // On release, not while dragging: resizing the VR panel under the pointer that is
+                // dragging the slider would feed back into the value.
+                sliderId: 'ui-font-scale',
+                valueDisplayId: 'ui-font-scale-value',
+                formatDisplay: formatMenuScale,
+                onChange: this.applyMenuScale
             }
         ])
     }
@@ -502,6 +525,10 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
         console.log(`🎨 Graphics setting updated: ${key} = ${value}`)
     }
 
+    private readonly applyMenuScale = (value: number): void => {
+        this.updateSetting('uiFontScale', value)
+    }
+
     private resetToDefaults(): void {
         // Reset all graphics settings to system defaults
         const changes = this.appSettings.resetSettingsToDefaults(
@@ -570,6 +597,12 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
             document.body, 'pixel-ratio-scale', 'pixel-ratio-value',
             this.appSettings.getSetting('pixelRatioScale'),
             (v) => v.toFixed(2)
+        )
+
+        UIComponentUtils.updateSliderValue(
+            document.body, 'ui-font-scale', 'ui-font-scale-value',
+            this.appSettings.getSetting('uiFontScale'),
+            formatMenuScale
         )
 
         // Update lighting quality select

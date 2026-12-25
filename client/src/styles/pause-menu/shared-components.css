@@ -375,7 +375,7 @@
 
 /* A panel drawn into VR as a texture has no real pointer: DomPanelPointerInput mirrors hover onto
    [data-vr-hover] and replaces the native <select> popup with .vr-dom-select-popup. */
-.pause-menu-panel [data-vr-hover] {
+.pause-menu [data-vr-hover] {
     outline: 1px solid var(--color-accent-bright);
 }
 

@@ -162,9 +162,7 @@ export interface ApplicationSettings {
     toneMappingExposure: number
     environmentIntensity: number
     pixelRatioScale: number
-    /** Multiplies the VR menu's base pixelSize (scene/uikit/VRMenuPixelSize.ts) - text, rows and
-     *  gaps all scale off this one inherited factor together, and applies to an already-open menu.
-     *  No DOM counterpart; VR-only. */
+    /** World size of the pause menu drawn into VR; applies to an already-open menu. */
     uiFontScale: number
     artworkRoughness: number
     artworkMetalness: number
