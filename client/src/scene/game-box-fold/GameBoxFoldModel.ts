@@ -146,7 +146,7 @@ export class GameBoxFoldModel {
      *  and scaled down again) - the coordinator's cue to hide/detach/reset. Fires once per call to
      *  playClose() that runs to completion (not on playOpen() finishing). */
     onFullyClosed(callback: () => void): void {
-        this.mixer.addEventListener('finished', event => {
+        this.mixer.addEventListener('finished', function notifyIfFullyClosed(event) {
             if (event.direction < 0) {
                 callback()
             }

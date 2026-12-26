@@ -67,13 +67,13 @@ export class IndexedDbCache<T> {
         this.initPromise = new Promise((resolve, reject) => {
             const request = indexedDB.open(this.dbName, this.dbVersion)
 
-            request.onerror = () => {
+            const rejectFailedOpen = () => {
                 this.logger.error(`Failed to open IndexedDB '${this.dbName}':`, request.error)
                 this.initPromise = null
                 reject(request.error)
             }
 
-            request.onsuccess = () => {
+            const adoptOpenedDatabase = () => {
                 const db = request.result
 
                 if (!db.objectStoreNames.contains(this.storeName)) {
@@ -89,7 +89,7 @@ export class IndexedDbCache<T> {
                 resolve()
             }
 
-            request.onupgradeneeded = (event) => {
+            const createMissingStore = (event: IDBVersionChangeEvent) => {
                 const db = (event.target as IDBOpenDBRequest).result
 
                 if (!db.objectStoreNames.contains(this.storeName)) {
@@ -98,6 +98,10 @@ export class IndexedDbCache<T> {
                     this.logger.debug(`Created object store '${this.storeName}'`)
                 }
             }
+
+            request.onerror = rejectFailedOpen
+            request.onsuccess = adoptOpenedDatabase
+            request.onupgradeneeded = createMissingStore
         })
 
         return this.initPromise
@@ -112,15 +116,18 @@ export class IndexedDbCache<T> {
             const store = transaction.objectStore(this.storeName)
             const request = store.get(key)
 
-            request.onsuccess = () => {
+            const resolveStoredEntry = () => {
                 const stored = request.result as StoredRecord | undefined
                 resolve(stored ? this.toResult(stored) : null)
             }
 
-            request.onerror = () => {
+            const resolveAsMiss = () => {
                 this.logger.error(`Failed to get key ${key}:`, request.error)
                 resolve(null)
             }
+
+            request.onsuccess = resolveStoredEntry
+            request.onerror = resolveAsMiss
         })
     }
 
@@ -133,23 +140,24 @@ export class IndexedDbCache<T> {
             const transaction = this.db!.transaction([this.storeName], 'readonly')
             const store = transaction.objectStore(this.storeName)
             let completed = 0
+            const countSettledRead = () => {
+                completed++
+                if (completed === keys.length) resolve(results)
+            }
 
             for (const key of keys) {
                 const request = store.get(key)
 
-                request.onsuccess = () => {
+                const collectStoredEntry = () => {
                     const stored = request.result as StoredRecord | undefined
                     if (stored) {
                         results.set(key, this.toResult(stored))
                     }
-                    completed++
-                    if (completed === keys.length) resolve(results)
+                    countSettledRead()
                 }
 
-                request.onerror = () => {
-                    completed++
-                    if (completed === keys.length) resolve(results)
-                }
+                request.onsuccess = collectStoredEntry
+                request.onerror = countSettledRead
             }
         })
     }
@@ -165,7 +173,7 @@ export class IndexedDbCache<T> {
             const store = transaction.objectStore(this.storeName)
             const request = store.getAll()
 
-            request.onsuccess = () => {
+            const resolveScannedEntries = () => {
                 const all = request.result as StoredRecord[]
                 for (const stored of all) {
                     results.set(stored[this.keyPath] as number, this.toResult(stored))
@@ -173,10 +181,13 @@ export class IndexedDbCache<T> {
                 resolve(results)
             }
 
-            request.onerror = () => {
+            const resolveFailedScan = () => {
                 this.logger.error('Failed to scan all entries:', request.error)
                 resolve(results)
             }
+
+            request.onsuccess = resolveScannedEntries
+            request.onerror = resolveFailedScan
         })
     }
 
@@ -191,11 +202,14 @@ export class IndexedDbCache<T> {
             const store = transaction.objectStore(this.storeName)
             const request = store.put(stored)
 
-            request.onsuccess = () => resolve()
-            request.onerror = () => {
+            const resolveStored = () => resolve()
+            const rejectFailedPut = () => {
                 this.logger.error(`Failed to set key ${key}:`, request.error)
                 reject(request.error)
             }
+
+            request.onsuccess = resolveStored
+            request.onerror = rejectFailedPut
         })
     }
 
@@ -217,18 +231,16 @@ export class IndexedDbCache<T> {
             const transaction = this.db!.transaction([this.storeName], 'readwrite')
             const store = transaction.objectStore(this.storeName)
             let completed = 0
+            const countSettledWrite = () => {
+                completed++
+                if (completed === entries.size) resolve()
+            }
 
             for (const [key, entry] of entries.entries()) {
                 const request = store.put(this.toStoredRecord(key, entry.data, entry.cachedAt))
 
-                request.onsuccess = () => {
-                    completed++
-                    if (completed === entries.size) resolve()
-                }
-                request.onerror = () => {
-                    completed++
-                    if (completed === entries.size) resolve()
-                }
+                request.onsuccess = countSettledWrite
+                request.onerror = countSettledWrite
             }
         })
     }
@@ -242,14 +254,17 @@ export class IndexedDbCache<T> {
             const store = transaction.objectStore(this.storeName)
             const request = store.clear()
 
-            request.onsuccess = () => {
+            const resolveCleared = () => {
                 this.logger.info(`Cleared store '${this.storeName}'`)
                 resolve()
             }
-            request.onerror = () => {
+            const rejectFailedClear = () => {
                 this.logger.error('Failed to clear store:', request.error)
                 reject(request.error)
             }
+
+            request.onsuccess = resolveCleared
+            request.onerror = rejectFailedClear
         })
     }
 
@@ -262,7 +277,7 @@ export class IndexedDbCache<T> {
             const store = transaction.objectStore(this.storeName)
             const countRequest = store.count()
 
-            countRequest.onsuccess = () => {
+            const readAgeRange = () => {
                 const count = countRequest.result
                 if (count === 0) {
                     resolve({ count: 0, oldestEntry: null, newestEntry: null })
@@ -275,22 +290,27 @@ export class IndexedDbCache<T> {
                 let oldest: number | null = null
                 let newest: number | null = null
 
-                oldestRequest.onsuccess = () => {
+                const readOldestThenAwaitNewest = () => {
                     if (oldestRequest.result) {
                         oldest = (oldestRequest.result.value as StoredRecord).cached_at
                     }
-                    newestRequest.onsuccess = () => {
+                    const resolveAgeRange = () => {
                         if (newestRequest.result) {
                             newest = (newestRequest.result.value as StoredRecord).cached_at
                         }
                         resolve({ count, oldestEntry: oldest, newestEntry: newest })
                     }
+                    newestRequest.onsuccess = resolveAgeRange
                 }
+                oldestRequest.onsuccess = readOldestThenAwaitNewest
             }
 
-            countRequest.onerror = () => {
+            const resolveAsEmpty = () => {
                 resolve({ count: 0, oldestEntry: null, newestEntry: null })
             }
+
+            countRequest.onsuccess = readAgeRange
+            countRequest.onerror = resolveAsEmpty
         })
     }
 

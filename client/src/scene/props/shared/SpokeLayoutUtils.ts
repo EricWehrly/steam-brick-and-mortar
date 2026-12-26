@@ -359,7 +359,13 @@ function computeSpokeShelvesForSections(sections: ReadonlyArray<Section>): Secti
 
 export const SpokeLayout: ISectionAwareLayoutDefinition = {
     mode: 'spoke',
-    createStockStrategy: () => new SpokeStockStrategy(),
-    computeShelves: (totalShelves): ShelfInfo[] => computeSpokeShelvesByTotal(totalShelves),
-    computeShelvesForSections: (sections): SectionShelfInfo[] => computeSpokeShelvesForSections(sections),
+    createStockStrategy() {
+        return new SpokeStockStrategy()
+    },
+    computeShelves(totalShelves): ShelfInfo[] {
+        return computeSpokeShelvesByTotal(totalShelves)
+    },
+    computeShelvesForSections(sections): SectionShelfInfo[] {
+        return computeSpokeShelvesForSections(sections)
+    },
 }

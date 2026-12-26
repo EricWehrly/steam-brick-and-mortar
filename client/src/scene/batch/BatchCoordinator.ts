@@ -154,11 +154,13 @@ export class BatchCoordinator<T> {
         if (!this.isProcessing && !this.isScheduled) {
             // Defer start slightly to allow synchronous batch enqueues to complete
             this.isScheduled = true
-            setTimeout(() => {
-                this.isScheduled = false
-                this.processQueue()
-            }, 0)
+            setTimeout(this.startDeferredProcessing.bind(this), 0)
         }
+    }
+
+    private startDeferredProcessing(): void {
+        this.isScheduled = false
+        this.processQueue()
     }
 
     public getProgress(): BatchProgress {
@@ -354,10 +356,12 @@ export class BatchCoordinator<T> {
             clearTimeout(this.pendingSomeBatchesTimeout)
         }
 
-        this.pendingSomeBatchesTimeout = setTimeout(() => {
-            this.pendingSomeBatchesTimeout = null
-            this.emitSomeBatchesCompleteEvent()
-        }, this.someBatchesDebounceMs)
+        this.pendingSomeBatchesTimeout = setTimeout(this.emitDebouncedSomeBatchesComplete.bind(this), this.someBatchesDebounceMs)
+    }
+
+    private emitDebouncedSomeBatchesComplete(): void {
+        this.pendingSomeBatchesTimeout = null
+        this.emitSomeBatchesCompleteEvent()
     }
 
     private emitSomeBatchesCompleteEvent(): void {

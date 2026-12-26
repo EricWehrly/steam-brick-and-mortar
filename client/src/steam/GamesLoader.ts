@@ -216,32 +216,37 @@ export class GamesLoader {
         gameByAppid: Map<number, SteamGame>,
         emitter: BatchEmitter
     ): void {
+        const emitAndCacheFetchedGames = async (
+            { responses, normalized }: { responses: Map<number, AppDetailsResponse>; normalized: Map<number, AppDetailsData> }
+        ) => {
+            // buildEnhancedGame() below already accepts undefined and renders correctly via
+            // baseGame's own owned-game name, so an appid with no normalized data (unlisted
+            // or otherwise missing) still renders - it just won't have appdetails cached.
+            for (const appid of responses.keys()) {
+                const baseGame = gameByAppid.get(appid)
+                if (!baseGame) continue
+
+                const enhanced = this.buildEnhancedGame(baseGame, normalized.get(appid))
+                await emitter.push(enhanced)
+            }
+
+            await emitter.flush()
+
+            if (normalized.size > 0) {
+                const cacheMonitor = PerformanceMonitor.start('cache-metadata', this.logger, ASYNC_CONTEXT)
+                await AppDetailsCache.setMany(normalized)
+                cacheMonitor.end({ count: normalized.size })
+            }
+
+            this.logger.info(`[ASYNC] Emitted ${normalized.size} uncached games in the background`)
+        }
+        const logBackgroundFetchFailure = (error: unknown) => {
+            this.logger.error('[ASYNC] Background metadata fetch failed:', error)
+        }
+
         this.fetchAndNormalizeBatch(uncachedAppids)
-            .then(async ({ responses, normalized }) => {
-                // buildEnhancedGame() below already accepts undefined and renders correctly via
-                // baseGame's own owned-game name, so an appid with no normalized data (unlisted
-                // or otherwise missing) still renders - it just won't have appdetails cached.
-                for (const appid of responses.keys()) {
-                    const baseGame = gameByAppid.get(appid)
-                    if (!baseGame) continue
-
-                    const enhanced = this.buildEnhancedGame(baseGame, normalized.get(appid))
-                    await emitter.push(enhanced)
-                }
-
-                await emitter.flush()
-
-                if (normalized.size > 0) {
-                    const cacheMonitor = PerformanceMonitor.start('cache-metadata', this.logger, ASYNC_CONTEXT)
-                    await AppDetailsCache.setMany(normalized)
-                    cacheMonitor.end({ count: normalized.size })
-                }
-
-                this.logger.info(`[ASYNC] Emitted ${normalized.size} uncached games in the background`)
-            })
-            .catch(error => {
-                this.logger.error('[ASYNC] Background metadata fetch failed:', error)
-            })
+            .then(emitAndCacheFetchedGames)
+            .catch(logBackgroundFetchFailure)
     }
 
     private sortAndLimitGames(games: SteamGame[], maxGames: number, sortFn?: (a: SteamGame, b: SteamGame) => number): SteamGame[] {

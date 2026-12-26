@@ -68,7 +68,7 @@ export class SkyboxManager {
         return new Promise((resolve, reject) => {
             this.textureLoader.load(
                 imagePath,
-                (texture) => {
+                function applySkyboxTextureSettings(texture) {
                     texture.mapping = THREE.EquirectangularReflectionMapping
                     texture.colorSpace = THREE.SRGBColorSpace
                     resolve(texture)

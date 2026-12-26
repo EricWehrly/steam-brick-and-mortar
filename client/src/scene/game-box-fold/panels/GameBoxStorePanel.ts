@@ -285,6 +285,7 @@ export class GameBoxStorePanel {
     /** Outlined rather than filled, matching the look it had as a drawn rectangle before becoming a
      *  real control (uikit's own onClick, no raycast-to-UV hit-testing). */
     private buildPlayButton(): Container {
+        const requestPlay = (): void => this.onPlay()
         const button = new Container({
             paddingLeft: PLAY_BUTTON_PADDING_X,
             paddingRight: PLAY_BUTTON_PADDING_X,
@@ -297,10 +298,10 @@ export class GameBoxStorePanel {
             borderBottomWidth: DISC_EDGE_WIDTH,
             borderColor: PANEL_COLORS.play,
             cursor: 'pointer',
-            onClick: () => this.onPlay(),
-            onHoverChange: (hovered: boolean) => button.setProperties({
-                backgroundColor: hovered ? PLAY_BUTTON_HOVER_BACKGROUND : undefined
-            })
+            onClick: requestPlay,
+            onHoverChange(hovered: boolean) {
+                button.setProperties({ backgroundColor: hovered ? PLAY_BUTTON_HOVER_BACKGROUND : undefined })
+            }
         })
         button.add(new Text({ text: 'PLAY', fontSize: BODY_FONT_SIZE, color: PANEL_COLORS.play }))
         return button

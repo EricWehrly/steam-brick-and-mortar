@@ -66,7 +66,7 @@ export class ShelfStickerIntegration {
         
     if (STICKERS_DEBUG) console.debug(`🎨 Setting up macro texture sticker material (${macroTextureInfo.tilesPerRow}x${macroTextureInfo.tilesPerRow} tiles)`)
         
-        material.onBeforeCompile = (shader) => {
+        const injectStickerShader: THREE.Material['onBeforeCompile'] = (shader) => {
             // Add uniforms
             shader.uniforms.stickerMacroTexture = { value: this.macroTexture.getTexture() }
             shader.uniforms.tilesPerRow = { value: macroTextureInfo.tilesPerRow }
@@ -119,7 +119,8 @@ export class ShelfStickerIntegration {
                 '#include <map_fragment>\n' + fragmentImpl.join('\n')
             )
         }
-        
+        material.onBeforeCompile = injectStickerShader
+
         // Force material recompilation
         material.needsUpdate = true
         

@@ -242,13 +242,14 @@ export class FrameBudgetScheduler {
     
     public scheduleAsync<T>(task: () => T, options: TaskOptions = {}): Promise<T> {
         return new Promise((resolve, reject) => {
-            this.schedule(() => {
+            const runAndSettle = () => {
                 try {
                     resolve(task())
                 } catch (e) {
                     reject(e)
                 }
-            }, options)
+            }
+            this.schedule(runAndSettle, options)
         })
     }
     

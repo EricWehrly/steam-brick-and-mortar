@@ -99,7 +99,7 @@ export class GameSorter {
         )
         EventManager.getInstance().registerEventHandler(
             UIEventTypes.ArrangementRequested,
-            (event: CustomEvent<ArrangementRequestedEvent>) => this.handleArrangementRequested(event.detail)
+            this.handleArrangementRequested.bind(this)
         )
         GameSorter.logger.debug('GameSorter initialized')
     }
@@ -151,7 +151,7 @@ export class GameSorter {
         return withCollections / games.length
     }
 
-    private handleArrangementRequested(detail: ArrangementRequestedEvent): void {
+    private handleArrangementRequested({ detail }: CustomEvent<ArrangementRequestedEvent>): void {
         this.activeGroupMode = detail.groupMode
         this.activeSortMode = detail.sortMode
         this.arrange(detail.groupMode, detail.sortMode)

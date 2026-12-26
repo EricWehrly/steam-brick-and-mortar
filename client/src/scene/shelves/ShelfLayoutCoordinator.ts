@@ -53,9 +53,11 @@ export class ShelfLayoutCoordinator {
 
     private constructor(layoutMode: LayoutMode) {
         this.layoutMode = layoutMode
+        const layoutReadySections = (event: CustomEvent<SectionsReadyEvent>) =>
+            this.handleSectionsReady(event.detail)
         EventManager.getInstance().registerEventHandler(
             GameEventTypes.SectionsReady,
-            (event: CustomEvent<SectionsReadyEvent>) => this.handleSectionsReady(event.detail)
+            layoutReadySections
         )
         // Deliberately no standalone ArrangementRequested -> clearRunState() listener here.
         // GameSorter handles that same event and always synchronously follows up with
@@ -66,11 +68,11 @@ export class ShelfLayoutCoordinator {
         // to keep standalone: nothing re-populates synchronously in response to it.
         EventManager.getInstance().registerEventHandler(
             UIEventTypes.LayoutRequested,
-            () => this.clearRunState()
+            this.clearRunState.bind(this)
         )
         EventManager.getInstance().registerEventHandler(
             StorePropsEventTypes.LibraryReloadRequest,
-            () => this.clearRunState()
+            this.clearRunState.bind(this)
         )
         ShelfLayoutCoordinator.logger.debug(`Constructed in ${layoutMode} mode`)
     }

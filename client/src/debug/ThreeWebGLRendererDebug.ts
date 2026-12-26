@@ -57,7 +57,7 @@ export class ThreeWebGLRendererDebug extends THREE.WebGLRenderer {
         const originalLinkProgram = gl.linkProgram.bind(gl)
         let programCount = 0
 
-        gl.linkProgram = (program: WebGLProgram) => {
+        gl.linkProgram = function linkProgramWithLogging(program: WebGLProgram) {
             programCount++
 
             // Both vert and frag carry the same #define block; read whichever has it

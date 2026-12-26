@@ -43,7 +43,7 @@ export class InputBindingCapture {
 
         if (activeProfile.deviceKind === InputDeviceKind.Gamepad) {
             this.callbacks.onStatusUpdate(`Move a stick or press a gamepad button for ${actionLabel}`)
-            this.gamepadPollTimer = window.setInterval(() => this.pollGamepad(), GAMEPAD_CAPTURE_POLL_INTERVAL_MS)
+            this.gamepadPollTimer = window.setInterval(this.pollGamepad.bind(this), GAMEPAD_CAPTURE_POLL_INTERVAL_MS)
             return
         }
 

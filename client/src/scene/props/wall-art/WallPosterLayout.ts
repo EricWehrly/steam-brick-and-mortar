@@ -32,5 +32,6 @@ export function computeWallPosterSlots(wallWidth: number): number[] {
     const totalSpan = (slotCount - 1) * pitch
     const start = -totalSpan / 2
 
-    return Array.from({ length: slotCount }, (_, index) => start + index * pitch)
+    const slotOffsetAt = (_: unknown, index: number) => start + index * pitch
+    return Array.from({ length: slotCount }, slotOffsetAt)
 }

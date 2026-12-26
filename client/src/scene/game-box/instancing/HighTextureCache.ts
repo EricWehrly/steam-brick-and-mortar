@@ -10,7 +10,7 @@
 import * as THREE from 'three'
 import { Logger } from '../../../utils/Logger'
 import { UrlUtils } from '../../../utils/UrlUtils'
-import { TextureWorker } from './TextureWorker'
+import { TextureWorker, type FetchAndProcessResult } from './TextureWorker'
 import { PixelDataCache } from './PixelDataCache'
 import { GameArtworkProvider } from './GameArtworkProvider'
 import { AppDetailsCache } from '../../../steam/cache/AppDetailsCache'
@@ -19,6 +19,8 @@ import { ManagedTextureArray } from './ManagedTextureArray'
 import { LOD_TIER_NAME } from './IGameArtworkPipeline'
 import { getLodStripeDebugColor, isLodStripeDebugEnabled } from './LodDebugSettings'
 import { HighSlotAllocator } from './HighSlotAllocator'
+
+const ignoreBestEffortPersistenceFailure = (): void => {}
 
 export enum HighTextureState {
     EMPTY = 'empty',
@@ -291,10 +293,11 @@ export class HighTextureCache {
         const loadPromise = this.loadHighTexture(entry)
         this.loadingPromises.set(entry.gameIndex, loadPromise)
 
-        loadPromise.finally(() => {
+        const releaseLoadAndAdvanceQueue = (): void => {
             this.loadingPromises.delete(entry.gameIndex)
             this.processQueue()
-        })
+        }
+        loadPromise.finally(releaseLoadAndAdvanceQueue)
     }
 
     /** Evicts LRU if the array is full. @returns slot index, or -1 if allocation failed */
@@ -371,16 +374,7 @@ export class HighTextureCache {
         this.backgroundCachingGames.add(entry.gameIndex)
         HighTextureCache.logger.debug(`BACKGROUND CACHE START ${entry.gameIndex} "${entry.gameName.slice(0, 15)}"`)
 
-        this.textureWorker.fetchAndProcessWithOptions(
-            entry.artworkUrl,
-            entry.gameIndex,
-            entry.gameName,
-            {
-                textureWidth: this.config.textureWidth,
-                textureHeight: this.config.textureHeight,
-                timeout: 15000
-            }
-        ).then(async (result) => {
+        const storeFetchedPixels = async (result: FetchAndProcessResult): Promise<void> => {
             if (result.width !== this.config.textureWidth || result.height !== this.config.textureHeight) {
                 HighTextureCache.logger.warn(`BACKGROUND CACHE: size mismatch for "${entry.gameName}": expected ${this.config.textureWidth}×${this.config.textureHeight}, got ${result.width}×${result.height}`)
                 entry.state = HighTextureState.FAILED
@@ -392,13 +386,25 @@ export class HighTextureCache {
 
             HighTextureCache.logger.debug(`BACKGROUND CACHE COMPLETE ${entry.gameIndex} "${entry.gameName.slice(0, 15)}" (${result.width}×${result.height})`)
             this.backgroundCachingGames.delete(entry.gameIndex)
-        }).catch((err) => {
+        }
+        const markBackgroundCacheFailed = (err: unknown): void => {
             const msg = err instanceof Error ? err.message : String(err)
             HighTextureCache.logger.debug(`BACKGROUND CACHE FAILED ${entry.gameIndex} "${entry.gameName.slice(0, 15)}": ${msg}`)
             entry.state = HighTextureState.FAILED
             this.backgroundCachingGames.delete(entry.gameIndex)
-            AppDetailsCache.markArtworkPathDead(entry.appid, entry.artworkUrl).catch(() => { /* best-effort persistence */ })
-        })
+            AppDetailsCache.markArtworkPathDead(entry.appid, entry.artworkUrl).catch(ignoreBestEffortPersistenceFailure)
+        }
+
+        this.textureWorker.fetchAndProcessWithOptions(
+            entry.artworkUrl,
+            entry.gameIndex,
+            entry.gameName,
+            {
+                textureWidth: this.config.textureWidth,
+                textureHeight: this.config.textureHeight,
+                timeout: 15000
+            }
+        ).then(storeFetchedPixels).catch(markBackgroundCacheFailed)
     }
 
     private async loadHighTexture(entry: GameEntry): Promise<boolean> {

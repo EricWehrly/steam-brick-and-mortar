@@ -66,9 +66,10 @@ export function computeSlotsPerShelf(strategy: IStockStrategy, boardCount: numbe
         slotStep: new THREE.Vector3(),
         capacity: GameLayoutConstants.GAMES_PER_SURFACE,
     }
-    const boards: BoardSurfacePair[] = Array.from({ length: boardCount }, () => ({
+    const createDummyBoard = (): BoardSurfacePair => ({
         near: dummySurface,
         far: dummySurface,
-    }))
+    })
+    const boards: BoardSurfacePair[] = Array.from({ length: boardCount }, createDummyBoard)
     return strategy.order(boards).reduce((sum, surface) => sum + surface.capacity, 0)
 }

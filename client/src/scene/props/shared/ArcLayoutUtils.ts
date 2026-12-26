@@ -116,11 +116,12 @@ function buildArcRowAngles(count: number, halfAngle: number, centerAisleHalfAngl
     }
 
     if (usableHalfAngle <= 0) {
-        return Array.from({ length: count }, (_, index) => {
+        const evenlySpacedAngle = (_: unknown, index: number) => {
             if (count === 1) return 0
             const interpolationFactor = index / (count - 1)
             return THREE.MathUtils.lerp(-halfAngle, halfAngle, interpolationFactor)
-        })
+        }
+        return Array.from({ length: count }, evenlySpacedAngle)
     }
 
     const leftCount = Math.ceil(count / 2)
@@ -356,7 +357,13 @@ function computeArcShelvesForSections(sections: ReadonlyArray<Section>): Section
 
 export const ArcLayout: ISectionAwareLayoutDefinition = {
     mode: 'arc',
-    createStockStrategy: () => new ArcStockStrategy(),
-    computeShelves: (totalShelves): ShelfInfo[] => computeStoreArcShelfLayout(totalShelves),
-    computeShelvesForSections: (sections): SectionShelfInfo[] => computeArcShelvesForSections(sections),
+    createStockStrategy() {
+        return new ArcStockStrategy()
+    },
+    computeShelves(totalShelves): ShelfInfo[] {
+        return computeStoreArcShelfLayout(totalShelves)
+    },
+    computeShelvesForSections(sections): SectionShelfInfo[] {
+        return computeArcShelvesForSections(sections)
+    },
 }

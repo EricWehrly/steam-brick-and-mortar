@@ -68,22 +68,26 @@ export class ShelfStickerHandler {
         // Handle shelf index visibility toggles
         EventManager.getInstance().registerEventHandler(
             StorePropsEventTypes.EnableShelfIndices,
-            () => {
-                if (this.sideBoardManager) {
-                    this.enableIndices(this.sideBoardManager, this.shelfUnitCount)
-                }
-            }
+            this.showSideboardIndices.bind(this)
         )
         EventManager.getInstance().registerEventHandler(
             StorePropsEventTypes.DisableShelfIndices,
-            () => {
-                if (this.sideBoardManager) {
-                    this.disableIndices(this.sideBoardManager, this.shelfUnitCount)
-                }
-            }
+            this.hideSideboardIndices.bind(this)
         )
     }
-    
+
+    private showSideboardIndices(): void {
+        if (this.sideBoardManager) {
+            this.enableIndices(this.sideBoardManager, this.shelfUnitCount)
+        }
+    }
+
+    private hideSideboardIndices(): void {
+        if (this.sideBoardManager) {
+            this.disableIndices(this.sideBoardManager, this.shelfUnitCount)
+        }
+    }
+
     /**
      * Initialize sticker data for a sideboard surface
      * Called when creating left/right sideboards for a shelf unit
@@ -139,10 +143,11 @@ export class ShelfStickerHandler {
         
         // Populate with random stickers on left side boards only
         // Left boards are at even indices: 0, 2, 4, 6, ... (boardIndex = shelfUnitIndex * 2)
+        const leftSideboardTileId = (shelfUnitIndex: number) => shelfUnitIndex * 2  // 0, 2, 4, 6, ...
         this.stickerIntegration.populateAndRefresh(
             meshManager,
             totalShelfUnits,
-            (shelfUnitIndex: number) => shelfUnitIndex * 2,  // Left sideboard tile IDs: 0, 2, 4, 6, ...
+            leftSideboardTileId,
             density
         )
     }

@@ -26,12 +26,14 @@ export class WebXRUIPanel {
   
   private setupEventListeners(): void {
     if (this.xrButton) {
-      this.xrButton.addEventListener('click', () => {
-        this.eventManager.emit(WebXREventTypes.Toggle, {
-          source: EventSource.UI
-        })
-      })
+      this.xrButton.addEventListener('click', this.requestXRToggle.bind(this))
     }
+  }
+
+  private requestXRToggle(): void {
+    this.eventManager.emit(WebXREventTypes.Toggle, {
+      source: EventSource.UI
+    })
   }
   
   setSupported(supported: boolean): void {

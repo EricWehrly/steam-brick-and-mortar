@@ -107,10 +107,7 @@ export class GameLibraryListPanel {
 
         UIComponentUtils.setupInput(this.container, {
             inputId: 'game-list-search',
-            onInput: (value) => {
-                this.searchTerm = String(value).trim().toLowerCase()
-                this.renderRows()
-            },
+            onInput: this.applySearchTerm.bind(this),
         })
 
         const rowsEl = this.container?.querySelector('#game-list-rows')
@@ -118,6 +115,11 @@ export class GameLibraryListPanel {
 
         const detailEl = this.container?.querySelector('#game-list-detail')
         detailEl?.addEventListener('click', this.boundHandleDetailClick)
+    }
+
+    private applySearchTerm(value: string): void {
+        this.searchTerm = value.trim().toLowerCase()
+        this.renderRows()
     }
 
     private handleRowsClick(event: Event): void {

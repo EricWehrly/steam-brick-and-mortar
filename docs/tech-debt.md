@@ -41,9 +41,10 @@ them. Nothing enforces it, so they come back.
 
 **Status (2026-11-11)**: live as `warn` in `client/eslint.config.js` (`src/**`): 442 hits, 82 of them in the legacy DOM pause-menu panels. Selectors verified against real code, with two widenings of the allow-list: `forEach`/`traverse` (iteration bodies) and `new Promise` executors. Biggest clusters: `.catch`/`.then`, `setTimeout`/`requestAnimationFrame`, event listeners, `IndexedDbCache`, `pixel-cache.worker`, UI panels.
 
+**Status (2026-12-25)**: all hits are named; `yarn lint` reports none.
+
 **Fix**:
-- Promote to `error` once its hits are handled.
-- The DOM pause-menu panels, `SystemUICoordinator` and other pre-#171 code: fix when touched.
+- Promote to `error` so new ones fail lint.
 
 **Related files**:
 - `client/eslint.config.js`

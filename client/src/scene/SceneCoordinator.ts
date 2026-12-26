@@ -95,9 +95,7 @@ export class SceneCoordinator {
         // yo do an event registration instead?
         // Use setTimeout(0) to yield to main thread before starting heavy work
         // This ensures the render loop has started and user can see/interact
-        setTimeout(() => {
-            this.executeBootstrapPath()
-        }, 0)
+        setTimeout(this.executeBootstrapPath.bind(this), 0)
     }
 
     // TODO: I had wanted showcase to be an alternate scene with alternate logic, but
@@ -112,7 +110,7 @@ export class SceneCoordinator {
         const eventManager = EventManager.getInstance();
         const tracker = StartupEventTracker.getInstance()
 
-        eventManager.registerEventHandler(StorePropsEventTypes.SetupCompleted, () => {
+        eventManager.registerEventHandler(StorePropsEventTypes.SetupCompleted, function announceSceneReady() {
             tracker.phaseEnd(StartupPhase.WorldBuild)
             tracker.milestone(StartupPhase.WorldBuild, 'Scene fully constructed')
             eventManager.emit(GameEventTypes.SceneReady, {})

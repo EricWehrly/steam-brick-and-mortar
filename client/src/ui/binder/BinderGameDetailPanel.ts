@@ -88,19 +88,21 @@ export class BinderGameDetailPanel {
         closeBtn?.addEventListener('click', close)
 
         const spotlightBtn = panel.querySelector('#detail-spotlight-btn') as HTMLButtonElement | null
-        spotlightBtn?.addEventListener('click', () => {
+        const spotlightShownGame = (): void => {
             const spotlight = GameSpotlight.getInstance()
             if (spotlight && game.appid !== undefined) {
                 spotlight.spotlight(game.name ?? game.appid)
             }
-        })
+        }
+        spotlightBtn?.addEventListener('click', spotlightShownGame)
 
         this.closeOnCancel = close
         this.eventManager.registerEventHandler(InputEventTypes.CancelPressed, this.handleCancelPressed)
 
-        panel.addEventListener('click', (e) => {
+        const closeOnBackdropClick = (e: MouseEvent): void => {
             if (e.target === panel) close()
-        })
+        }
+        panel.addEventListener('click', closeOnBackdropClick)
     }
 
     public hide(): void {

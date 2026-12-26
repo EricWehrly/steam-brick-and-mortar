@@ -153,7 +153,8 @@ export class LiminalWindowCoordinator {
             LiminalCorridorLayout.createStockStrategy(),
             ShelfSurfaceUtils.findShelfSurfaces(null, true).length
         )
-        this.unitRanks = Array.from({ length: LIMINAL_DEPTH_SLOTS }, (_, i) => i)
+        const initialRankForSlot = (_: unknown, slot: number) => slot
+        this.unitRanks = Array.from({ length: LIMINAL_DEPTH_SLOTS }, initialRankForSlot)
         this.shelfInstances.clear()
 
         const windowSection = this.buildWindowedSection(groupMode, sortMode)

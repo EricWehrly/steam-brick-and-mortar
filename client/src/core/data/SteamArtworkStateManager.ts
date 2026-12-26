@@ -56,17 +56,19 @@ export class SteamArtworkStateManager {
     }
 
     public static setSelection(appId: number, selectedType: ArtworkSelectionType, selectedUrl?: string): void {
-        this.amendState(appId, (entry) => {
+        const applySelection = (entry: SteamArtworkStateEntry): void => {
             entry.selectedType = selectedType
             entry.selectedUrl = selectedUrl
-        })
+        }
+        this.amendState(appId, applySelection)
     }
 
     public static clearSelection(appId: number): void {
-        this.amendState(appId, (entry) => {
+        const eraseSelection = (entry: SteamArtworkStateEntry): void => {
             entry.selectedType = undefined
             entry.selectedUrl = undefined
-        })
+        }
+        this.amendState(appId, eraseSelection)
     }
 
     private static setStateMap(value: Record<string, SteamArtworkStateEntry>): void {

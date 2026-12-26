@@ -46,10 +46,10 @@ export class WebXRCoordinator {
         this.renderLoopRegistry = RenderLoopRegistry.getInstance()
 
         this.webxrManager = new WebXRManager({
-            onSessionStart: () => this.handleSessionStart(),
-            onSessionEnd: () => this.handleSessionEnd(),
-            onError: (error: Error) => this.handleError(error),
-            onSupportChange: (capabilities: WebXRCapabilities) => this.handleSupportChange(capabilities)
+            onSessionStart: this.handleSessionStart.bind(this),
+            onSessionEnd: this.handleSessionEnd.bind(this),
+            onError: this.handleError.bind(this),
+            onSupportChange: this.handleSupportChange.bind(this)
         })
 
         // Initialize consolidated input manager.

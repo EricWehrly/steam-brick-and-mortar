@@ -137,22 +137,22 @@ export class DebugPanel extends PauseMenuPanel {
     attachEvents(): void {
         const refreshButton = document.getElementById('refresh-debug')
         if (refreshButton) {
-            refreshButton.addEventListener('click', () => this.refreshStats())
+            refreshButton.addEventListener('click', this.refreshStats.bind(this))
         }
 
         const consoleButton = document.getElementById('toggle-console')
         if (consoleButton) {
-            consoleButton.addEventListener('click', () => this.toggleConsole())
+            consoleButton.addEventListener('click', this.toggleConsole.bind(this))
         }
 
         const exportButton = document.getElementById('export-debug')
         if (exportButton) {
-            exportButton.addEventListener('click', () => this.exportDebugInfo())
+            exportButton.addEventListener('click', this.exportDebugInfo.bind(this))
         }
 
         const clearConsoleButton = document.getElementById('clear-console')
         if (clearConsoleButton) {
-            clearConsoleButton.addEventListener('click', () => this.clearConsole())
+            clearConsoleButton.addEventListener('click', this.clearConsole.bind(this))
         }
     }
 
@@ -196,20 +196,24 @@ export class DebugPanel extends PauseMenuPanel {
             }
         }
 
-        console.log = (...args: unknown[]) => {
+        const logAndMirror = (...args: unknown[]) => {
             originalLog.apply(console, args)
             addToConsole('info', ...args)
         }
 
-        console.warn = (...args: unknown[]) => {
+        const warnAndMirror = (...args: unknown[]) => {
             originalWarn.apply(console, args)
             addToConsole('warning', ...args)
         }
 
-        console.error = (...args: unknown[]) => {
+        const errorAndMirror = (...args: unknown[]) => {
             originalError.apply(console, args)
             addToConsole('error', ...args)
         }
+
+        console.log = logAndMirror
+        console.warn = warnAndMirror
+        console.error = errorAndMirror
     }
 
     private removeConsoleCapture(): void {
@@ -330,9 +334,7 @@ export class DebugPanel extends PauseMenuPanel {
 
     onShow(): void {
         // Start auto-refresh when panel is visible
-        this.updateInterval = window.setInterval(() => {
-            this.refreshStats()
-        }, 2000)
+        this.updateInterval = window.setInterval(this.refreshStats.bind(this), 2000)
 
         // Initial refresh
         this.refreshStats()

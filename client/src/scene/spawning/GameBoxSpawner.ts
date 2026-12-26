@@ -57,25 +57,35 @@ export class GameBoxSpawner {
     }
 
     private constructor() {
+        const handleShelfReady = (e: CustomEvent<ShelfReadyEvent>) => this.cacheShelfAnchor(e.detail)
+        const handleShelfLayoutDetermined = (e: CustomEvent<ShelfLayoutDeterminedEvent>) =>
+            this.stageLayoutStrategy(e.detail)
+        const handleSectionsReadyForPlacement = (e: CustomEvent<SectionsReadyForPlacementEvent>) =>
+            this.stagePlacementRunFromSections(e.detail)
+        const handleLibraryManifestReady = (e: CustomEvent<SteamLibraryManifestReadyEvent>) =>
+            this.ensureRendererCapacityForLibrary(e.detail)
+        const handleLibraryReloadRequest = (e: CustomEvent<StorePropsLibraryReloadRequestEvent>) =>
+            this.resetForLibraryReload(e.detail)
+
         EventManager.getInstance().registerEventHandler(
             StorePropsEventTypes.ShelfReady,
-            (e: CustomEvent<ShelfReadyEvent>) => this.cacheShelfAnchor(e.detail)
+            handleShelfReady
         )
         EventManager.getInstance().registerEventHandler(
             GameEventTypes.ShelfLayoutDetermined,
-            (e: CustomEvent<ShelfLayoutDeterminedEvent>) => this.stageLayoutStrategy(e.detail)
+            handleShelfLayoutDetermined
         )
         EventManager.getInstance().registerEventHandler(
             GameEventTypes.SectionsReadyForPlacement,
-            (e: CustomEvent<SectionsReadyForPlacementEvent>) => this.stagePlacementRunFromSections(e.detail)
+            handleSectionsReadyForPlacement
         )
         EventManager.getInstance().registerEventHandler(
             SteamEventTypes.LibraryManifestReady,
-            (e: CustomEvent<SteamLibraryManifestReadyEvent>) => this.ensureRendererCapacityForLibrary(e.detail)
+            handleLibraryManifestReady
         )
         EventManager.getInstance().registerEventHandler(
             StorePropsEventTypes.LibraryReloadRequest,
-            (e: CustomEvent<StorePropsLibraryReloadRequestEvent>) => this.resetForLibraryReload(e.detail)
+            handleLibraryReloadRequest
         )
 
         GameBoxSpawner.logger.debug('Constructed')
