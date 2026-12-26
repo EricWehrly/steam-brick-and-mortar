@@ -1086,7 +1086,7 @@ User Input → SteamUICoordinator → EventManager → SteamWorkflowManager
 **ProceduralTextureWorker** (Off-Thread Generation)
 - **File**: `client/src/utils/textures/ProceduralTextureWorker.ts`
 - **Role**: Generate procedural bitmaps without blocking the main thread
-- **Outputs**: `wood_enhanced`, `wood_planks`, `wood_normal`, `ceiling_*`
+- **Outputs**: `wood_enhanced`, `wood_normal`, `ceiling_*`
 
 **Texture Profile Presets** (Tuning)
 - **Files**:

@@ -22,7 +22,7 @@ The tradeoff: generation is CPU-bound work that must happen off-thread, and the 
 | MDF Veneer (shelves) | `wood_enhanced` + `wood_normal` | ✅ Off-thread |
 | Carpet | `carpet_classic` + `carpet_normal` | ✅ Off-thread |
 | Ceiling (popcorn) | `ceiling_popcorn` + `ceiling_popcorn_normal` | ✅ Off-thread |
-| Wall wood panels | `wood_planks` + `wood_normal` | ✅ Off-thread |
+| Wall wood panels | baked maps (`materials/src/wall-planks/`), no worker | ✅ Baked |
 
 All materials are generated in `SharedMaterialManager.generateTexturesAsync()` and applied via `upsertMaterial()`, which preserves object identity so in-scene meshes receive the upgrade without being rebuilt.
 
