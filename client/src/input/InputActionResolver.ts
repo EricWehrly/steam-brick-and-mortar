@@ -4,7 +4,7 @@ import { InputEventTypes, type InputDevicesChangedEvent, type CancelPressedEvent
 import { InputAction } from './InputActions'
 import { BindingResolver, type LookTuning } from './BindingResolver'
 import { DeviceDetector, type InputDeviceInfo } from './DeviceDetector'
-import type { InputProfileDefinition } from './InputProfile'
+import type { InputBinding, InputProfileDefinition } from './InputProfile'
 
 // The only button actions that need "trigger once per press" dispatch, mapped to the specific
 // event each means - Sprint/RollLeft/RollRight/ResetCamera are deliberately absent, since those
@@ -108,10 +108,8 @@ export class InputActionResolver {
      * independent dispatch (SystemUICoordinator), entirely separate from the binding system.
      */
     handleRawKeyPress(code: string, enabledProfiles: ReadonlyArray<InputProfileDefinition>): void {
-        this.emitSpecificPressEvents(
-            enabledProfiles,
-            binding => binding.type === 'keyboard-button' && binding.code === code
-        )
+        const isPressedKey = (binding: InputBinding): boolean => binding.type === 'keyboard-button' && binding.code === code
+        this.emitSpecificPressEvents(enabledProfiles, isPressedKey)
     }
 
     /**
@@ -121,10 +119,9 @@ export class InputActionResolver {
      * given) - BindingResolver.matchesGamepadButtonPress is what keeps the two from crossing.
      */
     handleGamepadButtonPress(buttonIndex: number, enabledProfiles: ReadonlyArray<InputProfileDefinition>, handedness?: XRHandedness): void {
-        this.emitSpecificPressEvents(
-            enabledProfiles,
-            binding => this.bindingResolver.matchesGamepadButtonPress(binding, buttonIndex, handedness)
-        )
+        const isPressedGamepadButton = (binding: InputBinding): boolean =>
+            this.bindingResolver.matchesGamepadButtonPress(binding, buttonIndex, handedness)
+        this.emitSpecificPressEvents(enabledProfiles, isPressedGamepadButton)
     }
 
     getSnapshot(): InputActionSnapshot {

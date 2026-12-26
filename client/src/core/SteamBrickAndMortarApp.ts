@@ -216,9 +216,10 @@ export class SteamBrickAndMortarApp {
     }
 
     private initializeNonEssentialSystemsAsync(): void {
-        this.loadNonEssentialSystems().catch(error => {
+        const reportNonEssentialLoadFailure = (error: unknown): void => {
             console.error('⚠️ Non-essential systems failed to load:', error)
-        })
+        }
+        this.loadNonEssentialSystems().catch(reportNonEssentialLoadFailure)
     }
 
     private async loadNonEssentialSystems(): Promise<void> {
@@ -274,14 +275,16 @@ export class SteamBrickAndMortarApp {
     private setupPrerequisiteEventListeners(): void {
         this.eventManager.registerEventHandler<SceneReadyEvent>(
             GameEventTypes.SceneReady,
-            () => {
-                this.startupTracker.milestone(StartupPhase.WorldBuild, 'World has spawned')
-                this.prerequisites.sceneReady = true
-                this.checkGameStartPrerequisites()
-            }
+            this.handleSceneReady.bind(this)
         )
 
         // GameStart event triggers auto-load via SteamIntegration
+    }
+
+    private handleSceneReady(): void {
+        this.startupTracker.milestone(StartupPhase.WorldBuild, 'World has spawned')
+        this.prerequisites.sceneReady = true
+        this.checkGameStartPrerequisites()
     }
 
     private checkGameStartPrerequisites(): void {
@@ -343,7 +346,7 @@ export class SteamBrickAndMortarApp {
         // construction time (see SceneManager) — it self-gates on the same UrlUtils check.
 
         if (UrlUtils.isPerfSweepEnabled()) {
-            this.eventManager.registerEventHandler(AppEventTypes.WorldDetailEnhanced, () => {
+            this.eventManager.registerEventHandler(AppEventTypes.WorldDetailEnhanced, function runPerfSweep() {
                 PerfSweep.run()
             })
         }

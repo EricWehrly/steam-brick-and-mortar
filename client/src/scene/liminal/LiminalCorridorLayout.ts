@@ -94,6 +94,10 @@ function computeLiminalCorridorShelves(): ShelfInfo[] {
 
 export const LiminalCorridorLayout: ILayoutDefinition = {
     mode: 'liminal',
-    createStockStrategy: (): IStockStrategy => new RowStockStrategy(),
-    computeShelves: (_totalShelves: number): ShelfInfo[] => computeLiminalCorridorShelves(),
+    createStockStrategy(): IStockStrategy {
+        return new RowStockStrategy()
+    },
+    computeShelves(_totalShelves: number): ShelfInfo[] {
+        return computeLiminalCorridorShelves()
+    },
 }

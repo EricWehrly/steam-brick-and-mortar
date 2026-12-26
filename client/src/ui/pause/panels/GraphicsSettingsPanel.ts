@@ -22,6 +22,10 @@ import { UIComponentUtils } from '../../../utils/UIComponentUtils'
 import { RangeControl, SelectControl } from '../../components/UIComponent'
 
 const formatMenuScale = (scale: number): string => `${scale.toFixed(2)}×`
+const formatTwoDecimals = (value: number): string => value.toFixed(2)
+const formatMeters = (meters: number): string => `${meters}m`
+const formatAsPercentage = (ratio: number): string => `${Math.round(ratio * 100)}%`
+const formatSlotCount = (slots: number): string => `${slots}`
 
 export class GraphicsSettingsPanel extends PauseMenuPanel {
     readonly id = 'graphics-settings'
@@ -43,9 +47,11 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
 
     private subscribeToSettingsChanges(): void {
         const eventManager = EventManager.getInstance()
+        const handleSettingChanged = (event: CustomEvent<SettingChangedEvent>): void =>
+            this.applySettingToScene(event.detail)
         eventManager.registerEventHandler<SettingChangedEvent>(
             AppSettingsEventTypes.Changed,
-            (event) => this.applySettingToScene(event.detail)
+            handleSettingChanged
         )
     }
 
@@ -128,7 +134,7 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
                 max: 2.0,
                 step: 0.05,
                 value: pixelRatioScale,
-                formatDisplay: (v) => v.toFixed(2),
+                formatDisplay: formatTwoDecimals,
                 trackLabels: ['0.5', '2.0'],
                 valueId: 'pixel-ratio-value'
             }).render(),
@@ -167,7 +173,7 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
                 max: 4,
                 step: 1,
                 value: shadowQuality,
-                formatDisplay: (v) => this.getShadowQualityLabel(v),
+                formatDisplay: this.getShadowQualityLabel.bind(this),
                 trackLabels: ['Off', 'Low', 'Medium', 'High', 'Ultra']
             }).render(),
 
@@ -180,7 +186,7 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
                 max: SSAO_QUALITY_LEVELS.length - 1,
                 step: 1,
                 value: ssaoQuality,
-                formatDisplay: (v) => this.getSsaoQualityLabel(v),
+                formatDisplay: this.getSsaoQualityLabel.bind(this),
                 trackLabels: ['Off', SSAO_QUALITY_LEVELS[SSAO_QUALITY_LEVELS.length - 1].label]
             }).render(),
 
@@ -220,7 +226,7 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
                 max: 5.0,
                 step: 0.1,
                 value: this.appSettings.getSetting('ceilingHeight'),
-                formatDisplay: (v) => `${v}m`,
+                formatDisplay: formatMeters,
                 trackLabels: ['2.5m', '5.0m']
             }).render(),
 
@@ -233,7 +239,7 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
                 max: 2,
                 step: 0.05,
                 value: this.appSettings.getSetting('environmentIntensity'),
-                formatDisplay: (v) => v.toFixed(2),
+                formatDisplay: formatTwoDecimals,
                 trackLabels: ['0.0', '1.0', '2.0']
             }).render(),
 
@@ -244,7 +250,7 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
                 max: 10,
                 step: 0.5,
                 value: this.appSettings.getSetting('lodHighDistance'),
-                formatDisplay: (v) => `${v}m`,
+                formatDisplay: formatMeters,
                 trackLabels: ['1m', '10m']
             }).render(),
 
@@ -255,7 +261,7 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
                 max: 20,
                 step: 0.5,
                 value: this.appSettings.getSetting('lodMedDistance'),
-                formatDisplay: (v) => `${v}m`,
+                formatDisplay: formatMeters,
                 trackLabels: ['3m', '20m']
             }).render(),
 
@@ -282,7 +288,7 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
                 max: 1.0,
                 step: 0.05,
                 value: lodHighRatio,
-                formatDisplay: (v) => `${Math.round(v * 100)}%`,
+                formatDisplay: formatAsPercentage,
                 trackLabels: ['25%', '100%']
             }).render(),
 
@@ -296,7 +302,7 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
                 max: 0.5,
                 step: 0.05,
                 value: lodMedRatio,
-                formatDisplay: (v) => `${Math.round(v * 100)}%`,
+                formatDisplay: formatAsPercentage,
                 trackLabels: ['10%', '50%']
             }).render()
         })
@@ -310,64 +316,74 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
     }
 
     private attachSelectEvents(): void {
+        const selectQualityLevel = (quality: ApplicationSettings['qualityLevel']): void => {
+            // qualityLevel must be set before applyQualityPreset()'s refreshSettingsDisplay()
+            // call, which reads it back to sync the select itself - reversed, the select would
+            // visually snap back to the previous value even though every other setting applied.
+            this.updateSetting('qualityLevel', quality)
+            this.applyQualityPreset(quality)
+        }
+        const persistLightingQuality = (quality: ApplicationSettings['lightingQuality']): void =>
+            this.updateSetting('lightingQuality', quality)
+        const persistSmaaPreset = (preset: ApplicationSettings['smaaPreset']): void => this.updateSetting('smaaPreset', preset)
+        const persistMsaaLevel = (level: ApplicationSettings['msaaLevel']): void => this.updateSetting('msaaLevel', level)
+
         UIComponentUtils.setupSelect<ApplicationSettings['qualityLevel']>(document.body, {
             selectId: 'quality-level-select',
-            onChange: (quality) => {
-                // qualityLevel must be set before applyQualityPreset()'s refreshSettingsDisplay()
-                // call, which reads it back to sync the select itself - reversed, the select would
-                // visually snap back to the previous value even though every other setting applied.
-                this.updateSetting('qualityLevel', quality)
-                this.applyQualityPreset(quality)
-            }
+            onChange: selectQualityLevel
         })
 
         UIComponentUtils.setupSelect<ApplicationSettings['lightingQuality']>(document.body, {
             selectId: 'lighting-quality',
-            onChange: (quality) => this.updateSetting('lightingQuality', quality)
+            onChange: persistLightingQuality
         })
 
         UIComponentUtils.setupSelect<ApplicationSettings['smaaPreset']>(document.body, {
             selectId: 'smaa-preset',
-            onChange: (preset) => this.updateSetting('smaaPreset', preset)
+            onChange: persistSmaaPreset
         })
 
         UIComponentUtils.setupSelect<ApplicationSettings['msaaLevel']>(document.body, {
             selectId: 'msaa-level',
-            onChange: (level) => this.updateSetting('msaaLevel', level)
+            onChange: persistMsaaLevel
         })
     }
 
     private attachCheckboxEvents(): void {
         const setVrBloom = (checked: boolean): void => this.updateSetting('vrBloom', checked)
+        const setLightingEnabled = (checked: boolean): void => this.updateSetting('enableLighting', checked)
+        const setLightingDebugVisible = (checked: boolean): void => this.updateSetting('showLightingDebug', checked)
+        const setShadowMapEnabled = (checked: boolean): void => this.updateSetting('shadowMapEnabled', checked)
+        const setCeilingVisible = (checked: boolean): void => {
+            this.updateSetting('showCeiling', checked)
+
+            const ceilingEvent: CeilingToggleEvent = {
+                visible: checked,
+                source: EventSource.UI
+            }
+            EventManager.getInstance().emit(CeilingEventTypes.Toggle, ceilingEvent)
+        }
 
         UIComponentUtils.setupToggles(document.body, [
             {
                 toggleId: 'fullscreen-enabled',
-                onChange: (checked) => this.setFullscreenEnabled(checked)
+                onChange: this.setFullscreenEnabled.bind(this)
             },
             {
                 toggleId: 'enable-lighting',
-                onChange: (checked) => this.updateSetting('enableLighting', checked)
+                onChange: setLightingEnabled
             },
             {
                 toggleId: 'show-lighting-debug',
-                onChange: (checked) => this.updateSetting('showLightingDebug', checked)
+                onChange: setLightingDebugVisible
             },
             {
                 toggleId: 'show-ceiling',
-                onChange: (checked) => {
-                    this.updateSetting('showCeiling', checked)
-                    
-                    const ceilingEvent: CeilingToggleEvent = {
-                        visible: checked,
-                        source: EventSource.UI
-                    }
-                    EventManager.getInstance().emit(CeilingEventTypes.Toggle, ceilingEvent)
-                }
+                onChange: setCeilingVisible
             },
             {
                 toggleId: 'shadow-map-enabled',
-                onChange: (checked) => this.updateSetting('shadowMapEnabled', checked)
+                onChange: setShadowMapEnabled
             },
             {
                 toggleId: 'vr-bloom',
@@ -377,76 +393,87 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
     }
 
     private attachSliderEvents(): void {
+        const persistShadowQuality = (value: number): void => this.updateSetting('shadowQuality', value)
+        const persistSsaoQuality = (value: number): void => this.updateSetting('ssaoQuality', value)
+        const persistCeilingHeight = (value: number): void => this.updateSetting('ceilingHeight', value)
+        const persistEnvironmentIntensity = (value: number): void => this.updateSetting('environmentIntensity', value)
+        const persistLodHighDistance = (value: number): void => this.updateSetting('lodHighDistance', value)
+        const persistLodMedDistance = (value: number): void => this.updateSetting('lodMedDistance', value)
+        const persistPixelRatioScale = (value: number): void => this.updateSetting('pixelRatioScale', value)
+        const applyLodMaxHighSlots = (value: number): void => {
+            this.updateSetting('lodMaxHighSlots', value)
+            this.updateVramEstimate(value)
+        }
+        const applyLodHighRatio = (value: number): void => {
+            this.updateSetting('lodHighReductionRatio', value)
+            this.updateHighDimensions(value)
+            this.updateVramEstimate(this.appSettings.getSetting('lodMaxHighSlots'))
+        }
+        const applyLodMedRatio = (value: number): void => {
+            this.updateSetting('lodMedReductionRatio', value)
+            this.updateMedDimensions(value)
+        }
+
         UIComponentUtils.setupSliders(document.body, [
             {
                 sliderId: 'shadow-quality',
                 valueDisplayId: 'shadow-quality-value',
-                formatDisplay: (v) => this.getShadowQualityLabel(v),
-                onInput: (value) => this.updateSetting('shadowQuality', value)
+                formatDisplay: this.getShadowQualityLabel.bind(this),
+                onInput: persistShadowQuality
             },
             {
                 sliderId: 'ssao-quality',
                 valueDisplayId: 'ssao-quality-value',
-                formatDisplay: (v) => this.getSsaoQualityLabel(v),
-                onInput: (value) => this.updateSetting('ssaoQuality', value)
+                formatDisplay: this.getSsaoQualityLabel.bind(this),
+                onInput: persistSsaoQuality
             },
             {
                 sliderId: 'ceiling-height',
                 valueDisplayId: 'ceiling-height-value',
-                formatDisplay: (v) => `${v}m`,
-                onChange: (value) => this.updateSetting('ceilingHeight', value)
+                formatDisplay: formatMeters,
+                onChange: persistCeilingHeight
             },
             {
                 sliderId: 'environment-intensity',
                 valueDisplayId: 'environment-intensity-value',
-                formatDisplay: (v) => v.toFixed(2),
-                onInput: (value) => this.updateSetting('environmentIntensity', value)
+                formatDisplay: formatTwoDecimals,
+                onInput: persistEnvironmentIntensity
             },
             {
                 sliderId: 'lod-high-distance',
                 valueDisplayId: 'lod-high-distance-value',
-                formatDisplay: (v) => `${v}m`,
-                onInput: (value) => this.updateSetting('lodHighDistance', value)
+                formatDisplay: formatMeters,
+                onInput: persistLodHighDistance
             },
             {
                 sliderId: 'lod-med-distance',
                 valueDisplayId: 'lod-med-distance-value',
-                formatDisplay: (v) => `${v}m`,
-                onInput: (value) => this.updateSetting('lodMedDistance', value)
+                formatDisplay: formatMeters,
+                onInput: persistLodMedDistance
             },
             {
                 sliderId: 'lod-max-high-slots',
                 valueDisplayId: 'lod-max-high-slots-value',
-                formatDisplay: (v) => `${v}`,
-                onInput: (value) => {
-                    this.updateSetting('lodMaxHighSlots', value)
-                    this.updateVramEstimate(value)
-                }
+                formatDisplay: formatSlotCount,
+                onInput: applyLodMaxHighSlots
             },
             {
                 sliderId: 'lod-high-ratio',
                 valueDisplayId: 'lod-high-ratio-value',
-                formatDisplay: (v) => `${Math.round(v * 100)}%`,
-                onInput: (value) => {
-                    this.updateSetting('lodHighReductionRatio', value)
-                    this.updateHighDimensions(value)
-                    this.updateVramEstimate(this.appSettings.getSetting('lodMaxHighSlots'))
-                }
+                formatDisplay: formatAsPercentage,
+                onInput: applyLodHighRatio
             },
             {
                 sliderId: 'lod-med-ratio',
                 valueDisplayId: 'lod-med-ratio-value',
-                formatDisplay: (v) => `${Math.round(v * 100)}%`,
-                onInput: (value) => {
-                    this.updateSetting('lodMedReductionRatio', value)
-                    this.updateMedDimensions(value)
-                }
+                formatDisplay: formatAsPercentage,
+                onInput: applyLodMedRatio
             },
             {
                 sliderId: 'pixel-ratio-scale',
                 valueDisplayId: 'pixel-ratio-value',
-                formatDisplay: (v) => v.toFixed(2),
-                onInput: (value) => this.updateSetting('pixelRatioScale', value)
+                formatDisplay: formatTwoDecimals,
+                onInput: persistPixelRatioScale
             },
             {
                 // On release, not while dragging: resizing the VR panel under the pointer that is
@@ -592,7 +619,7 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
         UIComponentUtils.updateSliderValue(
             document.body, 'ssao-quality', 'ssao-quality-value',
             this.appSettings.getSetting('ssaoQuality'),
-            (v) => this.getSsaoQualityLabel(v)
+            this.getSsaoQualityLabel.bind(this)
         )
 
         const smaaPresetSelect = document.getElementById('smaa-preset') as HTMLSelectElement
@@ -608,7 +635,7 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
         UIComponentUtils.updateSliderValue(
             document.body, 'pixel-ratio-scale', 'pixel-ratio-value',
             this.appSettings.getSetting('pixelRatioScale'),
-            (v) => v.toFixed(2)
+            formatTwoDecimals
         )
 
         UIComponentUtils.updateSliderValue(
@@ -626,13 +653,13 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
         UIComponentUtils.updateSliderValue(
             document.body, 'shadow-quality', 'shadow-quality-value',
             this.appSettings.getSetting('shadowQuality'),
-            (v) => this.getShadowQualityLabel(v)
+            this.getShadowQualityLabel.bind(this)
         )
 
         UIComponentUtils.updateSliderValue(
             document.body, 'ceiling-height', 'ceiling-height-value',
             this.appSettings.getSetting('ceilingHeight'),
-            (v) => `${v}m`
+            formatMeters
         )
 
         // Update lighting checkbox
@@ -656,20 +683,20 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
         UIComponentUtils.updateSliderValue(
             document.body, 'lod-high-distance', 'lod-high-distance-value',
             this.appSettings.getSetting('lodHighDistance'),
-            (v) => `${v}m`
+            formatMeters
         )
 
         UIComponentUtils.updateSliderValue(
             document.body, 'lod-med-distance', 'lod-med-distance-value',
             this.appSettings.getSetting('lodMedDistance'),
-            (v) => `${v}m`
+            formatMeters
         )
 
         const lodMaxSlots = this.appSettings.getSetting('lodMaxHighSlots')
         UIComponentUtils.updateSliderValue(
             document.body, 'lod-max-high-slots', 'lod-max-high-slots-value',
             lodMaxSlots,
-            (v) => `${v}`
+            formatSlotCount
         )
         this.updateVramEstimate(lodMaxSlots)
 
@@ -677,7 +704,7 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
         UIComponentUtils.updateSliderValue(
             document.body, 'lod-high-ratio', 'lod-high-ratio-value',
             lodHighRatio,
-            (v) => `${Math.round(v * 100)}%`
+            formatAsPercentage
         )
         this.updateHighDimensions(lodHighRatio)
 
@@ -685,7 +712,7 @@ export class GraphicsSettingsPanel extends PauseMenuPanel {
         UIComponentUtils.updateSliderValue(
             document.body, 'lod-med-ratio', 'lod-med-ratio-value',
             lodMedRatio,
-            (v) => `${Math.round(v * 100)}%`
+            formatAsPercentage
         )
         this.updateMedDimensions(lodMedRatio)
     }

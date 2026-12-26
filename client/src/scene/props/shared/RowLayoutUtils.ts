@@ -119,7 +119,8 @@ function buildAisleOutwardTraversalColumns(
     shelfSpacingX: number,
     centralAisleWidthX: number
 ): number[] {
-    return Array.from({ length: actualCount }, (_, offset) => startCol + offset)
+    const columnAtOffset = (_: unknown, offset: number) => startCol + offset
+    return Array.from({ length: actualCount }, columnAtOffset)
         .sort((leftColumn, rightColumn) => {
             const leftX = computeAisleShiftedX(leftColumn, shelvesPerRow, shelfSpacingX, centralAisleWidthX)
             const rightX = computeAisleShiftedX(rightColumn, shelvesPerRow, shelfSpacingX, centralAisleWidthX)
@@ -223,7 +224,13 @@ function computeRowShelvesForSections(sections: ReadonlyArray<Section>): Section
 
 export const RowLayout: ISectionAwareLayoutDefinition = {
     mode: 'row',
-    createStockStrategy: () => new RowStockStrategy(),
-    computeShelves: (totalShelves): ShelfInfo[] => computeRowShelfLayout(totalShelves),
-    computeShelvesForSections: (sections): SectionShelfInfo[] => computeRowShelvesForSections(sections),
+    createStockStrategy() {
+        return new RowStockStrategy()
+    },
+    computeShelves(totalShelves): ShelfInfo[] {
+        return computeRowShelfLayout(totalShelves)
+    },
+    computeShelvesForSections(sections): SectionShelfInfo[] {
+        return computeRowShelvesForSections(sections)
+    },
 }

@@ -194,17 +194,19 @@ export class SceneManager {
         this.renderer.xr.addEventListener('sessionstart', this.onXrSessionStart.bind(this))
         this.renderer.xr.addEventListener('sessionend', this.onXrSessionEnd.bind(this))
 
-        window.addEventListener('resize', () => {
-            this.camera.aspect = window.innerWidth / window.innerHeight
-            this.camera.updateProjectionMatrix()
-            this.renderer.setSize(window.innerWidth, window.innerHeight)
-            this.renderPipelineManager.setSize(window.innerWidth, window.innerHeight)
-        })
+        window.addEventListener('resize', this.handleWindowResize.bind(this))
 
         EventManager.getInstance().registerEventHandler<SettingChangedEvent>(
             AppSettingsEventTypes.Changed,
             this.onSettingChanged.bind(this)
         )
+    }
+
+    private handleWindowResize(): void {
+        this.camera.aspect = window.innerWidth / window.innerHeight
+        this.camera.updateProjectionMatrix()
+        this.renderer.setSize(window.innerWidth, window.innerHeight)
+        this.renderPipelineManager.setSize(window.innerWidth, window.innerHeight)
     }
 
     private onXrSessionStart(): void {

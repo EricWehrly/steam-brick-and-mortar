@@ -107,19 +107,13 @@ export class LightingRenderer {
 
     private setupEventListeners(): void {
         // Listen for lighting toggle events
-        this.eventManager.registerEventHandler(LightingEventTypes.Toggle, (event: CustomEvent<LightingToggleEvent>) => {
-            this.toggleLighting(event.detail.enabled)
-        })
+        this.eventManager.registerEventHandler(LightingEventTypes.Toggle, this.handleLightingToggle.bind(this))
 
         // Listen for debug visualization toggle events
-        this.eventManager.registerEventHandler(LightingEventTypes.DebugToggle, (event: CustomEvent<LightingDebugToggleEvent>) => {
-            this.toggleDebugVisualization(event.detail.enabled)
-        })
+        this.eventManager.registerEventHandler(LightingEventTypes.DebugToggle, this.handleDebugVisualizationToggle.bind(this))
 
         // Listen for lighting quality change events
-        this.eventManager.registerEventHandler(LightingEventTypes.QualityChanged, (event: CustomEvent<LightingQualityChangedEvent>) => {
-            this.updateLightingQuality(event.detail.quality)
-        })
+        this.eventManager.registerEventHandler(LightingEventTypes.QualityChanged, this.handleLightingQualityChanged.bind(this))
 
         this.eventManager.registerEventHandler<SettingChangedEvent>(
             AppSettingsEventTypes.Changed,
@@ -127,9 +121,7 @@ export class LightingRenderer {
         )
 
         // Listen for room resizing events to update lighting, including initial room build.
-        this.eventManager.registerEventHandler(RoomEventTypes.Resized, (event: CustomEvent<RoomResizedEvent>) => {
-            this.updateRoomDimensions(event.detail.dimensions, event.detail.shelfLayout)
-        })
+        this.eventManager.registerEventHandler(RoomEventTypes.Resized, this.handleRoomResized.bind(this))
 
         // Observe store-props lifecycle to drive lighting phases.
         // Use plain registerEventHandler (not override) so these fire alongside
@@ -151,6 +143,22 @@ export class LightingRenderer {
         )
         // PointLightRequested is handled by LightFactory directly — it self-registers
         // in its constructor so the factory owns all light creation, including event-driven requests.
+    }
+
+    private handleLightingToggle(event: CustomEvent<LightingToggleEvent>): void {
+        this.toggleLighting(event.detail.enabled)
+    }
+
+    private handleDebugVisualizationToggle(event: CustomEvent<LightingDebugToggleEvent>): void {
+        this.toggleDebugVisualization(event.detail.enabled)
+    }
+
+    private handleLightingQualityChanged(event: CustomEvent<LightingQualityChangedEvent>): void {
+        this.updateLightingQuality(event.detail.quality)
+    }
+
+    private handleRoomResized(event: CustomEvent<RoomResizedEvent>): void {
+        this.updateRoomDimensions(event.detail.dimensions, event.detail.shelfLayout)
     }
 
     private onGroupBrightnessChanged(event: CustomEvent<GroupBrightnessChangedEvent>): void {

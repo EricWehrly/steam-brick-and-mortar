@@ -214,9 +214,9 @@ export class SteamIntegration {
         return {
             steamClient: this.steamClient,
             gameLibrary: this.gameLibrary,
-            onLoaded: (userInput) => this.storeSteamDataAndEmitEvent(userInput),
-            onFailureFallback: () => this.loadDemoGames(),
-            isAnonymous: () => this.isAnonymous(),
+            onLoaded: this.storeSteamDataAndEmitEvent.bind(this),
+            onFailureFallback: this.loadDemoGames.bind(this),
+            isAnonymous: this.isAnonymous.bind(this),
         }
     }
 
@@ -225,15 +225,15 @@ export class SteamIntegration {
         return loadDemoLibrary({
             steamClient: this.steamClient,
             gameLibrary: this.gameLibrary,
-            onLoaded: () => this.storeSteamDataAndEmitEvent(null),
-            emitGamesInBatches: (games) => this.emitGamesInBatches(games),
+            onLoaded: this.storeSteamDataAndEmitEvent.bind(this, null),
+            emitGamesInBatches: this.emitGamesInBatches.bind(this),
         })
     }
 
     /** Thin wrapper - see ImportLibraryHandler for the actual work. */
     private async handleImportLibrary(event: CustomEvent<SteamImportLibraryEvent>): Promise<void> {
         return handleImportLibrary(event, {
-            applyLibrary: (library) => this.applyLibrary(library),
+            applyLibrary: this.applyLibrary.bind(this),
         })
     }
 

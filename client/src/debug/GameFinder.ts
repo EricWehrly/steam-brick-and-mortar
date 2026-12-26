@@ -121,10 +121,10 @@ export class GameFinder {
     private findByName(gameName: string): GameSceneObject | null {
         const searchTerm = gameName.toLowerCase()
         GameFinder.logger.debug(`🔍 Searching for game by name: "${gameName}"`)
-        const result = this.findGame((child) =>
+        const nameContainsSearchTerm = (child: THREE.Object3D): boolean =>
             child.userData?.name?.toLowerCase().includes(searchTerm) ||
             child.name?.toLowerCase().includes(searchTerm)
-        )
+        const result = this.findGame(nameContainsSearchTerm)
         if (result) {
             GameFinder.logger.debug(`✅ Found: ${result.name} at (${result.position.x.toFixed(2)}, ${result.position.y.toFixed(2)}, ${result.position.z.toFixed(2)})`)
         } else {
@@ -135,7 +135,8 @@ export class GameFinder {
 
     private findByAppId(appid: number | string): GameSceneObject | null {
         GameFinder.logger.debug(`🔍 Searching for game by appid: ${appid}`)
-        const result = this.findGame((child) => child.userData?.appid === appid)
+        const hasRequestedAppId = (child: THREE.Object3D): boolean => child.userData?.appid === appid
+        const result = this.findGame(hasRequestedAppId)
         if (result) {
             GameFinder.logger.debug(`✅ Found: ${result.name} (${result.appid})`)
         } else {
@@ -250,11 +251,11 @@ export class GameFinder {
 
 export function initializeGameFinderOnStart(): void {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ;(window as any).findGame = (identifier: string | number) => GameFinder.find(identifier)
+    ;(window as any).findGame = function findGame(identifier: string | number) { return GameFinder.find(identifier) }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ;(window as any).findAllGames = () => GameFinder.findAll()
+    ;(window as any).findAllGames = function findAllGames() { return GameFinder.findAll() }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ;(window as any).nameAllGames = () => GameFinder.listAllGameNames()
+    ;(window as any).nameAllGames = function nameAllGames() { return GameFinder.listAllGameNames() }
 }
 
 EventManager.getInstance().registerEventHandler(GameEventTypes.Start, initializeGameFinderOnStart)

@@ -201,7 +201,8 @@ export class PauseMenuManager {
         })
 
         this.addTopLevelTabId(group.id)
-        this.createTopLevelTab(group.id, group.title, group.icon, () => this.showPanel(group.id))
+        const showTabGroup = (): void => this.showPanel(group.id)
+        this.createTopLevelTab(group.id, group.title, group.icon, showTabGroup)
     }
 
     registerDefaultPanels(): void {
@@ -341,11 +342,12 @@ export class PauseMenuManager {
     }
 
     private restoreScrollPosition(panelId: string): void {
-        requestAnimationFrame(() => {
+        const applySavedScrollPosition = (): void => {
             const content = document.getElementById('pause-menu-content')
             if (!content) return
             content.scrollTop = this.scrollPositionByPanelId.get(panelId) ?? 0
-        })
+        }
+        requestAnimationFrame(applySavedScrollPosition)
     }
 
     getState(): PauseMenuState {
@@ -407,15 +409,17 @@ export class PauseMenuManager {
         // Setup close button
         const closeBtn = this.overlay.querySelector('#pause-menu-close')
         if (closeBtn) {
-            closeBtn.addEventListener('click', () => this.close())
+            closeBtn.addEventListener('click', this.close.bind(this))
         }
 
         // Setup overlay click to close
-        this.overlay.addEventListener('click', (e) => {
-            if (e.target === this.overlay) {
-                this.close()
-            }
-        })
+        this.overlay.addEventListener('click', this.closeOnBackdropClick.bind(this))
+    }
+
+    private closeOnBackdropClick(e: Event): void {
+        if (e.target === this.overlay) {
+            this.close()
+        }
     }
 
     private setupTabsScrolling(): void {
@@ -424,7 +428,8 @@ export class PauseMenuManager {
     }
 
     private createPanelTab(panel: PauseMenuPanel): void {
-        this.createTopLevelTab(panel.id, panel.title, panel.icon, () => this.showPanel(panel.id))
+        const showTabPanel = (): void => this.showPanel(panel.id)
+        this.createTopLevelTab(panel.id, panel.title, panel.icon, showTabPanel)
     }
 
     private createTopLevelTab(tabId: string, title: string, icon: string, onClick: () => void): void {
@@ -484,12 +489,13 @@ export class PauseMenuManager {
         const tabsContainer = document.getElementById(containerId)
         if (!tabsContainer) return
 
-        tabsContainer.addEventListener('wheel', (e) => {
+        const scrollTabsSideways = (e: WheelEvent): void => {
             if (e.deltaY !== 0) {
                 e.preventDefault()
                 tabsContainer.scrollLeft += e.deltaY
             }
-        }, { passive: false })
+        }
+        tabsContainer.addEventListener('wheel', scrollTabsSideways, { passive: false })
     }
 
     private addTopLevelTabId(tabId: string): void {
@@ -546,7 +552,8 @@ export class PauseMenuManager {
             subtab.id = `subtab-${childPanelId}`
             subtab.className = 'pause-menu-subtab'
             subtab.innerHTML = `${panel.icon} ${panel.title}`
-            subtab.addEventListener('click', () => this.showPanel(childPanelId))
+            const showSubtabPanel = (): void => this.showPanel(childPanelId)
+            subtab.addEventListener('click', showSubtabPanel)
             subtabsContainer.appendChild(subtab)
         })
     }

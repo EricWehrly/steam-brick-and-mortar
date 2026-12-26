@@ -133,7 +133,7 @@ let canvasWidth = 0
 let canvasHeight = 0
 
 // Global error handler
-ctx.onerror = (event: ErrorEvent): boolean => {
+function reportWorkerScriptError(event: ErrorEvent): boolean {
     console.error('Worker script error:', event)
     ctx.postMessage({
         type: 'TEXTURE_ERROR',
@@ -142,6 +142,8 @@ ctx.onerror = (event: ErrorEvent): boolean => {
     } satisfies TextureProcessingError)
     return true
 }
+
+ctx.onerror = reportWorkerScriptError
 
 /**
  * Initialize or reuse offscreen canvas for the given dimensions
@@ -340,7 +342,8 @@ async function decodeArtworkPack(
  */
 async function fetchImage(url: string, timeout: number = 10000): Promise<Blob> {
     const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), timeout)
+    const abortFetch = () => controller.abort()
+    const timeoutId = setTimeout(abortFetch, timeout)
     
     try {
         const response = await fetch(url, {
@@ -367,7 +370,7 @@ async function fetchImage(url: string, timeout: number = 10000): Promise<Blob> {
     }
 }
 
-ctx.onmessage = async (event: MessageEvent<WorkerMessage>): Promise<void> => {
+async function handleTextureRequest(event: MessageEvent<WorkerMessage>): Promise<void> {
     const { type, messageId } = event.data
     const startTime = performance.now()
     
@@ -486,3 +489,5 @@ ctx.onmessage = async (event: MessageEvent<WorkerMessage>): Promise<void> => {
         ctx.postMessage(errorResult)
     }
 }
+
+ctx.onmessage = handleTextureRequest

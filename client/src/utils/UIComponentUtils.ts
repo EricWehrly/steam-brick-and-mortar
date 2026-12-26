@@ -104,27 +104,30 @@ export class UIComponentUtils {
         }
 
         if (config.onInput) {
-            slider.addEventListener('input', (e) => {
+            const applyDraggedValue = (e: Event) => {
                 const value = parseFloat((e.target as HTMLInputElement).value)
                 updateDisplay(value)
                 if (config.onInput) {
                     config.onInput(value)
                 }
-            })
+            }
+            slider.addEventListener('input', applyDraggedValue)
         } else {
-            slider.addEventListener('input', (e) => {
+            const showDraggedValue = (e: Event) => {
                 const value = parseFloat((e.target as HTMLInputElement).value)
                 updateDisplay(value)
-            })
+            }
+            slider.addEventListener('input', showDraggedValue)
         }
 
         if (config.onChange) {
-            slider.addEventListener('change', (e) => {
+            const commitSliderValue = (e: Event) => {
                 const value = parseFloat((e.target as HTMLInputElement).value)
                 if (config.onChange) {
                     config.onChange(value)
                 }
-            })
+            }
+            slider.addEventListener('change', commitSliderValue)
         }
     }
 
@@ -144,9 +147,10 @@ export class UIComponentUtils {
         const toggle = container.querySelector(`#${config.toggleId}`) as HTMLInputElement
         if (!toggle) return
 
-        toggle.addEventListener('change', (e) => {
+        const reportCheckedState = (e: Event) => {
             config.onChange((e.target as HTMLInputElement).checked)
-        })
+        }
+        toggle.addEventListener('change', reportCheckedState)
     }
 
     static setupToggles(
@@ -188,9 +192,10 @@ export class UIComponentUtils {
         buttons.forEach(button => {
             const value = (button as HTMLElement).dataset[dataAttribute] as T
             if (value !== undefined) {
-                button.addEventListener('click', () => {
+                const reportButtonValue = () => {
                     onClick(value, button as HTMLElement)
-                })
+                }
+                button.addEventListener('click', reportButtonValue)
             }
         })
     }
@@ -203,7 +208,7 @@ export class UIComponentUtils {
     ): void {
         if (!container) return
 
-        container.addEventListener('click', (event) => {
+        const routeDelegatedClick = (event: Event) => {
             const target = event.target as HTMLElement | null
             const button = target?.closest(selector) as HTMLElement | null
             if (!button) {
@@ -216,7 +221,8 @@ export class UIComponentUtils {
             }
 
             onClick(value, button)
-        })
+        }
+        container.addEventListener('click', routeDelegatedClick)
     }
 
     static setupSelect<T = string>(
@@ -228,11 +234,12 @@ export class UIComponentUtils {
         const select = container.querySelector(`#${config.selectId}`) as HTMLSelectElement
         if (!select) return
 
-        select.addEventListener('change', (e) => {
+        const applySelection = (e: Event) => {
             const rawValue = (e.target as HTMLSelectElement).value
             const value = config.parseValue ? config.parseValue(rawValue) : rawValue as T
             config.onChange(value)
-        })
+        }
+        select.addEventListener('change', applySelection)
     }
 
     static setupSelects<T = string>(
@@ -254,19 +261,21 @@ export class UIComponentUtils {
         if (!config.onInput && !config.onChange) return
 
         if (config.onInput) {
-            input.addEventListener('input', (e) => {
+            const forwardTypedValue = (e: Event) => {
                 const rawValue = (e.target as HTMLInputElement).value
                 const value = config.parseValue ? config.parseValue(rawValue) : rawValue as T
                 config.onInput?.(value)
-            })
+            }
+            input.addEventListener('input', forwardTypedValue)
         }
 
         if (config.onChange) {
-            input.addEventListener('change', (e) => {
+            const commitTypedValue = (e: Event) => {
                 const rawValue = (e.target as HTMLInputElement).value
                 const value = config.parseValue ? config.parseValue(rawValue) : rawValue as T
                 config.onChange?.(value)
-            })
+            }
+            input.addEventListener('change', commitTypedValue)
         }
     }
 

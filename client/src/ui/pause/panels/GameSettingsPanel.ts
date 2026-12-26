@@ -23,6 +23,8 @@ import type { SteamCacheClearEvent } from '../../../types/InteractionEvents'
 
 const GAME_SETTINGS_NAME = `${APP_ID}-game-settings`
 
+const parseWholeNumber = (rawValue: string): number => parseInt(rawValue, 10)
+
 export interface SteamSettings {
     // Steam Profile Settings (autoLoadProfile moved to AppSettings)
     saveProfileHistory: boolean
@@ -119,108 +121,132 @@ export class GameSettingsPanel extends PauseMenuPanel {
     }
 
     private attachCheckboxEvents(): void {
+        const persistAutoLoadProfile = (checked: boolean): void => {
+            this.appSettings.setSetting('autoLoadProfile', checked, EventSource.UI)
+            console.log(`🎮 App setting updated: autoLoadProfile = ${checked}`)
+        }
+
+        const persistDevelopmentMode = (checked: boolean): void => {
+            this.appSettings.setSetting('developmentMode', checked, EventSource.UI)
+            console.log(`🎮 App setting updated: developmentMode = ${checked}`)
+        }
+
+        const persistSaveProfileHistory = (checked: boolean): void => this.updateSetting('saveProfileHistory', checked)
+        const persistShowUnplayedGames = (checked: boolean): void => this.updateSetting('showUnplayedGames', checked)
+        const persistShowHiddenGames = (checked: boolean): void => this.updateSetting('showHiddenGames', checked)
+        const persistLoadArtworkAutomatically = (checked: boolean): void => this.updateSetting('loadArtworkAutomatically', checked)
+        const persistCacheGameData = (checked: boolean): void => this.updateSetting('cacheGameData', checked)
+
+        const persistEnableLabels = (checked: boolean): void => {
+            this.appSettings.setSetting('enableLabels', checked, EventSource.UI)
+            console.log(`⚡ Feature flag updated: enableLabels = ${checked} (restart required)`)
+        }
+
+        const persistEnableStickers = (checked: boolean): void => {
+            this.appSettings.setSetting('enableStickers', checked, EventSource.UI)
+            console.log(`⚡ Feature flag updated: enableStickers = ${checked} (restart required)`)
+        }
+
+        const persistEnableArtwork = (checked: boolean): void => {
+            this.appSettings.setSetting('enableArtwork', checked, EventSource.UI)
+            console.log(`⚡ Feature flag updated: enableArtwork = ${checked} (restart required)`)
+        }
+
+        const persistShowCompassRose = (checked: boolean): void => {
+            this.appSettings.setSetting('showCompassRose', checked, EventSource.UI)
+            console.log(`🎮 App setting updated: showCompassRose = ${checked}`)
+        }
+
+        const setShelfIndicesVisible = (checked: boolean): void => {
+            const event = checked ? StorePropsEventTypes.EnableShelfIndices : StorePropsEventTypes.DisableShelfIndices
+            EventManager.getInstance().emit(event, {})
+            console.log(`🔍 Shelf unit indices ${checked ? 'enabled' : 'disabled'}`)
+        }
+
         UIComponentUtils.setupToggles(document.body, [
             {
                 toggleId: 'auto-load-profile',
-                onChange: (checked) => {
-                    this.appSettings.setSetting('autoLoadProfile', checked, EventSource.UI)
-                    console.log(`🎮 App setting updated: autoLoadProfile = ${checked}`)
-                }
+                onChange: persistAutoLoadProfile
             },
             {
                 toggleId: 'dev-mode-toggle',
-                onChange: (checked) => {
-                    this.appSettings.setSetting('developmentMode', checked, EventSource.UI)
-                    console.log(`🎮 App setting updated: developmentMode = ${checked}`)
-                }
+                onChange: persistDevelopmentMode
             },
             {
                 toggleId: 'save-profile-history',
-                onChange: (checked) => this.updateSetting('saveProfileHistory', checked)
+                onChange: persistSaveProfileHistory
             },
             {
                 toggleId: 'show-unplayed',
-                onChange: (checked) => this.updateSetting('showUnplayedGames', checked)
+                onChange: persistShowUnplayedGames
             },
             {
                 toggleId: 'show-hidden',
-                onChange: (checked) => this.updateSetting('showHiddenGames', checked)
+                onChange: persistShowHiddenGames
             },
             {
                 toggleId: 'load-artwork-auto',
-                onChange: (checked) => this.updateSetting('loadArtworkAutomatically', checked)
+                onChange: persistLoadArtworkAutomatically
             },
             {
                 toggleId: 'cache-game-data',
-                onChange: (checked) => this.updateSetting('cacheGameData', checked)
+                onChange: persistCacheGameData
             },
             // Performance Feature Flags
             {
                 toggleId: 'enable-labels',
-                onChange: (checked) => {
-                    this.appSettings.setSetting('enableLabels', checked, EventSource.UI)
-                    console.log(`⚡ Feature flag updated: enableLabels = ${checked} (restart required)`)
-                }
+                onChange: persistEnableLabels
             },
             {
                 toggleId: 'enable-stickers',
-                onChange: (checked) => {
-                    this.appSettings.setSetting('enableStickers', checked, EventSource.UI)
-                    console.log(`⚡ Feature flag updated: enableStickers = ${checked} (restart required)`)
-                }
+                onChange: persistEnableStickers
             },
             {
                 toggleId: 'enable-artwork',
-                onChange: (checked) => {
-                    this.appSettings.setSetting('enableArtwork', checked, EventSource.UI)
-                    console.log(`⚡ Feature flag updated: enableArtwork = ${checked} (restart required)`)
-                }
+                onChange: persistEnableArtwork
             },
             // Debug Tools
             {
                 toggleId: 'show-compass-rose',
-                onChange: (checked) => {
-                    this.appSettings.setSetting('showCompassRose', checked, EventSource.UI)
-                    console.log(`🎮 App setting updated: showCompassRose = ${checked}`)
-                }
+                onChange: persistShowCompassRose
             },
             {
                 toggleId: 'show-shelf-indices',
-                onChange: (checked) => {
-                    const event = checked ? StorePropsEventTypes.EnableShelfIndices : StorePropsEventTypes.DisableShelfIndices
-                    EventManager.getInstance().emit(event, {})
-                    console.log(`🔍 Shelf unit indices ${checked ? 'enabled' : 'disabled'}`)
-                }
+                onChange: setShelfIndicesVisible
             }
         ])
     }
 
     private attachSelectEvents(): void {
+        const persistSortOrder = (value: SteamSettings['defaultSortOrder']): void => this.updateSetting('defaultSortOrder', value)
+        const persistArtworkQuality = (value: SteamSettings['artworkQuality']): void => this.updateSetting('artworkQuality', value)
+
         UIComponentUtils.setupSelects(document.body, [
             {
                 selectId: 'default-sort-order',
-                onChange: (value: SteamSettings['defaultSortOrder']) => 
-                    this.updateSetting('defaultSortOrder', value)
+                onChange: persistSortOrder
             },
             {
                 selectId: 'artwork-quality',
-                onChange: (value: SteamSettings['artworkQuality']) => 
-                    this.updateSetting('artworkQuality', value)
+                onChange: persistArtworkQuality
             }
         ])
     }
 
     private attachInputEvents(): void {
+        const persistMinimumPlaytime = (value: number): void => this.updateSetting('minimumPlaytime', value)
+        const persistMaxConcurrentLoads = (value: number): void => this.updateSetting('maxConcurrentLoads', value)
+
         UIComponentUtils.setupInputs(document.body, [
             {
                 inputId: 'minimum-playtime',
-                parseValue: (v) => parseInt(v, 10),
-                onChange: (value) => this.updateSetting('minimumPlaytime', value)
+                parseValue: parseWholeNumber,
+                onChange: persistMinimumPlaytime
             },
             {
                 inputId: 'max-concurrent-loads',
-                parseValue: (v) => parseInt(v, 10),
-                onChange: (value) => this.updateSetting('maxConcurrentLoads', value)
+                parseValue: parseWholeNumber,
+                onChange: persistMaxConcurrentLoads
             }
         ])
     }

@@ -15,6 +15,8 @@ import { UIComponentUtils } from '../../../utils/UIComponentUtils'
 import controlsPanelTemplate from '../templates/controls-panel.html?raw'
 import '../../../styles/pause-menu/controls-panel.css'
 
+const formatSensitivity = (multiplier: number): string => `${multiplier.toFixed(1)}x`
+
 export class ControlsPanel extends PauseMenuPanel {
     readonly id = 'controls'
     readonly title = 'Input'
@@ -28,7 +30,9 @@ export class ControlsPanel extends PauseMenuPanel {
     constructor(config: PauseMenuPanelConfig = {}) {
         super(config)
         this.bindingCapture = new InputBindingCapture({
-            getActiveProfile: () => InputManager.getActiveInstance()?.profileService.getActiveProfile() ?? null,
+            getActiveProfile() {
+                return InputManager.getActiveInstance()?.profileService.getActiveProfile() ?? null
+            },
             onCaptured: this.handleBindingCaptured.bind(this),
             onStatusUpdate: this.updateCaptureStatus.bind(this)
         })
@@ -46,7 +50,9 @@ export class ControlsPanel extends PauseMenuPanel {
 
         UIComponentUtils.setupSelect<InputProfileIdValue>(panel, {
             selectId: 'input-device-select',
-            parseValue: (rawValue) => rawValue as InputProfileIdValue,
+            parseValue(rawValue) {
+                return rawValue as InputProfileIdValue
+            },
             onChange: this.handleProfileSelectionChange.bind(this)
         })
 
@@ -67,26 +73,26 @@ export class ControlsPanel extends PauseMenuPanel {
 
         UIComponentUtils.setupToggle(panel, {
             toggleId: 'input-look-invert-mouse',
-            onChange: (checked) => this.appSettings.setSetting('inputLookInvertMouse', checked, EventSource.UI)
+            onChange: this.handleMouseLookInvertToggle.bind(this)
         })
 
         UIComponentUtils.setupToggle(panel, {
             toggleId: 'input-look-invert-gamepad',
-            onChange: (checked) => this.appSettings.setSetting('inputLookInvertGamepad', checked, EventSource.UI)
+            onChange: this.handleGamepadLookInvertToggle.bind(this)
         })
 
         UIComponentUtils.setupSliders(panel, [
             {
                 sliderId: 'input-look-sensitivity-mouse',
                 valueDisplayId: 'input-look-sensitivity-mouse-value',
-                formatDisplay: (v) => `${v.toFixed(1)}x`,
-                onInput: (value) => this.appSettings.setSetting('inputLookSensitivityMouse', value, EventSource.UI)
+                formatDisplay: formatSensitivity,
+                onInput: this.handleMouseLookSensitivityInput.bind(this)
             },
             {
                 sliderId: 'input-look-sensitivity-gamepad',
                 valueDisplayId: 'input-look-sensitivity-gamepad-value',
-                formatDisplay: (v) => `${v.toFixed(1)}x`,
-                onInput: (value) => this.appSettings.setSetting('inputLookSensitivityGamepad', value, EventSource.UI)
+                formatDisplay: formatSensitivity,
+                onInput: this.handleGamepadLookSensitivityInput.bind(this)
             }
         ])
 
@@ -95,11 +101,11 @@ export class ControlsPanel extends PauseMenuPanel {
             onClick: this.handleResetProfileClick.bind(this)
         })
 
-        UIComponentUtils.setupDelegatedDataButtons<string>(
+        UIComponentUtils.setupDelegatedDataButtons<InputActionId>(
             panel,
             '[data-input-edit-action]',
             'inputEditAction',
-            (rawActionId) => this.handleEditActionClick(rawActionId as InputActionId)
+            this.handleEditActionClick.bind(this)
         )
 
         if (!this.deviceListenerRegistered) {
@@ -152,6 +158,22 @@ export class ControlsPanel extends PauseMenuPanel {
 
     private handleGamepadReticleEnabledToggle(checked: boolean): void {
         this.appSettings.setSetting('inputGamepadReticleEnabled', checked, EventSource.UI)
+    }
+
+    private handleMouseLookInvertToggle(checked: boolean): void {
+        this.appSettings.setSetting('inputLookInvertMouse', checked, EventSource.UI)
+    }
+
+    private handleGamepadLookInvertToggle(checked: boolean): void {
+        this.appSettings.setSetting('inputLookInvertGamepad', checked, EventSource.UI)
+    }
+
+    private handleMouseLookSensitivityInput(value: number): void {
+        this.appSettings.setSetting('inputLookSensitivityMouse', value, EventSource.UI)
+    }
+
+    private handleGamepadLookSensitivityInput(value: number): void {
+        this.appSettings.setSetting('inputLookSensitivityGamepad', value, EventSource.UI)
     }
 
     private handleResetProfileClick(): void {
@@ -255,13 +277,13 @@ export class ControlsPanel extends PauseMenuPanel {
         UIComponentUtils.updateSliderValue(
             panel, 'input-look-sensitivity-mouse', 'input-look-sensitivity-mouse-value',
             this.appSettings.getSetting('inputLookSensitivityMouse'),
-            (v) => `${v.toFixed(1)}x`
+            formatSensitivity
         )
 
         UIComponentUtils.updateSliderValue(
             panel, 'input-look-sensitivity-gamepad', 'input-look-sensitivity-gamepad-value',
             this.appSettings.getSetting('inputLookSensitivityGamepad'),
-            (v) => `${v.toFixed(1)}x`
+            formatSensitivity
         )
     }
 
@@ -329,24 +351,32 @@ export class ControlsPanel extends PauseMenuPanel {
         UIComponentUtils.renderTable(panel, {
             tbodyId: 'input-mapping-tbody',
             rows,
-            rowClassName: (row) => row.duplicateWarning ? 'has-binding-warning' : undefined,
+            rowClassName(row) {
+                return row.duplicateWarning ? 'has-binding-warning' : undefined
+            },
             columns: [
                 {
                     key: 'action',
-                    renderCell: (row) => row.label
+                    renderCell(row) {
+                        return row.label
+                    }
                 },
                 {
                     key: 'binding',
-                    renderCell: (row) => `
+                    renderCell(row) {
+                        return `
                         <div>${row.bindingText}</div>
                         ${row.duplicateWarning ? `<div class="input-binding-warning">Warning: ${row.duplicateWarning}</div>` : ''}
                     `
+                    }
                 },
                 {
                     key: 'edit',
-                    renderCell: (row) => row.canEdit
-                        ? `<button type="button" data-input-edit-action="${row.actionId}">Edit</button>`
-                        : '<span>Locked</span>'
+                    renderCell(row) {
+                        return row.canEdit
+                            ? `<button type="button" data-input-edit-action="${row.actionId}">Edit</button>`
+                            : '<span>Locked</span>'
+                    }
                 }
             ]
         })

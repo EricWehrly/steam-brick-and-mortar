@@ -282,27 +282,27 @@ export class Logger {
     }
     
     // Return wrapper functions that preserve call stack by using console.X.bind()
-    // The key is to avoid arrow functions - use function expressions that delegate immediately
+    // The key is to avoid arrow functions - use methods that delegate immediately
     return {
-      error: function(...args: unknown[]) {
+      error(...args: unknown[]) {
         shouldLog(LogLevel.ERROR) && console.error(formatPrefix(), 'ERROR', ...args)
       },
-      warn: function(...args: unknown[]) {
+      warn(...args: unknown[]) {
         shouldLog(LogLevel.WARN) && console.warn(formatPrefix(), 'WARN', ...args)
       },
-      info: function(...args: unknown[]) {
+      info(...args: unknown[]) {
         shouldLog(LogLevel.INFO) && console.log(formatPrefix(), 'INFO', ...args)
       },
-      debug: function(...args: unknown[]) {
+      debug(...args: unknown[]) {
         shouldLog(LogLevel.DEBUG) && console.debug(formatPrefix(), 'DEBUG', ...args)
       },
-      lifecycle: function(...args: unknown[]) {
+      lifecycle(...args: unknown[]) {
         shouldLog(LogLevel.DEBUG, LogCategory.LIFECYCLE) && console.debug(formatPrefix(), 'LIFE', ...args)
       },
-      runtime: function(...args: unknown[]) {
+      runtime(...args: unknown[]) {
         shouldLog(LogLevel.DEBUG, LogCategory.RUNTIME) && console.debug(formatPrefix(), 'RT', ...args)
       },
-      trace: function(...args: unknown[]) {
+      trace(...args: unknown[]) {
         shouldLog(LogLevel.TRACE) && console.debug(formatPrefix(), 'TRACE', ...args)
       }
     }

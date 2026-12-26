@@ -90,7 +90,7 @@ export class CategoryReferencePanel {
     public init(): void {
         this.createToggleButton()
         this.createPanel()
-        this.keyboardHandler = (e: KeyboardEvent) => {
+        const toggleOnGenreShortcut = (e: KeyboardEvent) => {
             if (
                 e.key === 'g' || e.key === 'G' &&
                 !e.ctrlKey && !e.metaKey &&
@@ -100,6 +100,7 @@ export class CategoryReferencePanel {
                 this.toggle()
             }
         }
+        this.keyboardHandler = toggleOnGenreShortcut
         document.addEventListener('keydown', this.keyboardHandler)
     }
 
@@ -109,7 +110,7 @@ export class CategoryReferencePanel {
         this.toggleButton.className = 'cat-ref-toggle-btn'
         this.toggleButton.innerHTML = '🏷️'
         this.toggleButton.title = 'Category Reference (G)'
-        this.toggleButton.addEventListener('click', () => this.toggle())
+        this.toggleButton.addEventListener('click', this.toggle.bind(this))
 
         const slot = document.getElementById('ui-right-center-group') ?? document.getElementById('ui-slot-top-right')
         if (slot) {
@@ -185,7 +186,7 @@ export class CategoryReferencePanel {
         if (this.isOpen) {
             // Wire close button each time we open (innerHTML is static so it survives)
             const closeBtn = this.container?.querySelector('.cat-ref-close')
-            closeBtn?.addEventListener('click', () => this.toggle(), { once: true })
+            closeBtn?.addEventListener('click', this.toggle.bind(this), { once: true })
         }
     }
 

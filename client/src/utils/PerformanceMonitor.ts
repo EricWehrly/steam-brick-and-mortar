@@ -209,12 +209,13 @@ export class PerformanceMonitor {
     static {
         // Setup page visibility tracking
         if (typeof document !== 'undefined') {
-            document.addEventListener('visibilitychange', () => {
+            const trackPageVisibility = () => {
                 PerformanceMonitor.isPageVisible = !document.hidden
                 if (!PerformanceMonitor.isPageVisible) {
                     PerformanceMonitor.frameStart = 0
                 }
-            })
+            }
+            document.addEventListener('visibilitychange', trackPageVisibility)
             PerformanceMonitor.isPageVisible = !document.hidden
         }
     }
@@ -322,7 +323,7 @@ export class PerformanceMonitor {
     private static scheduleNextFrame(): void {
         if (!this.isFrameTracking) return
 
-        this.rafId = requestAnimationFrame((timestamp) => {
+        const recordFrame = (timestamp: number) => {
             if (!this.isPageVisible) {
                 this.frameStart = 0
                 this.scheduleNextFrame()
@@ -349,7 +350,8 @@ export class PerformanceMonitor {
             this.frameStart = timestamp
             this.frameNumber++
             this.scheduleNextFrame()
-        })
+        }
+        this.rafId = requestAnimationFrame(recordFrame)
     }
 
     private static generateReport(): PerformanceReport {

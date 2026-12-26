@@ -40,9 +40,10 @@ export class BlockLetterSignRenderer implements ISignRenderer {
         if (this.fontLoadPromise) return this.fontLoadPromise
 
         this.fontLoadPromise = new Promise<Font>((resolve, reject) => {
+            const cacheAndResolveFont = (font: Font) => { this.font = font; resolve(font) }
             new FontLoader().load(
                 FONT_URL,
-                (font) => { this.font = font; resolve(font) },
+                cacheAndResolveFont,
                 undefined,
                 reject
             )
@@ -73,9 +74,12 @@ export class BlockLetterSignRenderer implements ISignRenderer {
 
         this.entries.set(request.uniqueIdentifier, { group, material })
 
+        const addLettersToSign = (font: Font) =>
+            this.onFontLoaded(font, request.uniqueIdentifier, text, fontSize, depth)
+        const reportSignFailure = (err: unknown) => this.onFontLoadFailed(request.uniqueIdentifier, err)
         void this.loadFont()
-            .then((font) => this.onFontLoaded(font, request.uniqueIdentifier, text, fontSize, depth))
-            .catch((err) => this.onFontLoadFailed(request.uniqueIdentifier, err))
+            .then(addLettersToSign)
+            .catch(reportSignFailure)
 
         return group
     }

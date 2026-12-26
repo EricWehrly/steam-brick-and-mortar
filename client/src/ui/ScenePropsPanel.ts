@@ -234,9 +234,12 @@ export class ScenePropsPanel {
     private openDb(): Promise<IDBDatabase> {
         return new Promise((resolve, reject) => {
             const req = indexedDB.open(DB_NAME, 1)
-            req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE)
-            req.onsuccess = () => resolve(req.result)
-            req.onerror = () => reject(req.error)
+            const createHandleStore = (): void => { req.result.createObjectStore(DB_STORE) }
+            const resolveWithDb = (): void => resolve(req.result)
+            const rejectWithOpenError = (): void => reject(req.error)
+            req.onupgradeneeded = createHandleStore
+            req.onsuccess = resolveWithDb
+            req.onerror = rejectWithOpenError
         })
     }
 
@@ -245,8 +248,10 @@ export class ScenePropsPanel {
         await new Promise<void>((resolve, reject) => {
             const tx = db.transaction(DB_STORE, 'readwrite')
             tx.objectStore(DB_STORE).put(handle, HANDLE_KEY)
-            tx.oncomplete = () => resolve()
-            tx.onerror = () => reject(tx.error)
+            const resolveWhenSaved = (): void => resolve()
+            const rejectWithSaveError = (): void => reject(tx.error)
+            tx.oncomplete = resolveWhenSaved
+            tx.onerror = rejectWithSaveError
         })
         db.close()
     }
@@ -256,9 +261,11 @@ export class ScenePropsPanel {
         const handle = await new Promise<FileSystemDirectoryHandle | null>((resolve, reject) => {
             const tx = db.transaction(DB_STORE, 'readonly')
             const req = tx.objectStore(DB_STORE).get(HANDLE_KEY)
-            req.onsuccess = () =>
+            const resolveWithSavedHandle = (): void =>
                 resolve((req.result as FileSystemDirectoryHandle | undefined) ?? null)
-            req.onerror = () => reject(req.error)
+            const rejectWithReadError = (): void => reject(req.error)
+            req.onsuccess = resolveWithSavedHandle
+            req.onerror = rejectWithReadError
         })
         db.close()
         return handle

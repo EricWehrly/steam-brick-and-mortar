@@ -44,7 +44,7 @@ export class HeapMemoryReporter {
 
         EventManager.getInstance().registerEventHandler<AllBatchesCompleteEvent>(
             GameEventTypes.AllBatchesComplete,
-            () => this.onStoreReady()
+            this.onStoreReady.bind(this)
         )
     }
 
@@ -59,7 +59,7 @@ export class HeapMemoryReporter {
         this.frameCount = 0
         this.registered = true
 
-        RenderLoopRegistry.getInstance().register(REGISTRY_ID, () => this.onFrame())
+        RenderLoopRegistry.getInstance().register(REGISTRY_ID, this.onFrame.bind(this))
 
         console.debug(
             `[HeapMemoryReporter] Baseline — heap: ${this.lastSample.usedHeapMb.toFixed(1)} MB used / ` +

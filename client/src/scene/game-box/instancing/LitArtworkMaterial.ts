@@ -133,7 +133,7 @@ export function createLitArtworkMaterial(options: LitArtworkMaterialOptions): TH
     userData.litArtworkFresnelLift = 0.15
     userData.litArtworkFresnelPower = 4.0
 
-    material.onBeforeCompile = (shader) => {
+    material.onBeforeCompile = function injectArtworkShaderChunks(shader) {
         // Bind the texture arrays and fresnel parameters as custom uniforms.
         shader.uniforms.textureArrayHigh = { value: options.highTexture }
         shader.uniforms.textureArrayMid  = { value: options.midTexture  }

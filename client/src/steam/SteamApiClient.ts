@@ -89,17 +89,19 @@ export class SteamApiClient {
         // in general (never blocks); callers that need the seeded cache (e.g. the anonymous
         // store's demo game list) await appDetailsCacheReady. No readiness event needed here -
         // AppDetailsCache.mergeMany makes any other writer racing this seed safe by construction.
+        const warnAppDetailsSeedFailed = (error: unknown) => {
+            console.warn('⚠️ [SteamApiClient] Failed to initialize app details cache:', error)
+        }
         this.appDetailsCacheReady = this.bakedCacheLoader.seedIfNeeded()
-            .catch(error => {
-                console.warn('⚠️ [SteamApiClient] Failed to initialize app details cache:', error)
-            })
+            .catch(warnAppDetailsSeedFailed)
 
         // Same fire-and-forget-but-awaitable shape as appDetailsCacheReady, for the baked F2P
         // artwork pack. getDemoGames() awaits both so first paint never races the seed.
+        const warnArtworkPackSeedFailed = (error: unknown) => {
+            console.warn('⚠️ [SteamApiClient] Failed to seed artwork pack:', error)
+        }
         this.artworkPackReady = new ArtworkPackSeeder().seedIfNeeded()
-            .catch(error => {
-                console.warn('⚠️ [SteamApiClient] Failed to seed artwork pack:', error)
-            })
+            .catch(warnArtworkPackSeedFailed)
 
         const eventManager = EventManager.getInstance();
         eventManager.registerEventHandler<SteamCacheClearEvent>(SteamEventTypes.CacheClear, this.handleCacheClear.bind(this))
@@ -188,9 +190,10 @@ export class SteamApiClient {
             if (stale) {
                 SteamApiClient.logger.info(`Cache for ${steamId} is stale (older than ${CACHED_USER_TTL / (60 * 60 * 1000)}h). Returning stale data while fetching update...`)
                 // Fire and forget
-                this.fetchAndCacheUserGames(steamId, cacheKey).catch(err => {
+                const logBackgroundRefreshFailure = (err: unknown) => {
                     SteamApiClient.logger.error(`Background refresh for ${steamId} failed:`, err)
-                })
+                }
+                this.fetchAndCacheUserGames(steamId, cacheKey).catch(logBackgroundRefreshFailure)
                 return stale
             }
         }

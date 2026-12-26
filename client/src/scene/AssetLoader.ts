@@ -26,7 +26,7 @@ export class AssetLoader {
     ): Promise<THREE.Group> {
         AssetLoader.logger.debug(`Loading model: ${path}`)
 
-        const gltf = await this.gltfLoader.loadAsync(path, (progressEvent) => {
+        const reportLoadProgress = (progressEvent: ProgressEvent): void => {
             if (onProgress && progressEvent.total > 0) {
                 onProgress({
                     loaded: progressEvent.loaded,
@@ -34,7 +34,8 @@ export class AssetLoader {
                     percentage: Math.round((progressEvent.loaded / progressEvent.total) * 100),
                 })
             }
-        })
+        }
+        const gltf = await this.gltfLoader.loadAsync(path, reportLoadProgress)
 
         const model = gltf.scene
         model.animations = gltf.animations

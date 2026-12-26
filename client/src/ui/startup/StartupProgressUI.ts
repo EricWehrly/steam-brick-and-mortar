@@ -58,38 +58,43 @@ export class StartupProgressUI {
     private registerEventListeners(): void {
         const eventManager = EventManager.getInstance()
 
-        eventManager.registerEventHandler(AppEventTypes.PhaseStarted, (e: CustomEvent<PhaseCompletedEvent>) => {
-            this.onPhaseStarted(e.detail.phase as StartupPhase)
-        })
+        eventManager.registerEventHandler(AppEventTypes.PhaseStarted, this.handlePhaseStarted.bind(this))
+        eventManager.registerEventHandler(AppEventTypes.PhaseCompleted, this.handlePhaseCompleted.bind(this))
+        eventManager.registerEventHandler(AppEventTypes.Milestone, this.handleMilestone.bind(this))
+        eventManager.registerEventHandler(AppEventTypes.DetailUpdate, this.handleDetailUpdate.bind(this))
+        eventManager.registerEventHandler(AppEventTypes.GameLoadingStarted, this.handleGameLoadingStarted.bind(this))
+        eventManager.registerEventHandler(AppEventTypes.GameLoadingPhaseChanged, this.handleGameLoadingPhaseChanged.bind(this))
+        eventManager.registerEventHandler(AppEventTypes.GameLoadingProgress, this.handleGameLoadingProgress.bind(this))
+        eventManager.registerEventHandler(AppEventTypes.StartupComplete, this.complete.bind(this))
+    }
 
-        eventManager.registerEventHandler(AppEventTypes.PhaseCompleted, (e: CustomEvent<PhaseCompletedEvent>) => {
-            this.onPhaseCompleted(e.detail.phase as StartupPhase)
-        })
+    private handlePhaseStarted(e: CustomEvent<PhaseCompletedEvent>): void {
+        this.onPhaseStarted(e.detail.phase as StartupPhase)
+    }
 
-        eventManager.registerEventHandler(AppEventTypes.Milestone, (e: CustomEvent) => {
-            this.updateMilestone((e.detail as { description: string }).description)
-        })
+    private handlePhaseCompleted(e: CustomEvent<PhaseCompletedEvent>): void {
+        this.onPhaseCompleted(e.detail.phase as StartupPhase)
+    }
 
-        eventManager.registerEventHandler(AppEventTypes.DetailUpdate, (e: CustomEvent) => {
-            this.updateDetail((e.detail as { detail: string }).detail)
-        })
+    private handleMilestone(e: CustomEvent): void {
+        this.updateMilestone((e.detail as { description: string }).description)
+    }
 
-        eventManager.registerEventHandler(AppEventTypes.GameLoadingStarted, (e: CustomEvent<GameLoadingStartedEvent>) => {
-            this.startGameLoading(e.detail.totalGames, e.detail.phase as StartupPhase)
-        })
+    private handleDetailUpdate(e: CustomEvent): void {
+        this.updateDetail((e.detail as { detail: string }).detail)
+    }
 
-        eventManager.registerEventHandler(AppEventTypes.GameLoadingPhaseChanged, (e: CustomEvent<GameLoadingPhaseChangedEvent>) => {
-            this.gameLoadingPhase = e.detail.loadingPhase
-            this.updateDetail(e.detail.detail)
-        })
+    private handleGameLoadingStarted(e: CustomEvent<GameLoadingStartedEvent>): void {
+        this.startGameLoading(e.detail.totalGames, e.detail.phase as StartupPhase)
+    }
 
-        eventManager.registerEventHandler(AppEventTypes.GameLoadingProgress, (e: CustomEvent<GameLoadingProgressEvent>) => {
-            this.updateGameLoadingProgress(e.detail.current, e.detail.total)
-        })
+    private handleGameLoadingPhaseChanged(e: CustomEvent<GameLoadingPhaseChangedEvent>): void {
+        this.gameLoadingPhase = e.detail.loadingPhase
+        this.updateDetail(e.detail.detail)
+    }
 
-        eventManager.registerEventHandler(AppEventTypes.StartupComplete, () => {
-            this.complete()
-        })
+    private handleGameLoadingProgress(e: CustomEvent<GameLoadingProgressEvent>): void {
+        this.updateGameLoadingProgress(e.detail.current, e.detail.total)
     }
 
     // -------------------------------------------------------------------------
@@ -164,9 +169,7 @@ export class StartupProgressUI {
         this.phaseText.textContent = 'Application loaded'
         this.hideDetail()
 
-        setTimeout(() => {
-            this.fadeOut()
-        }, 800)
+        setTimeout(this.fadeOut.bind(this), 800)
     }
 
     private updateProgressBar(progress: number): void {
@@ -181,7 +184,7 @@ export class StartupProgressUI {
 
     private fadeOut(): void {
         this.container.style.opacity = '0'
-        setTimeout(() => { this.remove() }, 500)
+        setTimeout(this.remove.bind(this), 500)
     }
 
     public remove(): void {

@@ -106,7 +106,7 @@ export class GameLibraryBinderUI {
         this.toggleButton.className = 'binder-toggle-btn'
         this.toggleButton.innerHTML = '📚'
         this.toggleButton.title = 'Open Game Binder (B)'
-        this.toggleButton.addEventListener('click', () => this.toggle())
+        this.toggleButton.addEventListener('click', this.toggle.bind(this))
 
         const slot = document.getElementById('ui-right-center-group') ?? document.getElementById('ui-slot-top-right')
         if (slot) {
@@ -136,32 +136,33 @@ export class GameLibraryBinderUI {
      * Setup keyboard shortcut (B key)
      */
     private setupKeyboardShortcut(): void {
-        this.keyboardHandler = (e: KeyboardEvent) => {
-            // Don't trigger if user is typing in an input
-            if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-                return
-            }
-            
-            if (e.key.toLowerCase() === 'b') {
-                e.preventDefault()
-                this.toggle()
-            }
-
-            // Arrow keys for navigation when open
-            if (this.state.isOpen) {
-                if (e.key === 'ArrowLeft') {
-                    e.preventDefault()
-                    this.prevSpread()
-                } else if (e.key === 'ArrowRight') {
-                    e.preventDefault()
-                    this.nextSpread()
-                }
-            }
-        }
-        
+        this.keyboardHandler = this.handleShortcutKeydown.bind(this)
         document.addEventListener('keydown', this.keyboardHandler)
     }
-    
+
+    private handleShortcutKeydown(e: KeyboardEvent): void {
+        // Don't trigger if user is typing in an input
+        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+            return
+        }
+
+        if (e.key.toLowerCase() === 'b') {
+            e.preventDefault()
+            this.toggle()
+        }
+
+        // Arrow keys for navigation when open
+        if (this.state.isOpen) {
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault()
+                this.prevSpread()
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault()
+                this.nextSpread()
+            }
+        }
+    }
+
     /**
      * Toggle binder open/closed
      */
@@ -414,37 +415,19 @@ export class GameLibraryBinderUI {
         // Search input with focus preservation
         const searchInput = document.getElementById('binder-search') as HTMLInputElement
         if (searchInput) {
-            searchInput.addEventListener('input', (e) => {
-                const input = e.target as HTMLInputElement
-                const pos = input.selectionStart || 0
-                this.filterGames(input.value)
-                // Restore focus after re-render
-                window.requestAnimationFrame(() => {
-                    const newInput = document.getElementById('binder-search') as HTMLInputElement
-                    if (newInput) {
-                        newInput.focus()
-                        newInput.setSelectionRange(pos, pos)
-                    }
-                })
-            })
-            
+            searchInput.addEventListener('input', this.handleSearchInput.bind(this))
+
             // Prevent keyboard shortcuts while typing in search
-            searchInput.addEventListener('keydown', (e) => {
+            const keepKeysInSearchBox = (e: KeyboardEvent): void => {
                 e.stopPropagation()
-            })
+            }
+            searchInput.addEventListener('keydown', keepKeysInSearchBox)
         }
         
         // Search clear button
         const clearBtn = document.getElementById('binder-search-clear')
         if (clearBtn && this.state.searchQuery) {
-            clearBtn.addEventListener('click', () => {
-                this.filterGames('')
-                // Focus the search input after clearing
-                window.requestAnimationFrame(() => {
-                    const input = document.getElementById('binder-search') as HTMLInputElement
-                    if (input) input.focus()
-                })
-            })
+            clearBtn.addEventListener('click', this.clearSearch.bind(this))
         }
         
         // Navigation buttons
@@ -452,23 +435,49 @@ export class GameLibraryBinderUI {
         const nextBtn = document.getElementById('binder-next')
         
         if (prevBtn) {
-            prevBtn.addEventListener('click', () => this.prevSpread())
+            prevBtn.addEventListener('click', this.prevSpread.bind(this))
         }
         if (nextBtn) {
-            nextBtn.addEventListener('click', () => this.nextSpread())
+            nextBtn.addEventListener('click', this.nextSpread.bind(this))
         }
-        
+
         // Game slot clicks
         const slots = this.container?.querySelectorAll('.game-slot[data-appid]')
         slots?.forEach(slot => {
-            slot.addEventListener('click', () => {
+            const selectSlotGame = (): void => {
                 const appid = parseInt(slot.getAttribute('data-appid') || '0')
                 const game = this.state.filteredGames.find(g => g.appid === appid)
                 if (game) {
                     this.selectGame(game)
                 }
-            })
+            }
+            slot.addEventListener('click', selectSlotGame)
         })
+    }
+
+    private handleSearchInput(e: Event): void {
+        const input = e.target as HTMLInputElement
+        const pos = input.selectionStart || 0
+        this.filterGames(input.value)
+        // Restore focus after re-render
+        const restoreSearchCaret = (): void => {
+            const newInput = document.getElementById('binder-search') as HTMLInputElement
+            if (newInput) {
+                newInput.focus()
+                newInput.setSelectionRange(pos, pos)
+            }
+        }
+        window.requestAnimationFrame(restoreSearchCaret)
+    }
+
+    private clearSearch(): void {
+        this.filterGames('')
+        // Focus the search input after clearing
+        const focusSearchInput = (): void => {
+            const input = document.getElementById('binder-search') as HTMLInputElement
+            if (input) input.focus()
+        }
+        window.requestAnimationFrame(focusSearchInput)
     }
     
     /**
@@ -524,11 +533,11 @@ export class GameLibraryBinderUI {
         const game = this.state.selectedGame
         if (!game) return
 
-        this.detailPanel.show(game, {
-            onClose: () => {
-                this.state.selectedGame = null
-            }
-        })
+        this.detailPanel.show(game, { onClose: this.clearSelectedGame })
+    }
+
+    private readonly clearSelectedGame = (): void => {
+        this.state.selectedGame = null
     }
     
     

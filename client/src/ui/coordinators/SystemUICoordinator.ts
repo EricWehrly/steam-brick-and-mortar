@@ -366,10 +366,11 @@ export class SystemUICoordinator {
         }
 
         if (this.appSettings.getSetting('inputMouseLockEnabled')) {
-            void this.rendererDomElement.requestPointerLock()?.catch(() => {
+            const ignorePointerLockRejection = (): void => {
                 // Browsers can reject this (e.g. transient-activation cooldown after a recent
                 // exit, or the document losing focus) - non-fatal, just means the cursor stays free.
-            })
+            }
+            void this.rendererDomElement.requestPointerLock()?.catch(ignorePointerLockRejection)
         }
     }
 

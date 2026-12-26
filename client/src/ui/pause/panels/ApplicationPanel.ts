@@ -43,6 +43,10 @@ export class ApplicationPanel extends PauseMenuPanel {
         this.eventManager = eventManager
     }
 
+    private readonly onAutoSaveToggled = (checked: boolean): void => {
+        this.updateSetting('autoSave', checked)
+    }
+
     private readonly onMirrorHeadsetToggled = (checked: boolean): void => {
         this.updateSetting('mirrorHeadsetToWindow', checked)
     }
@@ -65,7 +69,7 @@ export class ApplicationPanel extends PauseMenuPanel {
         UIComponentUtils.setupToggles(this.container, [
             {
                 toggleId: 'auto-save-toggle',
-                onChange: (checked) => this.updateSetting('autoSave', checked)
+                onChange: this.onAutoSaveToggled
             },
             {
                 toggleId: 'mirror-headset-toggle',

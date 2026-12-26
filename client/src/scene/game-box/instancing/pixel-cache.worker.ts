@@ -132,17 +132,21 @@ function openDatabase(dbName: string, version?: number): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
         const request = version == null ? indexedDB.open(dbName) : indexedDB.open(dbName, version)
 
-        request.onerror = () => {
+        const rejectOpenError = () => {
             reject(new Error(`Failed to open IndexedDB: ${request.error?.message}`))
         }
 
-        request.onblocked = () => {
+        const rejectBlockedOpen = () => {
             reject(new Error('Failed to open IndexedDB: open request was blocked by another tab/session'))
         }
 
-        request.onsuccess = () => {
+        const resolveOpenedDatabase = () => {
             resolve(request.result)
         }
+
+        request.onerror = rejectOpenError
+        request.onblocked = rejectBlockedOpen
+        request.onsuccess = resolveOpenedDatabase
     })
 }
 
@@ -161,15 +165,15 @@ async function ensureStoreExists(dbName: string): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
         const request = indexedDB.open(dbName, nextVersion)
 
-        request.onerror = () => {
+        const rejectUpgradeError = () => {
             reject(new Error(`Failed to upgrade IndexedDB schema: ${request.error?.message}`))
         }
 
-        request.onblocked = () => {
+        const rejectBlockedUpgrade = () => {
             reject(new Error('Failed to upgrade IndexedDB schema: request was blocked by another tab/session'))
         }
 
-        request.onupgradeneeded = (event) => {
+        const createMissingStore = (event: IDBVersionChangeEvent) => {
             const database = (event.target as IDBOpenDBRequest).result
             if (!database.objectStoreNames.contains(storeName)) {
                 const objectStore = database.createObjectStore(storeName, { keyPath: 'url' })
@@ -177,9 +181,14 @@ async function ensureStoreExists(dbName: string): Promise<IDBDatabase> {
             }
         }
 
-        request.onsuccess = () => {
+        const resolveUpgradedDatabase = () => {
             resolve(request.result)
         }
+
+        request.onerror = rejectUpgradeError
+        request.onblocked = rejectBlockedUpgrade
+        request.onupgradeneeded = createMissingStore
+        request.onsuccess = resolveUpgradedDatabase
     })
 }
 
@@ -197,17 +206,20 @@ async function getPixelData(url: string, version: number): Promise<CachedPixelDa
         const store = transaction.objectStore(storeName)
         const request = store.get(url)
         
-        request.onerror = () => resolve(null)
-        request.onsuccess = () => {
+        const resolveReadFailure = () => resolve(null)
+        const resolveIfCurrentVersion = () => {
             const cached = request.result as CachedPixelData | undefined
-            
+
             if (cached?.version !== version) {
                 resolve(null)
                 return
             }
-            
+
             resolve(cached)
         }
+
+        request.onerror = resolveReadFailure
+        request.onsuccess = resolveIfCurrentVersion
     })
 }
 
@@ -220,7 +232,7 @@ function queueWrite(entry: CachedPixelData): void {
     }
     
     if (!flushTimer) {
-        flushTimer = setTimeout(() => flushWriteQueue(), FLUSH_INTERVAL_MS)
+        flushTimer = setTimeout(flushWriteQueue, FLUSH_INTERVAL_MS)
     }
 }
 
@@ -251,9 +263,10 @@ async function clearCache(): Promise<void> {
         const transaction = db!.transaction(storeName, 'readwrite')
         const store = transaction.objectStore(storeName)
         const request = store.clear()
-        
-        request.onerror = () => resolve()
-        request.onsuccess = () => resolve()
+
+        const finishClear = () => resolve()
+        request.onerror = finishClear
+        request.onsuccess = finishClear
     })
 }
 
@@ -264,9 +277,10 @@ async function deleteEntry(url: string): Promise<void> {
         const transaction = db!.transaction(storeName, 'readwrite')
         const store = transaction.objectStore(storeName)
         const request = store.delete(url)
-        
-        request.onerror = () => resolve()
-        request.onsuccess = () => resolve()
+
+        const finishDelete = () => resolve()
+        request.onerror = finishDelete
+        request.onsuccess = finishDelete
     })
 }
 
@@ -278,19 +292,22 @@ async function getStats(): Promise<{ count: number; estimatedMB: number }> {
         const store = transaction.objectStore(storeName)
         const countRequest = store.count()
         
-        countRequest.onerror = () => resolve({ count: 0, estimatedMB: 0 })
-        countRequest.onsuccess = () => {
+        const resolveEmptyStats = () => resolve({ count: 0, estimatedMB: 0 })
+        const resolveCountedStats = () => {
             const count = countRequest.result
             // Estimate: 300×450×4 = 540KB per entry + ~100 bytes overhead
             const estimatedMB = (count * (540 * 1024 + 100)) / (1024 * 1024)
             resolve({ count, estimatedMB })
         }
+
+        countRequest.onerror = resolveEmptyStats
+        countRequest.onsuccess = resolveCountedStats
     })
 }
 
 // === Message Handler ===
 
-ctx.onmessage = async (event: MessageEvent<WorkerInMessage>) => {
+async function handleCacheRequest(event: MessageEvent<WorkerInMessage>): Promise<void> {
     const message = event.data
     
     switch (message.type) {
@@ -390,8 +407,12 @@ ctx.onmessage = async (event: MessageEvent<WorkerInMessage>) => {
     }
 }
 
+ctx.onmessage = handleCacheRequest
+
 // Global error handler
-ctx.onerror = (event: ErrorEvent): boolean => {
+function logWorkerError(event: ErrorEvent): boolean {
     console.error('PixelCacheWorker error:', event.message)
     return true
 }
+
+ctx.onerror = logWorkerError

@@ -122,8 +122,12 @@ export class InstancedShelfRenderer implements IInstancedRenderer {
     private meshesAddedToScene = false
     private sceneInsertCancelled = false
 
-    private readonly boundHandleShelfReady: (event: CustomEvent<ShelfReadyEvent>) => void
-    private readonly boundHandleShelfUnitRepositionRequested: (event: CustomEvent<ShelfUnitRepositionRequestedEvent>) => void
+    private readonly boundHandleShelfReady = (event: CustomEvent<ShelfReadyEvent>): void => {
+        this.handleShelfReady(event.detail)
+    }
+    private readonly boundHandleShelfUnitRepositionRequested = (event: CustomEvent<ShelfUnitRepositionRequestedEvent>): void => {
+        this.handleShelfUnitRepositionRequested(event.detail)
+    }
 
     // TODO: Consider making sticker system fully pluggable (dependency injection or optional feature)
     private readonly stickerHandler: ShelfStickerHandler
@@ -166,11 +170,6 @@ export class InstancedShelfRenderer implements IInstancedRenderer {
         this.shelfBoardManager = new InstancedMeshManager('InstancedShelf-ShelfBoards')
         this.interiorSurfaceManager = new InstancedMeshManager('InstancedShelf-InteriorSurfaces')
         
-        this.boundHandleShelfReady = (event: CustomEvent<ShelfReadyEvent>) =>
-            this.handleShelfReady(event.detail)
-        this.boundHandleShelfUnitRepositionRequested = (event: CustomEvent<ShelfUnitRepositionRequestedEvent>) =>
-            this.handleShelfUnitRepositionRequested(event.detail)
-
         EventManager.getInstance().registerEventHandler(
             StorePropsEventTypes.ShelfReady,
             this.boundHandleShelfReady
@@ -348,9 +347,10 @@ export class InstancedShelfRenderer implements IInstancedRenderer {
         const scheduler = FrameBudgetScheduler.getInstance()
         for (const manager of [this.angledBoardManager, this.sideBoardManager,
                                 this.shelfBoardManager, this.interiorSurfaceManager]) {
-            scheduler.schedule(() => {
+            const addMeshUnlessCancelled = () => {
                 if (!this.sceneInsertCancelled) manager.addToMainScene()
-            }, { priority: 'high', maxDeferMs: 0 })
+            }
+            scheduler.schedule(addMeshUnlessCancelled, { priority: 'high', maxDeferMs: 0 })
         }
 
         InstancedShelfRenderer.logger.debug('Scheduled 4 instanced shelf mesh insertions (one per frame, never forced)')

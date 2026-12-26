@@ -26,7 +26,7 @@ export class HttpClient {
         const url = `${this.baseUrl}${endpoint}`;
         
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+        const timeoutId = setTimeout(controller.abort.bind(controller), this.timeout);
 
         try {
             const response = await fetch(url, {

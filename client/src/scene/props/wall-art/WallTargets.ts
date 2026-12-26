@@ -25,28 +25,31 @@ export const WALL_TARGETS: readonly WallTarget[] = [
     {
         name: 'back',
         rotationY: 0,
-        span: dimensions => dimensions.width,
-        positionXZ: (dimensions, slotOffset, clearance) => ({
-            x: slotOffset,
-            z: -dimensions.depth / 2 + clearance,
-        }),
+        span(dimensions) {
+            return dimensions.width
+        },
+        positionXZ(dimensions, slotOffset, clearance) {
+            return { x: slotOffset, z: -dimensions.depth / 2 + clearance }
+        },
     },
     {
         name: 'left',
         rotationY: Math.PI / 2,
-        span: dimensions => dimensions.depth,
-        positionXZ: (dimensions, slotOffset, clearance) => ({
-            x: -dimensions.width / 2 + clearance,
-            z: slotOffset,
-        }),
+        span(dimensions) {
+            return dimensions.depth
+        },
+        positionXZ(dimensions, slotOffset, clearance) {
+            return { x: -dimensions.width / 2 + clearance, z: slotOffset }
+        },
     },
     {
         name: 'right',
         rotationY: -Math.PI / 2,
-        span: dimensions => dimensions.depth,
-        positionXZ: (dimensions, slotOffset, clearance) => ({
-            x: dimensions.width / 2 - clearance,
-            z: slotOffset,
-        }),
+        span(dimensions) {
+            return dimensions.depth
+        },
+        positionXZ(dimensions, slotOffset, clearance) {
+            return { x: dimensions.width / 2 - clearance, z: slotOffset }
+        },
     },
 ]

@@ -170,11 +170,12 @@ export class WebXRManager {
             await this.renderer.xr.setSession(session)
 
             // Set up session event listeners
-            session.addEventListener('end', () => {
+            const releaseEndedSession = () => {
                 console.log('🚪 WebXR session ended')
                 this.currentSession = null
                 this.callbacks.onSessionEnd?.()
-            })
+            }
+            session.addEventListener('end', releaseEndedSession)
             
             console.log('✅ WebXR session started!')
             this.callbacks.onSessionStart?.()

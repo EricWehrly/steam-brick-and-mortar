@@ -168,14 +168,15 @@ export class RenderLoopDiagnostics {
         // (click handlers, event callbacks, etc.) — invisible to RenderLoopRegistry.
         // These are the source of "opens fine, but subsequent frames run slow" bugs.
         if (typeof PerformanceObserver !== 'undefined' && PerformanceObserver.supportedEntryTypes?.includes('longtask')) {
-            const observer = new PerformanceObserver((list) => {
+            const reportLongTasks = (list: PerformanceObserverEntryList): void => {
                 for (const entry of list.getEntries()) {
                     this.longTaskCount++
                     console.warn(
                         `⚠️ [RenderLoopDiagnostics] Long task between frames: ${entry.duration.toFixed(1)}ms`
                     )
                 }
-            })
+            }
+            const observer = new PerformanceObserver(reportLongTasks)
             observer.observe({ type: 'longtask', buffered: true })
             this.longTaskObserver = observer
         }

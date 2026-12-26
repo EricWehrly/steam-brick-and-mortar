@@ -30,16 +30,18 @@ export class LightFactory {
         // lighting system and cause uncontrolled shadow map recalculations).
         EventManager.getInstance().registerEventHandler(
             LightingEventTypes.PointLightRequested,
-            (event: CustomEvent<PointLightRequestEvent>) => {
-                const { color, intensity, distance, position, name, parent } = event.detail
-                this.createPointLight(color, intensity, distance, undefined, {
-                    name: name ?? 'requested-point-light',
-                    addToScene: !parent,
-                    parent,
-                    position,
-                })
-            }
+            this.handlePointLightRequested.bind(this)
         )
+    }
+
+    private handlePointLightRequested(event: CustomEvent<PointLightRequestEvent>): void {
+        const { color, intensity, distance, position, name, parent } = event.detail
+        this.createPointLight(color, intensity, distance, undefined, {
+            name: name ?? 'requested-point-light',
+            addToScene: !parent,
+            parent,
+            position,
+        })
     }
 
     private add<T extends ManagedLight>(light: T, options: LightFactoryOptions): T {

@@ -96,22 +96,22 @@ export class SceneSignManager {
 
         EventManager.getInstance().registerEventHandler(
             StorePropsEventTypes.ShelfReady,
-            (event: CustomEvent<ShelfReadyEvent>) => this.handleShelfCreated(event.detail)
+            this.handleShelfCreated.bind(this)
         )
         // TODO(layout): sign positions should be driven by a layout coordinator, not
         // computed here from RoomConstants. When that refactor lands, this handler
         // becomes a layout invalidation signal rather than a direct re-place.
         EventManager.getInstance().registerEventHandler(
             RoomEventTypes.Resized,
-            (event: CustomEvent<RoomResizedEvent>) => this.handleRoomResized(event.detail)
+            this.handleRoomResized.bind(this)
         )
         EventManager.getInstance().registerEventHandler(
             SteamEventTypes.DataLoaded,
-            (event: CustomEvent<SteamDataLoadedEvent>) => this.handleSteamDataLoaded(event.detail)
+            this.handleSteamDataLoaded.bind(this)
         )
     }
 
-    private handleSteamDataLoaded(detail: SteamDataLoadedEvent): void {
+    private handleSteamDataLoaded({ detail }: CustomEvent<SteamDataLoadedEvent>): void {
         this.steamLibraryTitleText = this.buildSteamLibraryTitle(detail.userInput)
         this.syncStoreSign()
     }
@@ -124,7 +124,7 @@ export class SceneSignManager {
         return `${trimmedName}'s Steam Library`
     }
 
-    private handleShelfCreated(detail: ShelfReadyEvent): void {
+    private handleShelfCreated({ detail }: CustomEvent<ShelfReadyEvent>): void {
         const { position, rotationY, shelfIndex, sectionIndex } = detail
         const rotY = rotationY ?? 0
         const shelfPos = position as THREE.Vector3
@@ -138,7 +138,7 @@ export class SceneSignManager {
         // }
     }
 
-    private handleRoomResized(detail: RoomResizedEvent): void {
+    private handleRoomResized({ detail }: CustomEvent<RoomResizedEvent>): void {
         this.roomDepth = detail.dimensions.depth
         this.roomHeight = detail.dimensions.height
         // TODO(layout): replace with layout coordinator invalidation.

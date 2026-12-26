@@ -110,25 +110,37 @@ export class CacheManagementPanel extends PauseMenuPanel {
 
         UIComponentUtils.setupSelect(panel, {
             selectId: 'cached-users-select',
-            onChange: () => this.onCachedUserSelectionChange()
+            onChange: this.onCachedUserSelectionChange.bind(this)
         })
 
         UIComponentUtils.setupToggles(panel, [
             {
                 toggleId: 'auto-download-toggle',
-                onChange: (checked) => this.setSetting('autoDownload', checked)
+                onChange: this.persistAutoDownload
             },
             {
                 toggleId: 'preload-toggle',
-                onChange: (checked) => this.setSetting('preload', checked)
+                onChange: this.persistPreload
             }
         ])
 
         UIComponentUtils.setupInput<number>(panel, {
             inputId: 'cache-limit-input',
-            parseValue: (v) => parseInt(v, 10),
-            onChange: (value) => this.setSetting('cacheLimit', value)
+            parseValue(v) { return parseInt(v, 10) },
+            onChange: this.persistCacheLimit
         })
+    }
+
+    private readonly persistAutoDownload = (checked: boolean): void => {
+        this.setSetting('autoDownload', checked)
+    }
+
+    private readonly persistPreload = (checked: boolean): void => {
+        this.setSetting('preload', checked)
+    }
+
+    private readonly persistCacheLimit = (limit: number): void => {
+        this.setSetting('cacheLimit', limit)
     }
 
     onShow(): void {
@@ -206,9 +218,7 @@ export class CacheManagementPanel extends PauseMenuPanel {
     private startStatsUpdate(): void {
         if (this.updateInterval) return
 
-        this.updateInterval = window.setInterval(() => {
-            this.updateCacheStats()
-        }, 5000)
+        this.updateInterval = window.setInterval(this.updateCacheStats.bind(this), 5000)
     }
 
     private stopStatsUpdate(): void {
@@ -442,18 +452,20 @@ export class CacheManagementPanel extends PauseMenuPanel {
 
     private updateStorageQuotaDisplay(): void {
         if ('storage' in navigator && 'estimate' in navigator.storage) {
-            navigator.storage.estimate().then(estimate => {
-                const used = estimate.usage ?? 0
-                const quota = estimate.quota ?? 0
-                const usedMB = Math.round(used / 1024 / 1024)
-                const quotaMB = Math.round(quota / 1024 / 1024)
+            navigator.storage.estimate().then(this.showStorageQuota.bind(this))
+        }
+    }
 
-                const panel = this.getPanelElement()
-                const quotaEl = panel?.querySelector('#storage-quota')
-                if (quotaEl) {
-                    quotaEl.textContent = `${usedMB} MB / ${quotaMB} MB`
-                }
-            })
+    private showStorageQuota(estimate: StorageEstimate): void {
+        const used = estimate.usage ?? 0
+        const quota = estimate.quota ?? 0
+        const usedMB = Math.round(used / 1024 / 1024)
+        const quotaMB = Math.round(quota / 1024 / 1024)
+
+        const panel = this.getPanelElement()
+        const quotaEl = panel?.querySelector('#storage-quota')
+        if (quotaEl) {
+            quotaEl.textContent = `${usedMB} MB / ${quotaMB} MB`
         }
     }
 
@@ -475,9 +487,8 @@ export class CacheManagementPanel extends PauseMenuPanel {
         if (content) {
             content.insertBefore(messageDiv, content.firstChild)
 
-            setTimeout(() => {
-                messageDiv.remove()
-            }, 3000)
+            const dismissMessage = (): void => messageDiv.remove()
+            setTimeout(dismissMessage, 3000)
         }
     }
 
