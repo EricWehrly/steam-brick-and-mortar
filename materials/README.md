@@ -6,7 +6,7 @@ python materials/bake.py
 
 Writes each material's albedo, normal and ORM maps to `client/public/textures/materials/<name>/` (name one
 to bake only it). They ship with the app but are not in git. `yarn build` bakes what is missing or changed;
-where it cannot (no fork, no Godot, no Python) it says so and builds anyway, with a flat-coloured floor.
+where it cannot (no fork, no Godot, no Python) it says so and builds anyway, with a flat-coloured floor and walls.
 `scripts/release.sh` stops instead. The dev server does not bake, so run this once in a fresh checkout.
 
 ## Needs
@@ -22,7 +22,7 @@ Tests: `python -m unittest discover materials/test`.
 |---|---|
 | `src/<name>/<name>.ptex` | the graph: noises, sliders, outputs, wiring |
 | `src/<name>/<name>.glsl` | the shader node's code |
-| `src/<name>/tile.json` | the tile's world size and stand-in roughness, which the game imports |
+| `src/<name>/tile.json` | facts about the tile the game needs, such as its world size and stand-in roughness |
 | `src/shared/*.glsl` | functions more than one material can use |
 
 A shader node names its files in `glsl_code` and `glsl_global`. Those keys are ours, so the node is empty if
