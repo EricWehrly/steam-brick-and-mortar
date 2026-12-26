@@ -5,7 +5,7 @@ export class ArtworkUtils {
     static async createTextureOptionsFromBlob(blob: Blob, gameName: string): Promise<GameBoxTextureOptions> {
         return new Promise((resolve, reject) => {
             const img = document.createElement('img') as HTMLImageElement
-            img.onload = () => {
+            const resolveTextureOptions = () => {
                 try {
                     const canvas = document.createElement('canvas')
                     const ctx = canvas.getContext('2d')
@@ -39,12 +39,14 @@ export class ArtworkUtils {
                 }
             }
             
-            img.onerror = (event) => {
+            const rejectImageLoadFailure = (event: Event | string) => {
                 console.error(`❌ Failed to load image for ${gameName}:`, event)
                 reject(new Error(`Failed to load image for ${gameName}`))
                 URL.revokeObjectURL(img.src)
             }
-            
+
+            img.onload = resolveTextureOptions
+            img.onerror = rejectImageLoadFailure
             img.src = URL.createObjectURL(blob)
         })
     }

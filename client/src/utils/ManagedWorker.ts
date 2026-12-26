@@ -58,12 +58,13 @@ export abstract class ManagedWorker<TIn extends WorkerMessage, TOut extends Work
         }
         this.worker = worker
 
-        this.worker.onmessage = (e: MessageEvent<TOut>) => {
+        const routeWorkerMessage = (e: MessageEvent<TOut>) => {
             this.dispatchMessage(e.data)
         }
+        this.worker.onmessage = routeWorkerMessage
 
         const logger = Logger.createLogFunctions(workerName)
-        this.worker.onerror = (e: ErrorEvent) => {
+        const failPendingOnCrash = (e: ErrorEvent) => {
             const msg = extractWorkerError(e)
             logger.error(`Worker crashed: ${msg}`, { filename: e.filename, error: e.error })
             const err = new Error(`${workerName} crashed: ${msg}`)
@@ -71,6 +72,7 @@ export abstract class ManagedWorker<TIn extends WorkerMessage, TOut extends Work
             this.pending.clear()
             this.onWorkerCrash(err)
         }
+        this.worker.onerror = failPendingOnCrash
     }
 
     /** Generate a unique message ID. */
@@ -88,7 +90,7 @@ export abstract class ManagedWorker<TIn extends WorkerMessage, TOut extends Work
         }
         return new Promise<TResponse>((resolve, reject) => {
             this.pending.set(message.messageId, {
-                resolve: (data) => resolve(data as TResponse),
+                resolve: resolve as (data: TOut) => void,
                 reject,
             })
             this.worker.postMessage(message)

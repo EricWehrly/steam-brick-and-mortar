@@ -27,7 +27,8 @@ export class TextureWorkerPool {
     private readonly workers: TextureWorker[]
 
     constructor(size: number = resolveDecodeWorkerPoolSize()) {
-        this.workers = Array.from({ length: Math.max(1, size) }, () => new TextureWorker())
+        const createWorker = () => new TextureWorker()
+        this.workers = Array.from({ length: Math.max(1, size) }, createWorker)
     }
 
     private leastBusy(): TextureWorker {

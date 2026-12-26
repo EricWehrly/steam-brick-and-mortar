@@ -99,14 +99,17 @@ async function handleGenerate(msg: GenerateTextureMessage): Promise<void> {
     } satisfies TextureGeneratedResult, [bitmap])
 }
 
-ctx.onmessage = (event: MessageEvent<GenerateTextureMessage>) => {
+function routeWorkerMessage(event: MessageEvent<GenerateTextureMessage>): void {
     if (event.data.type === 'GENERATE') {
-        handleGenerate(event.data).catch(err => {
+        const reportGenerationFailure = (err: unknown) => {
             ctx.postMessage({
                 type: 'ERROR',
                 error: String(err),
                 messageId: event.data.messageId,
             } satisfies TextureGenerationError)
-        })
+        }
+        handleGenerate(event.data).catch(reportGenerationFailure)
     }
 }
+
+ctx.onmessage = routeWorkerMessage

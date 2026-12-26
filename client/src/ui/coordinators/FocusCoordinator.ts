@@ -99,10 +99,11 @@ export class FocusCoordinator {
     private registerDebugHelpers(): void {
         if (typeof window === 'undefined') return
         const self = this
-        ;(window as unknown as Record<string, unknown>).toggleSceneBlur = () => {
+        const toggleSceneBlur = (): boolean => {
             const active = self.blurOverlay.classList.toggle(BLUR_CLASS)
             FocusCoordinator.logger.debug(`Blur overlay ${active ? 'ON' : 'OFF'}`)
             return active
         }
+        ;(window as unknown as Record<string, unknown>).toggleSceneBlur = toggleSceneBlur
     }
 }

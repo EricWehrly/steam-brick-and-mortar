@@ -387,12 +387,12 @@ export function initializeGameSpotlightOnStart(): void {
     const instance = GameSpotlight.getInstance() ?? new GameSpotlight()
 
     // @ts-ignore - Intentionally adding to window for debugging
-    window.spotlightGame = (target: string | number | Array<string | number>) => {
+    window.spotlightGame = function spotlightGame(target: string | number | Array<string | number>) {
         instance.spotlight(target)
     }
 
     // @ts-ignore - Intentionally adding to window for debugging
-    window.clearSpotlights = () => {
+    window.clearSpotlights = function clearSpotlights() {
         instance.clear()
     }
 

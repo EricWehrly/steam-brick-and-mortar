@@ -64,18 +64,20 @@ export class LodArtworkOrchestratorDebug extends LodArtworkOrchestrator {
     }
 
     private registerEventListeners(): void {
-        EventManager.getInstance().registerEventHandler(GameEventTypes.AllBatchesComplete, () => {
-            this.logMemoryStats()
-            this.logSkipSummary()
-        })
+        EventManager.getInstance().registerEventHandler(GameEventTypes.AllBatchesComplete, this.logLoadSummary.bind(this))
+    }
+
+    private logLoadSummary(): void {
+        this.logMemoryStats()
+        this.logSkipSummary()
     }
 
     private registerConsoleCommands(): void {
         ;(window as any).lodArtworkRenderer = this
         
         // Renderer stats
-        ;(window as any).lodCacheStats = () => this.logHighTextureCacheStats()
-        ;(window as any).memorySnapshot = () => {
+        ;(window as any).lodCacheStats = this.logHighTextureCacheStats.bind(this)
+        ;(window as any).memorySnapshot = function memorySnapshot() {
             const perf = window.performance as any
             const heap = perf?.memory ? {
                 mainHeapMB: perf.memory.usedJSHeapSize / 1e6,
@@ -85,72 +87,57 @@ export class LodArtworkOrchestratorDebug extends LodArtworkOrchestrator {
             const gpu = GpuMemoryEstimator.estimate(renderer ?? undefined)
             return { ...heap, gpuEstimateMB: gpu.totalEstimatedMB }
         }
-        ;(window as any).instancingSnapshot = () => {
-            const renderer = this.getInternalRenderer()
-            const artworkMetadata = DataManager.getInstance().get<Map<number, unknown>>(DataKey.InstancedArtworkMetadata)
-            const labelMetadata = DataManager.getInstance().get<Map<number, unknown>>(DataKey.InstancedLabelMetadata)
-            return {
-                artworkRendererReady: renderer.isReady(),
-                artworkInstanceCount: renderer.getInstanceCount(),
-                artworkMetadataCount: artworkMetadata?.size ?? 0,
-                labelMetadataCount: labelMetadata?.size ?? 0,
-            }
-        }
-        ;(window as any).__sbmRunInstanceSaturationScenario = async (options: SaturationScenarioOptions = {}) => {
-            return this.runInstanceSaturationScenario(options)
-        }
-        ;(window as any).diagnosePending = () => this.diagnosePendingState()
+        ;(window as any).instancingSnapshot = this.snapshotInstancing.bind(this)
+        ;(window as any).__sbmRunInstanceSaturationScenario = this.runInstanceSaturationScenario.bind(this)
+        ;(window as any).diagnosePending = this.diagnosePendingState.bind(this)
         
         // Artwork failure tracking
-        ;(window as any).clearArtworkFailures = () => {
-            this.clearFailureCache()
-            console.log('✅ Artwork failure cache cleared - failures will be retried on next load')
-        }
-        ;(window as any).artworkFailureStats = () => {
+        ;(window as any).clearArtworkFailures = this.clearArtworkFailuresFromConsole.bind(this)
+        ;(window as any).artworkFailureStats = function artworkFailureStats() {
             const stats = GameArtworkProvider.getInstance().getFailureStats()
             console.log('📊 Artwork Failure Statistics:', stats)
             return stats
         }
-        ;(window as any).artworkSkipStats = () => {
+        ;(window as any).artworkSkipStats = function artworkSkipStats() {
             const stats = GameArtworkProvider.getInstance().getSkipStats()
             console.log('📊 Artwork Skip Statistics (this session):', stats)
             return stats
         }
-        ;(window as any).lodStripeDebug = (enabled: boolean) => {
+        ;(window as any).lodStripeDebug = function lodStripeDebug(enabled: boolean) {
             setLodStripeDebugEnabled(Boolean(enabled))
             console.log(
                 `🎨 LOD stripe debug ${enabled ? 'enabled' : 'disabled'} (saved). Reload to apply to MID/HIGH texture arrays.`
             )
         }
-        ;(window as any).lodStripeStatus = () => {
+        ;(window as any).lodStripeStatus = function lodStripeStatus() {
             const enabled = isLodStripeDebugEnabled()
             console.log(`🎨 LOD stripe debug is ${enabled ? 'ENABLED' : 'DISABLED'} (reload to apply changes).`)
             return { enabled }
         }
 
         // Frame Budget Scheduler
-        ;(window as any).diagnoseScheduler = async () => {
+        ;(window as any).diagnoseScheduler = async function diagnoseScheduler() {
             const { FrameBudgetScheduler } = await import('../../../utils/FrameBudgetScheduler')
             FrameBudgetScheduler.getInstance().diagnose()
         }
-        ;(window as any).schedulerStats = async () => {
+        ;(window as any).schedulerStats = async function schedulerStats() {
             const { FrameBudgetScheduler } = await import('../../../utils/FrameBudgetScheduler')
             const stats = FrameBudgetScheduler.getInstance().getStats()
             console.log('📊 Scheduler Stats:', stats)
             return stats
         }
-        ;(window as any).schedulerTune = async (maxTasksPerFrame: number) => {
+        ;(window as any).schedulerTune = async function schedulerTune(maxTasksPerFrame: number) {
             const { FrameBudgetScheduler } = await import('../../../utils/FrameBudgetScheduler')
             FrameBudgetScheduler.getInstance().setMaxTasksPerFrame(maxTasksPerFrame)
             console.log(`✅ Scheduler max tasks per frame set to ${maxTasksPerFrame}`)
         }
 
         // Pixel Data Cache
-        ;(window as any).diagnosePixelCache = async () => {
+        ;(window as any).diagnosePixelCache = async function diagnosePixelCache() {
             const { PixelDataCache } = await import('./PixelDataCache')
             await PixelDataCache.getInstance().diagnose()
         }
-        ;(window as any).clearPixelCache = async () => {
+        ;(window as any).clearPixelCache = async function clearPixelCache() {
             const { PixelDataCache } = await import('./PixelDataCache')
             await PixelDataCache.getInstance().clear()
             console.log('✅ Pixel cache cleared')
@@ -164,6 +151,23 @@ export class LodArtworkOrchestratorDebug extends LodArtworkOrchestrator {
 
     private getHighTextureCache(): HighTextureCache | null {
         return this.renderer.getHighTextureCache()
+    }
+
+    private snapshotInstancing() {
+        const renderer = this.getInternalRenderer()
+        const artworkMetadata = DataManager.getInstance().get<Map<number, unknown>>(DataKey.InstancedArtworkMetadata)
+        const labelMetadata = DataManager.getInstance().get<Map<number, unknown>>(DataKey.InstancedLabelMetadata)
+        return {
+            artworkRendererReady: renderer.isReady(),
+            artworkInstanceCount: renderer.getInstanceCount(),
+            artworkMetadataCount: artworkMetadata?.size ?? 0,
+            labelMetadataCount: labelMetadata?.size ?? 0,
+        }
+    }
+
+    private clearArtworkFailuresFromConsole(): void {
+        this.clearFailureCache()
+        console.log('✅ Artwork failure cache cleared - failures will be retried on next load')
     }
 
     private async runInstanceSaturationScenario(options: SaturationScenarioOptions = {}): Promise<{

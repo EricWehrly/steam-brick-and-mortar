@@ -32,25 +32,21 @@ export class TextureLoader {
     }
 
     return new Promise((resolve, reject) => {
-      this.loader.load(
-        url,
-        (texture) => {
-          // Apply VR optimizations
-          texture.wrapS = THREE.RepeatWrapping
-          texture.wrapT = THREE.RepeatWrapping
-          texture.anisotropy = options.anisotropy ?? 16 // High anisotropy for VR
-          
-          // Apply repeat if specified
-          if (options.repeat) {
-            texture.repeat.set(options.repeat.x, options.repeat.y)
-          }
-          
-          this.textureCache.set(cacheKey, texture)
-          resolve(texture)
-        },
-        undefined,
-        reject
-      )
+      const configureAndCacheTexture = (texture: THREE.Texture) => {
+        // Apply VR optimizations
+        texture.wrapS = THREE.RepeatWrapping
+        texture.wrapT = THREE.RepeatWrapping
+        texture.anisotropy = options.anisotropy ?? 16 // High anisotropy for VR
+
+        // Apply repeat if specified
+        if (options.repeat) {
+          texture.repeat.set(options.repeat.x, options.repeat.y)
+        }
+
+        this.textureCache.set(cacheKey, texture)
+        resolve(texture)
+      }
+      this.loader.load(url, configureAndCacheTexture, undefined, reject)
     })
   }
 

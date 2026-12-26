@@ -81,21 +81,25 @@ export class LayoutControlPanel {
         this.availableDimensions = computeAvailableDimensions(this.getCurrentGames())
         this.createPanel(slot)
         this.registerKeyboardHandler()
+        const enableControlsAfterBatches = (_event: CustomEvent<AllBatchesCompleteEvent>) =>
+            this.setControlsEnabled(true)
+        const syncToAppliedSections = (event: CustomEvent<SectionsReadyEvent>) =>
+            this.handleSectionsReady(event.detail)
         EventManager.getInstance().registerEventHandler(
             GameEventTypes.AllBatchesComplete,
-            (_event: CustomEvent<AllBatchesCompleteEvent>) => this.setControlsEnabled(true)
+            enableControlsAfterBatches
         )
         EventManager.getInstance().registerEventHandler(
             GameEventTypes.SectionsReady,
-            (event: CustomEvent<SectionsReadyEvent>) => this.handleSectionsReady(event.detail)
+            syncToAppliedSections
         )
         EventManager.getInstance().registerEventHandler(
             GameEventTypes.GameDataReady,
-            () => this.refreshAvailableOptions()
+            this.refreshAvailableOptions.bind(this)
         )
         EventManager.getInstance().registerEventHandler(
             SteamEventTypes.TaxonomyDataReady,
-            () => this.refreshAvailableOptions()
+            this.refreshAvailableOptions.bind(this)
         )
     }
 
@@ -145,7 +149,7 @@ export class LayoutControlPanel {
                 <span class="toggle-indicator" id="layout-sort-toggle-indicator">▶</span>
             </div>
         `
-        header.addEventListener('click', () => this.toggleControlsVisibility())
+        header.addEventListener('click', this.toggleControlsVisibility.bind(this))
 
         this.panelContent = document.createElement('div')
         this.panelContent.className = 'panel-content'
@@ -196,13 +200,14 @@ export class LayoutControlPanel {
             select.appendChild(el)
         }
 
-        select.addEventListener('change', () => {
+        const requestSelectedLayout = () => {
             this.activeLayoutKey = select.value as LayoutMode
             this.setControlsEnabled(false)
             EventManager.getInstance().emit<LayoutRequestedEvent>(UIEventTypes.LayoutRequested, {
                 layoutMode: this.activeLayoutKey,
             })
-        })
+        }
+        select.addEventListener('change', requestSelectedLayout)
 
         group.appendChild(label)
         group.appendChild(select)
@@ -225,10 +230,11 @@ export class LayoutControlPanel {
         this.groupSelect = select
         this.populateSelect(select, GROUP_OPTIONS, this.availableDimensions.groupModes, this.activeGroupKey)
 
-        select.addEventListener('change', () => {
+        const requestSelectedGrouping = () => {
             this.activeGroupKey = select.value as GroupMode
             this.emitArrangement()
-        })
+        }
+        select.addEventListener('change', requestSelectedGrouping)
 
         group.appendChild(label)
         group.appendChild(select)
@@ -251,10 +257,11 @@ export class LayoutControlPanel {
         this.sortSelect = select
         this.populateSelect(select, SORT_OPTIONS, this.availableDimensions.sortModes, this.activeSortKey)
 
-        select.addEventListener('change', () => {
+        const requestSelectedSort = () => {
             this.activeSortKey = select.value as SortMode
             this.emitArrangement()
-        })
+        }
+        select.addEventListener('change', requestSelectedSort)
 
         group.appendChild(label)
         group.appendChild(select)
@@ -312,10 +319,11 @@ export class LayoutControlPanel {
     }
 
     private registerKeyboardHandler(): void {
-        this.keyboardHandler = (event: KeyboardEvent) => {
+        const toggleOnShiftL = (event: KeyboardEvent) => {
             if (event.ctrlKey || event.metaKey || event.altKey) return
             if (event.key === 'L') this.toggleControlsVisibility()
         }
+        this.keyboardHandler = toggleOnShiftL
         document.addEventListener('keydown', this.keyboardHandler)
     }
 

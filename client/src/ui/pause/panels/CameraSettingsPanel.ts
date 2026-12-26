@@ -19,6 +19,10 @@ import { RangeControl } from '../../components/UIComponent'
 import type * as THREE from 'three'
 import { CAMERA_PRESETS, type CameraPreset, type CameraPresetKey } from '../../../scene/CameraPresets'
 
+const formatFovDegrees = (fov: number): string => `${fov.toFixed(0)}°`
+const formatNearDistance = (near: number): string => near.toFixed(2)
+const formatFarDistance = (far: number): string => far.toFixed(0)
+
 export class CameraSettingsPanel extends PauseMenuPanel {
     readonly id = 'camera-settings'
     readonly title = 'Camera'
@@ -79,7 +83,7 @@ export class CameraSettingsPanel extends PauseMenuPanel {
                 max: 120,
                 step: 1,
                 value: fov,
-                formatDisplay: (v) => `${v.toFixed(0)}°`
+                formatDisplay: formatFovDegrees
             }).render(),
 
             cameraNearControl: new RangeControl({
@@ -90,7 +94,7 @@ export class CameraSettingsPanel extends PauseMenuPanel {
                 max: 5,
                 step: 0.01,
                 value: near,
-                formatDisplay: (v) => v.toFixed(2)
+                formatDisplay: formatNearDistance
             }).render(),
 
             cameraFarControl: new RangeControl({
@@ -101,7 +105,7 @@ export class CameraSettingsPanel extends PauseMenuPanel {
                 max: 5000,
                 step: 10,
                 value: far,
-                formatDisplay: (v) => v.toFixed(0)
+                formatDisplay: formatFarDistance
             }).render()
         })
     }
@@ -139,23 +143,27 @@ export class CameraSettingsPanel extends PauseMenuPanel {
         UIComponentUtils.setupButtons(this.container, [
             {
                 buttonId: 'camera-prev-btn',
-                onClick: () => {
-                    if (this.currentCameraIndex > 0) {
-                        this.currentCameraIndex--
-                        this.updateCameraDisplay()
-                    }
-                }
+                onClick: this.showPreviousCamera.bind(this)
             },
             {
                 buttonId: 'camera-next-btn',
-                onClick: () => {
-                    if (this.currentCameraIndex < this.cameras.length - 1) {
-                        this.currentCameraIndex++
-                        this.updateCameraDisplay()
-                    }
-                }
+                onClick: this.showNextCamera.bind(this)
             }
         ])
+    }
+
+    private showPreviousCamera(): void {
+        if (this.currentCameraIndex > 0) {
+            this.currentCameraIndex--
+            this.updateCameraDisplay()
+        }
+    }
+
+    private showNextCamera(): void {
+        if (this.currentCameraIndex < this.cameras.length - 1) {
+            this.currentCameraIndex++
+            this.updateCameraDisplay()
+        }
     }
 
     private attachPresetEvents(): void {
@@ -163,12 +171,14 @@ export class CameraSettingsPanel extends PauseMenuPanel {
             this.container,
             '[data-camera-preset]',
             'cameraPreset',
-            (presetKey: string) => {
-                if (presetKey in CAMERA_PRESETS) {
-                    this.applyPreset(CAMERA_PRESETS[presetKey as CameraPresetKey])
-                }
-            }
+            this.applyPresetByKey.bind(this)
         )
+    }
+
+    private applyPresetByKey(presetKey: string): void {
+        if (presetKey in CAMERA_PRESETS) {
+            this.applyPreset(CAMERA_PRESETS[presetKey as CameraPresetKey])
+        }
     }
 
     private attachSliderEvents(): void {
@@ -176,22 +186,34 @@ export class CameraSettingsPanel extends PauseMenuPanel {
             {
                 sliderId: 'camera-fov',
                 valueDisplayId: 'camera-fov-value',
-                formatDisplay: (v) => v.toFixed(0) + '°',
-                onChange: (value) => this.appSettings.setSetting('cameraFov', value)
+                formatDisplay: formatFovDegrees,
+                onChange: this.persistFov
             },
             {
                 sliderId: 'camera-near',
                 valueDisplayId: 'camera-near-value',
-                formatDisplay: (v) => v.toFixed(2),
-                onChange: (value) => this.appSettings.setSetting('cameraNear', value)
+                formatDisplay: formatNearDistance,
+                onChange: this.persistNearPlane
             },
             {
                 sliderId: 'camera-far',
                 valueDisplayId: 'camera-far-value',
-                formatDisplay: (v) => v.toFixed(0),
-                onChange: (value) => this.appSettings.setSetting('cameraFar', value)
+                formatDisplay: formatFarDistance,
+                onChange: this.persistFarPlane
             }
         ])
+    }
+
+    private readonly persistFov = (fov: number): void => {
+        this.appSettings.setSetting('cameraFov', fov)
+    }
+
+    private readonly persistNearPlane = (near: number): void => {
+        this.appSettings.setSetting('cameraNear', near)
+    }
+
+    private readonly persistFarPlane = (far: number): void => {
+        this.appSettings.setSetting('cameraFar', far)
     }
 
     // CameraSettingsApplier copies these settings onto the camera.
@@ -219,23 +241,23 @@ export class CameraSettingsPanel extends PauseMenuPanel {
             'camera-fov',
             'camera-fov-value',
             camera.fov,
-            (v) => v.toFixed(0) + '°'
+            formatFovDegrees
         )
-        
+
         UIComponentUtils.updateSliderValue(
             this.container,
             'camera-near',
             'camera-near-value',
             camera.near,
-            (v) => v.toFixed(2)
+            formatNearDistance
         )
-        
+
         UIComponentUtils.updateSliderValue(
             this.container,
             'camera-far',
             'camera-far-value',
             camera.far,
-            (v) => v.toFixed(0)
+            formatFarDistance
         )
     }
 }

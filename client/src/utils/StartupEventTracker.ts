@@ -156,8 +156,16 @@ export class StartupEventTracker {
         eventManager.registerEventHandler(SteamEventTypes.GamesBatchReady, this.handleGamesBatchReady.bind(this))
         eventManager.registerEventHandler(SteamEventTypes.NetworkFetchProgress, this.handleNetworkFetchProgress.bind(this))
         eventManager.registerEventHandler(GameEventTypes.AllBatchesComplete, this.handleAllBatchesComplete.bind(this))
-        eventManager.registerEventHandler(AppEventTypes.StoreFullyPopulated, () => this.printTimer('Store fully populated'))
-        eventManager.registerEventHandler(AppEventTypes.WorldDetailEnhanced, () => this.printTimer('World detail enhanced (textures)'))
+        eventManager.registerEventHandler(AppEventTypes.StoreFullyPopulated, this.printStoreFullyPopulatedTime.bind(this))
+        eventManager.registerEventHandler(AppEventTypes.WorldDetailEnhanced, this.printWorldDetailEnhancedTime.bind(this))
+    }
+
+    private printStoreFullyPopulatedTime(): void {
+        this.printTimer('Store fully populated')
+    }
+
+    private printWorldDetailEnhancedTime(): void {
+        this.printTimer('World detail enhanced (textures)')
     }
 
     private handleStorePropsProgress(event: CustomEvent<StorePropsProgressEvent>): void {
@@ -221,11 +229,13 @@ export class StartupEventTracker {
             current: this.totalGames,
             total: this.totalGames
         })
-        setTimeout(() => {
-            EventManager.getInstance().emit(AppEventTypes.StartupComplete, {})
+        setTimeout(this.completeStartup.bind(this), this.COMPLETION_DELAY_MS)
+    }
+
+    private completeStartup(): void {
+        EventManager.getInstance().emit(AppEventTypes.StartupComplete, {})
         // Stop hitch detector at true startup completion — encores may have been hitching
         this.stopHitchDetector()
-        }, this.COMPLETION_DELAY_MS)
     }
 
     // ---------------------------------------------------------------------------
@@ -316,7 +326,7 @@ export class StartupEventTracker {
 
     private scheduleRafTick(): void {
         if (!this.hitchDetectorActive) return
-        this.rafHandle = requestAnimationFrame(() => {
+        const checkForHitch = () => {
             if (!this.hitchDetectorActive) return
             const now = getPerformanceNow()
             const gap = now - this.lastRafTime
@@ -325,7 +335,8 @@ export class StartupEventTracker {
             }
             this.lastRafTime = now
             this.scheduleRafTick()
-        })
+        }
+        this.rafHandle = requestAnimationFrame(checkForHitch)
     }
 
     private stopHitchDetector(): void {

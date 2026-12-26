@@ -35,12 +35,14 @@ export class CompassRose {
         // Listen for setting changes
         this.eventManager.registerEventHandler<SettingChangedEvent>(
             AppSettingsEventTypes.Changed,
-            (event) => {
-                if (event.detail.settingName === 'showCompassRose') {
-                    this.setVisible(event.detail.value as boolean)
-                }
-            }
+            this.applyVisibilitySetting
         )
+    }
+
+    private readonly applyVisibilitySetting = (event: CustomEvent<SettingChangedEvent>): void => {
+        if (event.detail.settingName === 'showCompassRose') {
+            this.setVisible(event.detail.value as boolean)
+        }
     }
 
     private createCompassElement(): HTMLDivElement {

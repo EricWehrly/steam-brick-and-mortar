@@ -57,33 +57,33 @@ export class ShelfSignPlanner {
         }
         EventManager.getInstance().registerEventHandler(
             GameEventTypes.SectionsReady,
-            (event: CustomEvent<SectionsReadyEvent>) => this.stageSectionSigns(event.detail)
+            this.stageSectionSigns.bind(this)
         )
         EventManager.getInstance().registerEventHandler(
             StorePropsEventTypes.ShelfReady,
-            (event: CustomEvent<ShelfReadyEvent>) => this.recordShelfAnchor(event.detail)
+            this.recordShelfAnchor.bind(this)
         )
         EventManager.getInstance().registerEventHandler(
             GameEventTypes.ShelfLayoutDetermined,
-            (event: CustomEvent<ShelfLayoutDeterminedEvent>) => this.applyStagedSignsWhenLayoutReady(event.detail)
+            this.applyStagedSignsWhenLayoutReady.bind(this)
         )
         EventManager.getInstance().registerEventHandler(
             StorePropsEventTypes.SetupRequest,
-            (event: CustomEvent<StorePropsSetupRequestEvent>) => this.resetSignAnchorsForLayoutSetup(event.detail)
+            this.resetSignAnchorsForLayoutSetup.bind(this)
         )
         EventManager.getInstance().registerEventHandler(
             StorePropsEventTypes.LibraryReloadRequest,
-            () => this.resetSignAnchorsForLibraryReload()
+            this.resetSignAnchorsForLibraryReload.bind(this)
         )
     }
 
-    private recordShelfAnchor(detail: ShelfReadyEvent): void {
+    private recordShelfAnchor({ detail }: CustomEvent<ShelfReadyEvent>): void {
         this.shelfPositions[detail.shelfIndex] = (detail.position as THREE.Vector3).clone()
         this.shelfRotations[detail.shelfIndex] = detail.rotationY ?? 0
         this.shelfSectionIndices[detail.shelfIndex] = detail.sectionIndex
     }
 
-    private resetSignAnchorsForLayoutSetup(_detail: StorePropsSetupRequestEvent): void {
+    private resetSignAnchorsForLayoutSetup(_event: CustomEvent<StorePropsSetupRequestEvent>): void {
         // SetupRequest can fire during startup after signs are already placed.
         // We only reset shelf anchor caches here; sign cleanup is owned by the next
         // placement run (placeSignsForSections) or explicit library reload.
@@ -104,18 +104,18 @@ export class ShelfSignPlanner {
         ShelfSignPlanner.logger.debug('Cleared shelf positions and signs (library reload)')
     }
 
-    private stageSectionSigns(detail: SectionsReadyEvent): void {
+    private stageSectionSigns({ detail }: CustomEvent<SectionsReadyEvent>): void {
         const nonEmptySections = detail.sections.filter(section => section.games.length > 0).length
         this.pendingSections = detail
         ShelfSignPlanner.logger.debug(`Staged sections: total=${detail.sections.length}, nonEmpty=${nonEmptySections}`)
     }
 
-    private applyStagedSignsWhenLayoutReady(_detail: ShelfLayoutDeterminedEvent): void {
+    private applyStagedSignsWhenLayoutReady({ detail }: CustomEvent<ShelfLayoutDeterminedEvent>): void {
         if (!this.pendingSections) {
             return
         }
 
-        this.activeLayoutMode = _detail.layoutMode ?? null
+        this.activeLayoutMode = detail.layoutMode ?? null
 
         this.placeSignsForSections(this.pendingSections)
         this.pendingSections = null

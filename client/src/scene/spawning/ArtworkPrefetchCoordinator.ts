@@ -286,18 +286,25 @@ export class ArtworkPrefetchCoordinator {
         const dispatchedAt = performance.now()
         this.inFlightCount++
 
-        this.renderer!.prefetchArtwork(appid, artworkHints, name).then((result) => {
+        const settleWithResult = (result: PrefetchResult) => {
             this.prefetchResults.set(appid, result)
             this.emitArtworkIntentSettled(appid, name)
-        }).catch((error) => {
+        }
+        const settleAsError = (error: unknown) => {
             this.logger.warn(`prefetchArtwork failed for "${name}": ${error}`)
             this.prefetchResults.set(appid, 'error')
             this.emitArtworkIntentSettled(appid, name)
-        }).finally(() => {
+        }
+        const releaseSlotAndRefill = () => {
             this.recordLatency(pick.tier, performance.now() - dispatchedAt)
             this.inFlightCount--
             this.fillSlots()
-        })
+        }
+
+        this.renderer!.prefetchArtwork(appid, artworkHints, name)
+            .then(settleWithResult)
+            .catch(settleAsError)
+            .finally(releaseSlotAndRefill)
     }
 
     private recordLatency(tier: DispatchTier, elapsedMs: number): void {

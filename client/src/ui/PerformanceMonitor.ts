@@ -53,7 +53,13 @@ export class PerformanceMonitorUI {
     private frameTimeHistory: number[] = []
     private animationId: number | null = null
     private uiInitialized = false
-    private readonly onFocusChanged: (e: CustomEvent<VisibilityChangedEvent>) => void
+    private readonly onFocusChanged = (e: CustomEvent<VisibilityChangedEvent>): void => {
+        if (e.detail.visible) {
+            this.start()
+        } else {
+            this.stop()
+        }
+    }
 
     private config: Required<PerformanceConfig>
 
@@ -64,14 +70,6 @@ export class PerformanceMonitorUI {
             showMemory: config.showMemory ?? true,
             showDrawCalls: config.showDrawCalls ?? false,
             position: config.position ?? 'top-left'
-        }
-
-        this.onFocusChanged = (e: CustomEvent<VisibilityChangedEvent>) => {
-            if (e.detail.visible) {
-                this.start()
-            } else {
-                this.stop()
-            }
         }
 
         EventManager.getInstance().registerEventHandler(

@@ -109,6 +109,10 @@ export class SharedMaterialManager {
         if (this.disposed) return
         if (this.prewarmPromise) return this.prewarmPromise
 
+        const keepFallbackMaterials = (err: unknown) => {
+            SharedMaterialManager.logger.warn('Material prewarm failed, continuing with fallback materials:', err)
+        }
+
         this.prewarmPromise = (async () => {
             if (!this.materialPool) this.initialize()
             const worker = ProceduralTextureWorker.getInstance()
@@ -123,9 +127,7 @@ export class SharedMaterialManager {
                 `✨ Material prewarm complete in ${(performance.now() - t0).toFixed(2)}ms`
             )
             EventManager.getInstance().emit(AppEventTypes.WorldDetailEnhanced, {})
-        })().catch(err => {
-            SharedMaterialManager.logger.warn('Material prewarm failed, continuing with fallback materials:', err)
-        })
+        })().catch(keepFallbackMaterials)
 
         return this.prewarmPromise
     }
@@ -192,8 +194,9 @@ export class SharedMaterialManager {
         }
 
         const material = await surface.paint(worker)
+        const applyPaintedMaterial = () => upsert(material)
         FrameBudgetScheduler.getInstance().schedule(
-            () => upsert(material),
+            applyPaintedMaterial,
             { priority: 'normal', estimatedMs: 2, maxDeferMs: 0 }
         )
     }

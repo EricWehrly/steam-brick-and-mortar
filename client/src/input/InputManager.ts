@@ -54,7 +54,7 @@ export class InputManager {
 
         this.stateTracker = new InputStateTracker({
             ...callbacks,
-            onRawKeyDown: code => this.actionResolver.handleRawKeyPress(code, this.profileService.getEnabledProfiles())
+            onRawKeyDown: this.handleRawKeyDown.bind(this)
         })
         this.eventAdapter = new InputEventAdapter(this.stateTracker)
         this.profileService = new InputProfileService(this.eventManager, profileStore)
@@ -69,6 +69,10 @@ export class InputManager {
 
     static getActiveInstance(): InputManager | null {
         return InputManager.activeInstance
+    }
+
+    private handleRawKeyDown(code: string): void {
+        this.actionResolver.handleRawKeyPress(code, this.profileService.getEnabledProfiles())
     }
 
     startListening(): void {

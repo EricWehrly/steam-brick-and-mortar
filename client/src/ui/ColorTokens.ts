@@ -39,8 +39,9 @@ type ColorTokenKey = keyof typeof CSS_VAR_NAMES
 
 function parseColorTokens(css: string): Record<ColorTokenKey, string> {
     const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    const toNameValuePair = ([, name, value]: RegExpMatchArray): [string, string] => [name, value.trim()]
     const declared = new Map(
-        Array.from(withoutComments.matchAll(/(--color-[\w-]+)\s*:\s*([^;]+);/g), ([, name, value]) => [name, value.trim()])
+        Array.from(withoutComments.matchAll(/(--color-[\w-]+)\s*:\s*([^;]+);/g), toNameValuePair)
     )
 
     const entries = Object.entries(CSS_VAR_NAMES).map(([key, name]) => {

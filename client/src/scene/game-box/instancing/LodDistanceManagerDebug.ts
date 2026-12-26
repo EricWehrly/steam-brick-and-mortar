@@ -27,7 +27,7 @@ export class LodDistanceManagerDebug extends LodDistanceManager {
     private registerConsoleCommands(): void {
         ;(window as any).lodDistanceManager = this
 
-        ;(window as any).lodDistribution = () => {
+        const logLodDistribution = () => {
             const dist = this.getLodDistribution()
             if (dist) {
                 const config = (this as any).config
@@ -42,10 +42,13 @@ export class LodDistanceManagerDebug extends LodDistanceManager {
             }
             return dist
         }
+        const preloadNearest = (count = 20) => this.preloadNearestGames(count)
+        const diagnoseNearest = (count = 30) => this.diagnoseNearestGames(count)
 
-        ;(window as any).preloadNearestGames = (count = 20) => this.preloadNearestGames(count)
-        ;(window as any).preloadNearest = (count = 20) => this.preloadNearestGames(count)
-        ;(window as any).diagnoseNearest = (count = 30) => this.diagnoseNearestGames(count)
+        ;(window as any).lodDistribution = logLodDistribution
+        ;(window as any).preloadNearestGames = preloadNearest
+        ;(window as any).preloadNearest = preloadNearest
+        ;(window as any).diagnoseNearest = diagnoseNearest
 
         console.log('🔧 LOD distance debug exports registered. Try: lodDistribution(), preloadNearest(), diagnoseNearest()')
     }

@@ -306,11 +306,11 @@ export class GameArtworkInspector {
         this.pendingLodState = null
 
         this.modalElement.querySelectorAll('[data-action="close"]').forEach(btn => {
-            btn.addEventListener('click', () => this.close())
+            btn.addEventListener('click', this.close.bind(this))
         })
 
         this.modalElement.querySelectorAll('.btn-copy').forEach(btn => {
-            btn.addEventListener('click', (e) => {
+            btn.addEventListener('click', function copyArtworkUrl(e) {
                 const url = (e.currentTarget as HTMLElement).getAttribute('data-url')
                 if (url) {
                     navigator.clipboard.writeText(url)
@@ -368,7 +368,7 @@ export class GameArtworkInspector {
         document.body.appendChild(this.modalElement)
 
         this.modalElement.querySelectorAll('[data-action="close"]').forEach(btn => {
-            btn.addEventListener('click', () => this.close())
+            btn.addEventListener('click', this.close.bind(this))
         })
     }
 
@@ -412,7 +412,7 @@ export function initializeGameArtworkInspector(): void {
     const inspector = new GameArtworkInspector()
     
     // @ts-ignore - Intentionally adding to window for debugging
-    window.inspectGameArtwork = (identifier: string | number) => {
+    window.inspectGameArtwork = function inspectGameArtwork(identifier: string | number) {
         inspector.inspect(identifier)
     }
     

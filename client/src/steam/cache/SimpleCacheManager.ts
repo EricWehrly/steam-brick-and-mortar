@@ -58,9 +58,7 @@ export class CacheManager {
             
             // Save immediately on page unload to prevent data loss
             if (typeof window !== 'undefined') {
-                window.addEventListener('beforeunload', () => {
-                    this.saveImmediately()
-                })
+                window.addEventListener('beforeunload', this.saveImmediately.bind(this))
             }
         }
     }

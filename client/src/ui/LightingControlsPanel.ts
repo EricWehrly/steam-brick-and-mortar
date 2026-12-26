@@ -90,53 +90,58 @@ export class LightingControlsPanel {
         // Header click to toggle panel
         const panelHeader = document.getElementById('lighting-panel-header')
         if (panelHeader) {
-            panelHeader.addEventListener('click', (e) => {
+            const togglePanelUnlessRefreshClicked = (e: Event) => {
                 if ((e.target as HTMLElement).classList.contains('refresh-button')) {
                     return
                 }
                 this.togglePanelContent()
-            })
+            }
+            panelHeader.addEventListener('click', togglePanelUnlessRefreshClicked)
         }
 
         // Master brightness slider
         const allLightsSlider = document.getElementById('all-lights-slider') as HTMLInputElement | null
         if (allLightsSlider) {
-            allLightsSlider.addEventListener('input', () => {
+            const applyMasterSliderBrightness = () => {
                 this.setMasterBrightness(this.parseSliderValue(allLightsSlider.value))
-            })
+            }
+            allLightsSlider.addEventListener('input', applyMasterSliderBrightness)
         }
 
         // Debug indicator toggle
         const debugToggle = document.getElementById('debug-indicator-toggle') as HTMLInputElement | null
         if (debugToggle) {
-            debugToggle.addEventListener('change', () => {
+            const persistDebugIndicatorChoice = () => {
                 this.debugIndicatorEnabled = debugToggle.checked
                 this.appSettings.setSetting('showLightingDebug', this.debugIndicatorEnabled, EventSource.UI)
                 this.toggleAllDebugHelpers(this.debugIndicatorEnabled)
-            })
+            }
+            debugToggle.addEventListener('change', persistDebugIndicatorChoice)
         }
 
         // Exposure slider
         const exposureSlider = document.getElementById('exposure-slider') as HTMLInputElement | null
         if (exposureSlider) {
-            exposureSlider.addEventListener('input', () => {
+            const persistExposure = () => {
                 const value = Number.parseFloat(exposureSlider.value)
                 if (Number.isFinite(value)) {
                     this.appSettings.setSetting('toneMappingExposure', value, EventSource.UI)
                     const exposureValue = document.getElementById('exposure-value')
                     if (exposureValue) exposureValue.textContent = value.toFixed(2)
                 }
-            })
+            }
+            exposureSlider.addEventListener('input', persistExposure)
         }
 
         // Refresh button
         const refreshButton = document.getElementById('refresh-lights')
         if (refreshButton) {
-            refreshButton.addEventListener('click', (e) => {
+            const rescanOnRefreshClick = (e: Event) => {
                 e.stopPropagation()
                 this.scanLights()
                 this.updateUI()
-            })
+            }
+            refreshButton.addEventListener('click', rescanOnRefreshClick)
         }
     }
 
@@ -273,9 +278,10 @@ export class LightingControlsPanel {
                 `
 
                 const lightSlider = lightElement.querySelector('.light-brightness-slider') as HTMLInputElement
-                lightSlider.addEventListener('input', () => {
+                const applyLightSliderBrightness = () => {
                     this.setIndividualBrightness(light, type, this.parseSliderValue(lightSlider.value))
-                })
+                }
+                lightSlider.addEventListener('input', applyLightSliderBrightness)
 
                 lightsContainer.appendChild(lightElement)
             })
@@ -283,13 +289,12 @@ export class LightingControlsPanel {
             groupElement.appendChild(lightsContainer)
 
             const groupSlider = sliderArea.querySelector('.group-brightness-slider') as HTMLInputElement
-            groupSlider.addEventListener('input', () => {
+            const applyGroupSliderBrightness = () => {
                 this.setGroupBrightness(type, this.parseSliderValue(groupSlider.value))
-            })
+            }
+            groupSlider.addEventListener('input', applyGroupSliderBrightness)
 
-            expander.addEventListener('click', () => {
-                this.toggleGroupExpansion(type)
-            })
+            expander.addEventListener('click', this.toggleGroupExpansion.bind(this, type))
 
             container.appendChild(groupElement)
             this.syncGroupContainerHeight(lightsContainer, group.collapsed)
@@ -471,10 +476,11 @@ export class LightingControlsPanel {
 
         if (collapsed) {
             lightsContainer.style.maxHeight = `${lightsContainer.scrollHeight}px`
-            requestAnimationFrame(() => {
+            const collapseFromMeasuredHeight = () => {
                 lightsContainer.classList.add('collapsed')
                 lightsContainer.style.maxHeight = '0px'
-            })
+            }
+            requestAnimationFrame(collapseFromMeasuredHeight)
             return
         }
 

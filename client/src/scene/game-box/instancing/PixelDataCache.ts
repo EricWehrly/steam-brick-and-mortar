@@ -173,6 +173,14 @@ export class PixelDataCache extends ManagedWorker<WorkerInMessage, WorkerOutMess
     ): Promise<boolean> {
         await this.ensureReady()
         const key = `${url}@${width}x${height}`
+        const recordPutResult = (result: PutResult): boolean => {
+            if (result.success) this.stats.stores++
+            return result.success
+        }
+        const recordPutFailure = (): boolean => {
+            this.stats.errors++
+            return false
+        }
         return this.send<PutResult>({
             type: 'PUT',
             url: key,
@@ -181,13 +189,7 @@ export class PixelDataCache extends ManagedWorker<WorkerInMessage, WorkerOutMess
             height,
             version: this.version,
             messageId: this.nextId()
-        }).then((result) => {
-            if (result.success) this.stats.stores++
-            return result.success
-        }).catch(() => {
-            this.stats.errors++
-            return false
-        })
+        }).then(recordPutResult).catch(recordPutFailure)
     }
 
     public async clear(): Promise<boolean> {

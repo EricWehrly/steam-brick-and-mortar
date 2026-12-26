@@ -141,16 +141,19 @@ export class BatchAppDetailsClient {
                 maxDelay: CIRCUIT_BREAKER_MAX_HALF_OPEN_DELAY_MS,
             }),
         });
-        this.circuitBreaker.onBreak(reason => {
+        const logCircuitOpened: Parameters<CircuitBreakerPolicy['onBreak']>[0] = reason => {
             const detail = 'error' in reason ? String(reason.error) : `isolated`;
             BatchAppDetailsClient.logger.warn(`Circuit OPEN for ${this.apiBaseUrl} - backend appears unhealthy (${detail}), skipping further requests until it self-heals`);
-        });
-        this.circuitBreaker.onHalfOpen(() => {
+        };
+        const logCircuitProbing = () => {
             BatchAppDetailsClient.logger.info(`Circuit HALF-OPEN for ${this.apiBaseUrl} - probing whether the backend has recovered`);
-        });
-        this.circuitBreaker.onReset(() => {
+        };
+        const logCircuitRecovered = () => {
             BatchAppDetailsClient.logger.info(`Circuit CLOSED for ${this.apiBaseUrl} - backend has recovered, resuming normal requests`);
-        });
+        };
+        this.circuitBreaker.onBreak(logCircuitOpened);
+        this.circuitBreaker.onHalfOpen(logCircuitProbing);
+        this.circuitBreaker.onReset(logCircuitRecovered);
     }
 
     /**
@@ -210,7 +213,8 @@ export class BatchAppDetailsClient {
             });
             
             try {
-                const batchResult = await this.circuitBreaker.execute(() => this.fetchSingleBatch(batch));
+                const fetchThisBatch = () => this.fetchSingleBatch(batch);
+                const batchResult = await this.circuitBreaker.execute(fetchThisBatch);
                 lastBatchDuration = batchMonitor.getElapsed();
                 
                 // Process successful results
@@ -282,7 +286,7 @@ export class BatchAppDetailsClient {
         
         // Set 35s timeout (Lambda has 30s, API Gateway has 30s max)
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 35000);
+        const timeoutId = setTimeout(controller.abort.bind(controller), 35000);
         
         try {
             const response = await fetch(url, {

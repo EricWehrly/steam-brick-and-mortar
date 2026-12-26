@@ -95,7 +95,7 @@ export class SceneManagerDebug extends SceneManager {
     private attachToWindow(): void {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         ;(window as any).sceneManager = {
-            drawCallReport: () => this.drawCallReport(),
+            drawCallReport: this.drawCallReport.bind(this),
         }
     }
 }

@@ -106,11 +106,13 @@ export class StorePropsCoordinator {
         )
         this.eventManager.registerEventHandler(
             UIEventTypes.ArrangementRequested,
-            () => this.handleArrangementRequested()
+            this.handleArrangementRequested.bind(this)
         )
+        const switchToRequestedLayout = (event: CustomEvent<LayoutRequestedEvent>) =>
+            this.handleLayoutRequested(event.detail)
         this.eventManager.registerEventHandler(
             UIEventTypes.LayoutRequested,
-            (event: CustomEvent<LayoutRequestedEvent>) => this.handleLayoutRequested(event.detail)
+            switchToRequestedLayout
         )
 
         StorePropsCoordinator.logger.info('Registered')
@@ -138,9 +140,10 @@ export class StorePropsCoordinator {
             const games = DataManager.getInstance().get<unknown[]>('steam.games') ?? []
             const estimatedShelves = Math.max(200, Math.ceil(games.length / 9))
             this.instancedShelfRenderer = new InstancedShelfRenderer({ maxShelfUnits: estimatedShelves })
-            this.instancedShelfRenderer.initialize().catch(error => {
+            const warnRendererInitFailed = (error: unknown) => {
                 StorePropsCoordinator.logger.warn('InstancedShelfRenderer initialization failed:', error)
-            })
+            }
+            this.instancedShelfRenderer.initialize().catch(warnRendererInitFailed)
         }
 
         StorePropsCoordinator.logger.info(`Store props setup completed in ${(performance.now() - startTime).toFixed(2)}ms`)

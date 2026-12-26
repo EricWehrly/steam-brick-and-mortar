@@ -72,7 +72,7 @@ export class MeshPrewarmer {
         if (this.debounceHandle !== null) {
             clearTimeout(this.debounceHandle)
         }
-        this.debounceHandle = setTimeout(() => this.runPrewarm(), DEBOUNCE_MS)
+        this.debounceHandle = setTimeout(this.runPrewarm.bind(this), DEBOUNCE_MS)
     }
 
     private async runPrewarm(): Promise<void> {

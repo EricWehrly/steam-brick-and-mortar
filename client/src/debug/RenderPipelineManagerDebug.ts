@@ -99,13 +99,13 @@ export class RenderPipelineManagerDebug extends RenderPipelineManager {
         }
         const originalRender = target.render.bind(target)
         const gpuTimed = GPU_TIMED_STAGE_IDS.has(id)
-        target.render = (...args: unknown[]) => {
+        const timedRender = (...args: unknown[]) => {
             const start = performance.now()
             let result: unknown
             if (gpuTimed && this.gpuTimerQuery?.isSupported) {
                 this.gpuTimerQuery.measure(
-                    () => { result = originalRender(...args) },
-                    (gpuMs) => RenderLoopDiagnostics.recordTiming(`${id}:gpu`, gpuMs)
+                    function renderStage() { result = originalRender(...args) },
+                    function recordGpuTiming(gpuMs) { RenderLoopDiagnostics.recordTiming(`${id}:gpu`, gpuMs) }
                 )
             } else {
                 result = originalRender(...args)
@@ -113,6 +113,7 @@ export class RenderPipelineManagerDebug extends RenderPipelineManager {
             RenderLoopDiagnostics.recordTiming(id, performance.now() - start)
             return result
         }
+        target.render = timedRender
         this.instrumentedTargets.add(target)
     }
 }

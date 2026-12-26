@@ -13,6 +13,8 @@ import { AppDetailsCache } from '../../../steam/cache/AppDetailsCache'
 import { Logger } from '../../../utils/Logger'
 import { UrlUtils } from '../../../utils/UrlUtils'
 
+const ignoreBestEffortPersistenceFailure = (): void => {}
+
 /**
  * Handle to artwork for a specific game.
  * Implements GameArtwork interface with lazy loading.
@@ -145,7 +147,7 @@ export class GameArtworkRequest implements GameArtwork {
             } catch (e) {
                 lastError = e instanceof Error ? e : new Error(String(e))
                 pendingDeadMarks.push(
-                    AppDetailsCache.markArtworkPathDead(this.appId, url).catch(() => { /* best-effort persistence */ })
+                    AppDetailsCache.markArtworkPathDead(this.appId, url).catch(ignoreBestEffortPersistenceFailure)
                 )
             }
         }

@@ -98,9 +98,11 @@ export class SteamUIPanel {
 
     if (this.attentionDismissed || !this.steamUI || this.steamUI.classList.contains('hidden')) return
 
-    this.attentionTimeout = setTimeout(() => {
-      this.steamUI?.classList.add('draw-attention')
-    }, ATTENTION_IDLE_MS)
+    this.attentionTimeout = setTimeout(this.startAttentionPulse.bind(this), ATTENTION_IDLE_MS)
+  }
+
+  private startAttentionPulse(): void {
+    this.steamUI?.classList.add('draw-attention')
   }
 
   /**
@@ -116,19 +118,27 @@ export class SteamUIPanel {
   private initBookmarkletInstallLink(): void {
     if (!this.bookmarkletInstallLink) return
 
+    const readScriptText = (response: Response): Promise<string> => response.text()
+
     fetch(BOOKMARKLET_SOURCE_URL)
-      .then(response => response.text())
-      .then(source => {
-        if (!this.bookmarkletInstallLink) return
-        this.bookmarkletInstallLink.href = `javascript:${source}`
-        // Not preventing default: clicking (not dragging) should run it right here.
-        this.bookmarkletInstallLink.addEventListener('click', () => {
-          this.showStatus('Opening your Steam games page — click the same bookmark again there to finish.', 'loading')
-        })
-      })
-      .catch(error => {
-        SteamUIPanel.logger.error('Failed to load bookmarklet source for install link:', error)
-      })
+      .then(readScriptText)
+      .then(this.applyBookmarkletSource.bind(this))
+      .catch(this.logBookmarkletLoadFailure.bind(this))
+  }
+
+  private applyBookmarkletSource(source: string): void {
+    if (!this.bookmarkletInstallLink) return
+    this.bookmarkletInstallLink.href = `javascript:${source}`
+    // Not preventing default: clicking (not dragging) should run it right here.
+    this.bookmarkletInstallLink.addEventListener('click', this.showBookmarkletNextStep.bind(this))
+  }
+
+  private showBookmarkletNextStep(): void {
+    this.showStatus('Opening your Steam games page — click the same bookmark again there to finish.', 'loading')
+  }
+
+  private logBookmarkletLoadFailure(error: unknown): void {
+    SteamUIPanel.logger.error('Failed to load bookmarklet source for install link:', error)
   }
 
   private setupEventListeners(): void {
@@ -136,40 +146,18 @@ export class SteamUIPanel {
     // DataLoaded fires after every successful load (online, demo, or imported), so checking
     // isAnonymous() there is a single hinge point instead of separately wiring show/hide to
     // every event that could mean "a real profile just loaded."
-    this.eventManager.registerEventHandler(SteamEventTypes.DataLoaded, () => {
-      if (SteamIntegration.getInstance().isAnonymous()) {
-        this.show()
-      } else {
-        this.hide()
-      }
-    })
+    this.eventManager.registerEventHandler(SteamEventTypes.DataLoaded, this.showOnlyForAnonymousProfile.bind(this))
 
     this.eventManager.registerEventHandler<SteamLoadFailedEvent>(SteamEventTypes.LoadFailed, this.showLoadFailure.bind(this))
 
     // Load Games button
     if (this.loadGamesButton) {
-      this.loadGamesButton.addEventListener('click', () => {
-        const userInput = this.getUserInput()
-        if (userInput) {
-          this.eventManager.emit(SteamEventTypes.LoadLibrary, {
-            userInput,
-            source: EventSource.UI
-          })
-        }
-      })
+      this.loadGamesButton.addEventListener('click', this.requestLibraryLoad.bind(this))
     }
-    
+
     // Load from Cache button
     if (this.loadFromCacheButton) {
-      this.loadFromCacheButton.addEventListener('click', () => {
-        const userInput = this.getUserInput()
-        if (userInput) {
-          this.eventManager.emit(SteamEventTypes.LoadLibrary, {
-            userInput,
-            source: EventSource.UI
-          })
-        }
-      })
+      this.loadFromCacheButton.addEventListener('click', this.requestLibraryLoad.bind(this))
     }
     
     if (this.importFromFileLink) {
@@ -186,46 +174,64 @@ export class SteamUIPanel {
 
     // Enter key support for input field
     if (this.steamUserInput) {
-      this.steamUserInput.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') {
-          const userInput = this.getUserInput()
-          if (userInput) {
-            this.eventManager.emit(SteamEventTypes.LoadLibrary, {
-              userInput,
-              source: EventSource.UI
-            })
-          }
-        }
-      })
-      
-      // Input change handler for cache availability with debouncing
-      this.steamUserInput.addEventListener('input', () => {
-        const userInput = this.steamUserInput?.value.trim() || ''
-        
-        // Clear any existing debounce timer
-        if (this.cacheCheckDebounceTimeout !== null) {
-          clearTimeout(this.cacheCheckDebounceTimeout)
-        }
-        
-        if (!userInput) {
-          // If no input, immediately hide the button (no debounce needed)
-          this.updateLoadFromCacheButtonVisibility(false)
-          return
-        }
-        
-        // Debounce cache check for 250ms to avoid excessive calls while typing
-        this.cacheCheckDebounceTimeout = setTimeout(() => {
-          const hasCache = SteamIntegration.getInstance().hasCachedData(userInput)
-          this.updateLoadFromCacheButtonVisibility(hasCache)
+      this.steamUserInput.addEventListener('keydown', this.loadLibraryOnEnter.bind(this))
 
-          this.cacheCheckDebounceTimeout = null
-        }, 250)
-      })
+      // Input change handler for cache availability with debouncing
+      this.steamUserInput.addEventListener('input', this.debounceCacheAvailabilityCheck.bind(this))
     }
-    
+
 
   }
-  
+
+  private showOnlyForAnonymousProfile(): void {
+    if (SteamIntegration.getInstance().isAnonymous()) {
+      this.show()
+    } else {
+      this.hide()
+    }
+  }
+
+  private requestLibraryLoad(): void {
+    const userInput = this.getUserInput()
+    if (userInput) {
+      this.eventManager.emit(SteamEventTypes.LoadLibrary, {
+        userInput,
+        source: EventSource.UI
+      })
+    }
+  }
+
+  private loadLibraryOnEnter(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      this.requestLibraryLoad()
+    }
+  }
+
+  private debounceCacheAvailabilityCheck(): void {
+    const userInput = this.steamUserInput?.value.trim() || ''
+
+    // Clear any existing debounce timer
+    if (this.cacheCheckDebounceTimeout !== null) {
+      clearTimeout(this.cacheCheckDebounceTimeout)
+    }
+
+    if (!userInput) {
+      // If no input, immediately hide the button (no debounce needed)
+      this.updateLoadFromCacheButtonVisibility(false)
+      return
+    }
+
+    const checkCacheAvailability = (): void => {
+      const hasCache = SteamIntegration.getInstance().hasCachedData(userInput)
+      this.updateLoadFromCacheButtonVisibility(hasCache)
+
+      this.cacheCheckDebounceTimeout = null
+    }
+
+    // Debounce cache check for 250ms to avoid excessive calls while typing
+    this.cacheCheckDebounceTimeout = setTimeout(checkCacheAvailability, 250)
+  }
+
   private showLoadFailure(event: CustomEvent<SteamLoadFailedEvent>): void {
     const { reason, input } = event.detail
     this.showStatus(loadFailureMessage(reason, ValidationUtils.sanitizeForDisplay(input)), 'error')
@@ -273,28 +279,34 @@ export class SteamUIPanel {
     if (!file || !this.importFileInput) return
 
     file.text()
-      .then(text => {
-        const validated = validateLibraryExportPayload(JSON.parse(text))
-        if (!validated) {
-          this.showStatus('That file doesn\'t look like a Steam library export.', 'error')
-          return
-        }
+      .then(this.importLibraryExport.bind(this))
+      .catch(this.showImportReadFailure.bind(this))
+      .finally(this.resetImportFileInput.bind(this))
+  }
 
-        this.showStatus(`Library imported! (${validated.games.length} games)`, 'success')
-        this.eventManager.emit<SteamImportLibraryEvent>(SteamEventTypes.ImportLibrary, {
-          games: validated.games,
-          displayName: validated.displayName ?? undefined,
-          channel: 'file',
-          source: EventSource.UI
-        })
-      })
-      .catch(error => {
-        SteamUIPanel.logger.error('Failed to read imported library file:', error)
-        this.showStatus('Could not read that file.', 'error')
-      })
-      .finally(() => {
-        if (this.importFileInput) this.importFileInput.value = ''
-      })
+  private importLibraryExport(text: string): void {
+    const validated = validateLibraryExportPayload(JSON.parse(text))
+    if (!validated) {
+      this.showStatus('That file doesn\'t look like a Steam library export.', 'error')
+      return
+    }
+
+    this.showStatus(`Library imported! (${validated.games.length} games)`, 'success')
+    this.eventManager.emit<SteamImportLibraryEvent>(SteamEventTypes.ImportLibrary, {
+      games: validated.games,
+      displayName: validated.displayName ?? undefined,
+      channel: 'file',
+      source: EventSource.UI
+    })
+  }
+
+  private showImportReadFailure(error: unknown): void {
+    SteamUIPanel.logger.error('Failed to read imported library file:', error)
+    this.showStatus('Could not read that file.', 'error')
+  }
+
+  private resetImportFileInput(): void {
+    if (this.importFileInput) this.importFileInput.value = ''
   }
 
   show(): void {
@@ -329,12 +341,14 @@ export class SteamUIPanel {
       this.setLoadingState(false)
       if (type === 'success') {
         // Auto-hide success messages after 5 seconds
-        setTimeout(() => {
-          if (this.steamStatus) {
-            this.steamStatus.className = 'status-hidden'
-          }
-        }, 5000)
+        setTimeout(this.hideStatus.bind(this), 5000)
       }
+    }
+  }
+
+  private hideStatus(): void {
+    if (this.steamStatus) {
+      this.steamStatus.className = 'status-hidden'
     }
   }
   

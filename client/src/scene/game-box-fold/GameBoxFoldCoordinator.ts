@@ -135,19 +135,7 @@ export class GameBoxFoldCoordinator {
         // Controller rays only ever need to hit this box, so the model's own group is the
         // intersection root - not the whole scene.
         this.pointerBridge = new UikitPointerBridge(this.model.group)
-        this.model.onFullyClosed(() => {
-            if (this.pendingSelection) {
-                const { appid, game } = this.pendingSelection
-                this.pendingSelection = null
-                this.summon(appid, game)
-                return
-            }
-            this.pointerBridge.detach()
-            this.model.group.visible = false
-            this.model.group.removeFromParent()
-            this.currentAppid = null
-            this.eventManager.emit<MenuCloseEvent>(UIEventTypes.MenuClose, { menuType: 'game-box' })
-        })
+        this.model.onFullyClosed(this.handleModelFullyClosed)
 
         this.eventManager.registerEventHandler<GameSelectedEvent>(
             GameEventTypes.Selected,
@@ -170,6 +158,20 @@ export class GameBoxFoldCoordinator {
         this.model.group.removeFromParent()
         this.model.dispose()
         this.headerImageCache.clear()
+    }
+
+    private readonly handleModelFullyClosed = (): void => {
+        if (this.pendingSelection) {
+            const { appid, game } = this.pendingSelection
+            this.pendingSelection = null
+            this.summon(appid, game)
+            return
+        }
+        this.pointerBridge.detach()
+        this.model.group.visible = false
+        this.model.group.removeFromParent()
+        this.currentAppid = null
+        this.eventManager.emit<MenuCloseEvent>(UIEventTypes.MenuClose, { menuType: 'game-box' })
     }
 
     private readonly handleGameSelected = (event: CustomEvent<GameSelectedEvent>): void => {

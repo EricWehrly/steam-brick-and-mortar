@@ -233,14 +233,17 @@ async function handleRequest(req: NeonGeometryRequest): Promise<void> {
     )
 }
 
-ctx.onmessage = (event: MessageEvent<NeonGeometryRequest>) => {
+function routeWorkerMessage(event: MessageEvent<NeonGeometryRequest>): void {
     if (event.data.kind === 'neon-geometry') {
-        handleRequest(event.data).catch(err => {
+        const reportRequestFailure = (err: unknown) => {
             ctx.postMessage({
                 kind: 'neon-geometry-error',
                 messageId: event.data.messageId,
                 error: String(err),
             } satisfies NeonGeometryError)
-        })
+        }
+        handleRequest(event.data).catch(reportRequestFailure)
     }
 }
+
+ctx.onmessage = routeWorkerMessage
