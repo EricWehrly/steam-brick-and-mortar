@@ -17,3 +17,7 @@
 *.fbx binary
 *.ktx2 binary
 *.zip binary
+
+# Appid-sharded contribution files: concurrent edits to one shard merge as a line union
+# (scripts/import-contributions.sh collapses any duplicate lines on the next import).
+data/contributions/**/*.ndjson merge=union
