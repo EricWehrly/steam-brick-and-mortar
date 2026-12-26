@@ -1,5 +1,6 @@
 pub mod appinfo;
 pub mod collections;
+pub mod contributions;
 pub mod identity;
 pub mod keyvalues;
 pub mod librarycache;
