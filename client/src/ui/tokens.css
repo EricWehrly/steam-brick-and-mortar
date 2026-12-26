@@ -44,6 +44,9 @@
     --color-carpet-field: #c30000;
     --color-carpet-motif: #c2262a;
 
+    /* ─── Store walls ────────────────────────────────────────────────── */
+    --color-wall-wood: #c6965a;
+
     /* ─── Spacing ────────────────────────────────────────────────────── */
     --space-xs: 4px;
     --space-sm: 8px;

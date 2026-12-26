@@ -32,7 +32,9 @@ const CSS_VAR_NAMES = {
     borderBright: '--color-border-bright',
 
     carpetField: '--color-carpet-field',
-    carpetMotif: '--color-carpet-motif'
+    carpetMotif: '--color-carpet-motif',
+
+    wallWood: '--color-wall-wood'
 } as const
 
 type ColorTokenKey = keyof typeof CSS_VAR_NAMES

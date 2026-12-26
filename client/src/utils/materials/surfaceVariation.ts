@@ -15,7 +15,7 @@ export interface SurfaceVariation {
     readonly brightness: number
     /** ± fraction applied to roughness */
     readonly gloss: number
-    /** Planks across one texture tile's V axis; omit for surfaces without planks */
+    /** Planks across one texture tile's U axis; omit for surfaces without planks */
     readonly planksPerTile?: number
     /** ± fraction of per-plank albedo tone */
     readonly plankTone?: number

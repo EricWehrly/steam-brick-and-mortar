@@ -28,7 +28,8 @@ import { applySurfaceMotif } from './materials/surfaceMotif'
 import { TEXTURE_ANISOTROPY, type SurfaceRecipe } from './materials/surfaces/surfaceRecipe'
 import { CARPET_SURFACE } from './materials/surfaces/carpetSurface'
 import { CEILING_SURFACE } from './materials/surfaces/ceilingSurface'
-import { MDF_VENEER_SURFACE, WALL_WOOD_SURFACE } from './materials/surfaces/woodSurfaces'
+import { WALL_WOOD_SURFACE } from './materials/surfaces/wallSurface'
+import { MDF_VENEER_SURFACE } from './materials/surfaces/woodSurfaces'
 
 export enum MaterialType {
     FallbackGameBox = 'fallbackGameBox',

@@ -9,7 +9,6 @@
  */
 
 import { paintWoodEnhanced, type WoodEnhancedOptions } from './painters/wood-enhanced'
-import { paintWoodPlanks, type WoodPlanksOptions } from './painters/wood-planks'
 import { paintWoodNormal, type WoodNormalOptions } from './painters/wood-normal'
 import { paintCeilingPopcorn, paintCeilingPopcornNormal, type CeilingPopcornOptions, type CeilingPopcornNormalOptions } from './painters/ceiling-popcorn'
 
@@ -22,7 +21,6 @@ export {}
 
 export type ProceduralTextureType =
     | 'wood_enhanced'
-    | 'wood_planks'
     | 'wood_normal'
     | 'ceiling_popcorn'
     | 'ceiling_popcorn_normal'
@@ -63,9 +61,6 @@ async function handleGenerate(msg: GenerateTextureMessage): Promise<void> {
     const data = imageData.data as Uint8ClampedArray
 
     switch (textureType) {
-        case 'wood_planks':
-            paintWoodPlanks(data, width, height, options as WoodPlanksOptions)
-            break
         case 'wood_enhanced':
             paintWoodEnhanced(data, width, height, options as WoodEnhancedOptions)
             break
