@@ -4,3 +4,6 @@ export const skyboxAuroraUrl = new URL('../../public/textures/skyboxes/aurorasky
 export const carpetAlbedoUrl = new URL('../../public/textures/materials/carpet/albedo.webp', import.meta.url).href
 export const carpetNormalUrl = new URL('../../public/textures/materials/carpet/normal.webp', import.meta.url).href
 export const carpetOrmUrl = new URL('../../public/textures/materials/carpet/orm.webp', import.meta.url).href
+export const wallPlanksAlbedoUrl = new URL('../../public/textures/materials/wall-planks/albedo.webp', import.meta.url).href
+export const wallPlanksNormalUrl = new URL('../../public/textures/materials/wall-planks/normal.webp', import.meta.url).href
+export const wallPlanksOrmUrl = new URL('../../public/textures/materials/wall-planks/orm.webp', import.meta.url).href

@@ -17,6 +17,14 @@ export interface BakedMaterialSpec {
     readonly tileMetres: number
     /** Shown until the ORM map arrives */
     readonly roughness: number
+    /** Colours a grey albedo; omit for maps that carry their own colour */
+    readonly tint?: GreyAlbedoTint
+}
+
+export interface GreyAlbedoTint {
+    readonly color: THREE.ColorRepresentation
+    /** sRGB mean of the albedo (0 to 1), so the surface averages to exactly `color` */
+    readonly albedoGrey: number
 }
 
 const logger = Logger.createLogFunctions('bakedMaterial')
@@ -53,6 +61,7 @@ export async function loadBakedMaterial(
     let pooled: THREE.MeshStandardMaterial
     const showAlbedo = () => {
         pooled = upsert(new THREE.MeshStandardMaterial({
+            color: materialColor(spec.tint),
             map: albedo,
             normalMap: flatNormal,
             roughnessMap: flatOrm,
@@ -82,6 +91,13 @@ export async function loadBakedMaterial(
         swapWhenLoaded(spec.normalUrl, flatNormal, useNormal),
         swapWhenLoaded(spec.ormUrl, flatOrm, useOrm),
     ])
+}
+
+function materialColor(tint: GreyAlbedoTint | undefined): THREE.Color {
+    if (!tint) return new THREE.Color(0xffffff)
+    const { albedoGrey } = tint
+    const linearGrey = new THREE.Color().setRGB(albedoGrey, albedoGrey, albedoGrey, THREE.SRGBColorSpace).r
+    return new THREE.Color(tint.color).multiplyScalar(1 / linearGrey)
 }
 
 function schedule(estimatedMs: number, task: () => void): void {
