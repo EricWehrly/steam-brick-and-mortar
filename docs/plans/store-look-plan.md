@@ -10,12 +10,15 @@ Look techniques ported to the store, in small PRs so each can be reviewed on its
 - Room planes carry UVs in metres, so tile size is set in metres.
 - Anisotropic filtering on floor, wall and ceiling textures.
 
-## Now: baked materials, carpet first
+## Now: baked materials, floor and walls
 
 The carpet is a PBR bake (albedo, normal, ORM at 2048 px over 0.75 m) from
 `materials/src/carpet/carpet.ptex`, a Material Maker graph, with its shader in `.glsl` files beside it. The
 baked albedo is grey; colour and motif are drawn in the game (`client/src/utils/materials/surfaceMotif.ts`).
 The maps are not in git: `python materials/bake.py` makes them, and `yarn build` runs it; see [materials/README.md](../../materials/README.md).
+
+The walls are baked the same way from `materials/src/wall-planks/`, tinted by `--color-wall-wood`.
+Carpet styles and the remaining bakes: [store surfaces plan](store-surfaces-plan.md).
 
 ## Next: lighting
 
