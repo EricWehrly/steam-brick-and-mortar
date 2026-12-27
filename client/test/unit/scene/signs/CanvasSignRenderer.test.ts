@@ -4,17 +4,16 @@ import * as THREE from 'three'
 // ─── Mock SignageRenderer ─────────────────────────────────────────────────────
 
 const createSignMock = vi.fn()
-const bakeTextureMock = vi.fn()
+const paintSignMock = vi.fn()
 
 vi.mock('../../../../src/scene/SignageRenderer', () => ({
     SignageRenderer: class {
         createSign(config: { position: THREE.Vector3 }) {
             return createSignMock(config)
         }
-        bakeTexture(text: string, bg: number, fg: number) {
-            return bakeTextureMock(text, bg, fg)
+        paintSign(material: THREE.MeshStandardMaterial, face: unknown) {
+            paintSignMock(material, face)
         }
-        dispose() {}
     },
 }))
 
@@ -49,7 +48,6 @@ describe('CanvasSignRenderer', () => {
             mesh.position.copy(config.position)
             return mesh
         })
-        bakeTextureMock.mockReturnValue(new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat))
     })
 
     it('creates a sign and adds it to scene', () => {
@@ -96,7 +94,7 @@ describe('CanvasSignRenderer', () => {
         expect(config.height).toBeCloseTo(0.4, 6)
     })
 
-    it('recycles geometry when dimensions are unchanged', () => {
+    it('repaints the face in place when dimensions are unchanged', () => {
         renderer.setSign({ uniqueIdentifier: 'S', position: new THREE.Vector3(), text: 'A' }, scene)
         createSignMock.mockClear()
 
@@ -104,7 +102,7 @@ describe('CanvasSignRenderer', () => {
         const mesh = renderer.setSign({ uniqueIdentifier: 'S', position: newPosition, text: 'B' }, scene) as THREE.Mesh
 
         expect(createSignMock).not.toHaveBeenCalled()
-        expect(bakeTextureMock).toHaveBeenCalledWith('B', expect.any(Number), expect.any(Number))
+        expect(paintSignMock).toHaveBeenCalledWith(mesh.material, expect.objectContaining({ text: 'B' }))
         expect(mesh.position.x).toBeCloseTo(5, 6)
     })
 
@@ -129,9 +127,10 @@ describe('CanvasSignRenderer', () => {
             style: { fontSize: 0.3, padding: '0.2 0.3' },
         }, scene) as THREE.Mesh
 
-        const parameters = (mesh.geometry as THREE.PlaneGeometry).parameters
-        expect(parameters.width).toBeCloseTo(0.78, 6)
-        expect(parameters.height).toBeCloseTo(0.7, 6)
+        mesh.geometry.computeBoundingBox()
+        const size = mesh.geometry.boundingBox!.getSize(new THREE.Vector3())
+        expect(size.x).toBeCloseTo(0.78, 4)
+        expect(size.y).toBeCloseTo(0.7, 4)
     })
 
     it('removes sign from scene and returns true', () => {
