@@ -21,7 +21,7 @@
 }
 
 .startup-phase-text {
-    color: #fff;
+    color: var(--color-text-primary);
     font-size: 13px;
     font-weight: 500;
 }
@@ -51,11 +51,11 @@
 
 .startup-progress-bar {
     height: 100%;
-    background: linear-gradient(90deg, #4a9eff 0%, #67b5ff 100%);
+    background: linear-gradient(90deg, var(--color-accent) 0%, var(--color-accent-bright) 100%);
     border-radius: 2px;
     width: 0%;
     transition: width 0.3s ease-out;
-    box-shadow: 0 0 8px rgba(74, 158, 255, 0.4);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--color-accent) 40%, transparent);
 }
 
 .startup-error {

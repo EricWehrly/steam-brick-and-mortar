@@ -6,7 +6,9 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import * as THREE from 'three'
 import { MaterialType, SharedMaterialManager } from '../../../../src/utils/SharedMaterialManager'
+import { COLOR_TOKENS } from '../../../../src/ui/ColorTokens'
 
+const hexOf = (color: THREE.ColorRepresentation): string => new THREE.Color(color).getHexString()
 describe('MDF Veneer Materials - Task 6.1.1.1', () => {
   let materialManager: SharedMaterialManager
 
@@ -25,14 +27,14 @@ describe('MDF Veneer Materials - Task 6.1.1.1', () => {
       expect(material).toBeInstanceOf(THREE.MeshStandardMaterial)
       expect(material.roughness).toBe(0.8)
       expect(material.metalness).toBe(0.0) // No metallic properties for wood
-      expect(material.color.getHexString()).toBe('e6d3b7')
+      expect(material.color.getHexString()).toBe(hexOf(COLOR_TOKENS.shelfVeneer))
     })
 
     it('should use realistic MDF veneer color by default', () => {
       const material = materialManager.getMaterial(MaterialType.MdfVeneer)
       
-      // Should use light oak veneer color
-      expect(material.color.getHexString()).toBe('e6d3b7')
+      // Untextured stand-in in the theme's veneer color
+      expect(material.color.getHexString()).toBe(hexOf(COLOR_TOKENS.shelfVeneer))
     })
   })
 
@@ -43,31 +45,30 @@ describe('MDF Veneer Materials - Task 6.1.1.1', () => {
       expect(material).toBeInstanceOf(THREE.MeshStandardMaterial)
       expect(material.roughness).toBe(0.8)
       expect(material.metalness).toBe(0.0) // No metallic properties
-      expect(material.color.getHexString()).toBe('f8f8f8')
+      expect(material.color.getHexString()).toBe(hexOf(COLOR_TOKENS.shelfLiner))
     })
 
-    it('should use white color for interior surfaces', () => {
+    it('should use the themed color for interior surfaces', () => {
       const material = materialManager.getMaterial(MaterialType.ShelfInterior)
       
-      expect(material.color.getHexString()).toBe('f8f8f8')
+      expect(material.color.getHexString()).toBe(hexOf(COLOR_TOKENS.shelfLiner))
     })
   })
 
   describe('Brand Accent Material', () => {
-    it('should create a blue stand-in until the paint maps arrive', () => {
+    it('should create a themed stand-in until the paint maps arrive', () => {
       const material = materialManager.getMaterial(MaterialType.BrandAccent)
 
       expect(material).toBeInstanceOf(THREE.MeshStandardMaterial)
       expect(material.roughness).toBe(0.8)
       expect(material.metalness).toBe(0.0)
-      expect(material.color.getHexString()).toBe('0066cc')
+      expect(material.color.getHexString()).toBe(hexOf(COLOR_TOKENS.shelfPaint))
     })
 
-    it('should use consistent brand blue color', () => {
+    it('should use the themed brand accent color', () => {
       const material = materialManager.getMaterial(MaterialType.BrandAccent)
       
-      // Should use brand blue color
-      expect(material.color.getHexString()).toBe('0066cc')
+      expect(material.color.getHexString()).toBe(hexOf(COLOR_TOKENS.shelfPaint))
     })
   })
 

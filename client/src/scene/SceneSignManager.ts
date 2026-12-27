@@ -19,23 +19,23 @@ import {
     type ShelfReadyEvent,
     type RoomResizedEvent,
     type SteamDataLoadedEvent,
+    AppSettingsEventTypes,
 } from '../types/InteractionEvents'
+import { Setting, type SettingChangedEvent } from '../core/AppSettings'
 import { ShelfSurfaceUtils } from './props/shared/ShelfSurfaceUtils'
 import { RoomConstants } from './RoomManager'
-import { BlockbusterColors } from '../utils/Colors'
 import { COLOR_TOKENS } from '../ui/ColorTokens'
 
 export interface SignStyle {
-    backgroundColor: number
-    textColor: number
+    /** Omit both colors for the themed sign board */
+    backgroundColor?: number
+    textColor?: number
     fontSize: number
     padding?: string
 }
 
 export const SignStyles = {
     Category: {
-        backgroundColor: new THREE.Color(COLOR_TOKENS.signBoard).getHex(),
-        textColor: new THREE.Color(COLOR_TOKENS.signLettering).getHex(),
         fontSize: 0.18,
         padding: '0.10 0.18',
     } satisfies SignStyle,
@@ -79,7 +79,6 @@ export class SceneSignManager {
     // The store's title sign, high on the back wall facing the entrance.
     private static readonly STORE_SIGN = {
         uniqueIdentifier: 'steam-library-title',
-        color: BlockbusterColors.steamLibraryAccent,
         fontSize: 0.365,
         scale: 2, // at 1 the tubes are about a pixel wide from the entrance
         dropBelowCeiling: 0.5,
@@ -110,6 +109,18 @@ export class SceneSignManager {
             SteamEventTypes.DataLoaded,
             this.handleSteamDataLoaded.bind(this)
         )
+        EventManager.getInstance().registerEventHandler<SettingChangedEvent>(
+            AppSettingsEventTypes.Changed, this.rebuildStoreSignForTheme
+        )
+    }
+
+    // Tube and glow light colors are fixed at build, so a new theme needs a new sign
+    private readonly rebuildStoreSignForTheme = (event: CustomEvent<SettingChangedEvent>): void => {
+        if (event.detail.settingName !== Setting.ColorTheme) return
+        const { uniqueIdentifier } = SceneSignManager.STORE_SIGN
+        if (!this.rendererByIdentifier.has(uniqueIdentifier)) return
+        this.removeSign(uniqueIdentifier)
+        this.syncStoreSign()
     }
 
     private handleSteamDataLoaded({ detail }: CustomEvent<SteamDataLoadedEvent>): void {
@@ -239,6 +250,9 @@ export class SceneSignManager {
     }
 
     public dispose(): void {
+        EventManager.getInstance().deregisterEventHandler<SettingChangedEvent>(
+            AppSettingsEventTypes.Changed, this.rebuildStoreSignForTheme
+        )
         for (const renderer of new Set(Object.values(this.rendererByKind))) {
             renderer.dispose(this.scene)
         }
@@ -259,7 +273,7 @@ export class SceneSignManager {
         }
 
         // Room-local coordinates — the room frame already carries the room's world offset.
-        const { uniqueIdentifier, color, fontSize, scale, dropBelowCeiling, wallClearance } = SceneSignManager.STORE_SIGN
+        const { uniqueIdentifier, fontSize, scale, dropBelowCeiling, wallClearance } = SceneSignManager.STORE_SIGN
         const position = new THREE.Vector3(0, this.roomHeight - dropBelowCeiling, -(this.roomDepth / 2) + wallClearance)
         const text = this.steamLibraryTitleText
 
@@ -274,7 +288,7 @@ export class SceneSignManager {
             text,
             anchorPosition: position,
             scale,
-            style: { color, fontSize },
+            style: { color: new THREE.Color(COLOR_TOKENS.storeNeon).getHex(), fontSize },
         }, roomFrame)
         sign.name = uniqueIdentifier
         sign.userData.text = text

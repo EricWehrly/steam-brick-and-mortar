@@ -17,7 +17,7 @@ import * as THREE from 'three'
 // TODO: don't pull directly from threejs examples. this will break.
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { BlockbusterColors } from '../utils/Colors'
+import { COLOR_TOKENS } from '../ui/ColorTokens'
 import { RenderPipelineManager } from './RenderPipelineManager'
 import { RenderPipelineManagerDebug } from '../debug/RenderPipelineManagerDebug'
 import { XrRenderPipeline } from './XrRenderPipeline'
@@ -145,7 +145,7 @@ export class SceneManager {
         } catch (error) {
             console.error('Failed to apply skybox, using default:', error)
             // Ultimate fallback to current gold color if something goes wrong
-            this.scene.background = new THREE.Color(BlockbusterColors.walls)
+            this.scene.background = new THREE.Color(COLOR_TOKENS.wallWood)
         }
     }
 

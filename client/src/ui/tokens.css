@@ -12,23 +12,25 @@
  */
 
 :root {
+    /* Colours here are the default (Steam) theme; every one is overridden per theme below */
+
     /* ─── Brand & Accent ─────────────────────────────────────────────── */
-    --color-accent:          #00aaff;   /* Primary Steam-inspired blue */
-    --color-accent-bright:   #33bbff;   /* Hover / active */
-    --color-accent-dim:      #0088cc;   /* Secondary / muted */
-    --color-accent-gradient: linear-gradient(135deg, #2a5470 0%, #1e3a52 100%);
+    --color-accent:          #66c0f4;   /* Steam blue */
+    --color-accent-bright:   #8ed0f8;   /* Hover / active */
+    --color-accent-dim:      #417a9b;   /* Secondary / muted */
+    --color-accent-gradient: linear-gradient(135deg, #2a475e 0%, #1b2838 100%);
 
     /* ─── Surfaces (backgrounds, deepest→lightest) ───────────────────── */
-    --color-surface-0:       #000000;          /* Base / pure black */
-    --color-surface-1:       #1a1a1a;          /* Deep panel background */
-    --color-surface-2:       #2a2a2a;          /* Nested panel / input */
-    --color-surface-3:       #333333;          /* Divider / border / hover bg */
-    --color-surface-overlay: rgba(0, 0, 0, 0.85); /* Semi-transparent overlay */
+    --color-surface-0:       #0e1219;          /* Base */
+    --color-surface-1:       #171a21;          /* Deep panel background */
+    --color-surface-2:       #1b2838;          /* Nested panel / input */
+    --color-surface-3:       #2a3f5a;          /* Divider / border / hover bg */
+    --color-surface-overlay: rgba(14, 18, 25, 0.9); /* Semi-transparent overlay */
 
     /* ─── Text ───────────────────────────────────────────────────────── */
     --color-text-primary:    #ffffff;
-    --color-text-secondary:  #cccccc;
-    --color-text-tertiary:   #888888;   /* Disabled / footnote */
+    --color-text-secondary:  #c7d5e0;
+    --color-text-tertiary:   #8f98a0;   /* Disabled / footnote */
     --color-text-accent:     var(--color-accent);
 
     /* ─── Status ─────────────────────────────────────────────────────── */
@@ -37,30 +39,32 @@
     --color-error:    #dc3545;
 
     /* ─── Borders ────────────────────────────────────────────────────── */
-    --color-border:        #333333;
-    --color-border-bright: #555555;   /* Active / focused */
+    --color-border:        #2a3f5a;
+    --color-border-bright: #417a9b;   /* Active / focused */
 
-    /* ─── Store floor ────────────────────────────────────────────────── */
-    --color-carpet-field: #c30000;
-    --color-carpet-motif: #c2262a;
+    /* ─── Store floor, walls, ceiling ────────────────────────────────── */
+    --color-carpet-field: #171a21;
+    --color-carpet-motif: #2a475e;
     /* Arcade prints */
-    --color-carpet-navy:   #222c6e;
-    --color-carpet-cyan:   #00ffff;
-    --color-carpet-pink:   #ff69b4;
-    --color-carpet-lime:   #32cd32;
-    --color-carpet-yellow: #ffff00;
-
-    /* ─── Store walls ────────────────────────────────────────────────── */
-    --color-wall-wood: #c6965a;
-
-    /* ─── Store signs ────────────────────────────────────────────────── */
-    --color-sign-board:     #f2f0e8;
-    --color-sign-lettering: #14399c;
+    --color-carpet-navy:   #171a21;
+    --color-carpet-cyan:   #66c0f4;
+    --color-carpet-pink:   #417a9b;
+    --color-carpet-lime:   #2a475e;
+    --color-carpet-yellow: #c7d5e0;
+    --color-wall-wood:    #2a475e;
+    --color-ceiling-tint: #8796a8;   /* Multiplies the ceiling texture */
 
     /* ─── Store shelving ─────────────────────────────────────────────── */
-    --color-shelf-veneer: #e6d3b7;
-    --color-shelf-paint:  #0066cc;    /* Side panels */
-    --color-shelf-liner:  #f8f8f8;    /* Painted surface the games stand on */
+    --color-shelf-veneer: #4a617a;
+    --color-shelf-paint:  #66c0f4;    /* Side panels */
+    --color-shelf-liner:  #c7d5e0;    /* Painted surface the games stand on */
+
+    /* ─── Store fixtures and signs ───────────────────────────────────── */
+    --color-poster-frame:   #417a9b;
+    --color-aisle-runner:   #2a475e;
+    --color-sign-board:     #1b2838;
+    --color-sign-lettering: #c7d5e0;
+    --color-store-neon:     #66c0f4;   /* The title sign on the back wall */
 
     /* ─── Spacing ────────────────────────────────────────────────────── */
     --space-xs: 4px;
@@ -101,4 +105,48 @@
     --z-panel:   1000;  /* Standard UI panels (binder: 1500) */
     --z-overlay: 2000;  /* Overlays above panels (detail panel) */
     --z-modal:   3000;  /* Modals, confirmations */
+}
+
+:root[data-theme='blockbuster'] {
+    --color-accent:          #00aaff;
+    --color-accent-bright:   #33bbff;
+    --color-accent-dim:      #0088cc;
+    --color-accent-gradient: linear-gradient(135deg, #2a5470 0%, #1e3a52 100%);
+
+    --color-surface-0:       #000000;
+    --color-surface-1:       #1a1a1a;
+    --color-surface-2:       #2a2a2a;
+    --color-surface-3:       #333333;
+    --color-surface-overlay: rgba(0, 0, 0, 0.85);
+
+    --color-text-primary:    #ffffff;
+    --color-text-secondary:  #cccccc;
+    --color-text-tertiary:   #888888;
+
+    --color-success:  #4caf50;
+    --color-warning:  #ff9800;
+    --color-error:    #dc3545;
+
+    --color-border:        #333333;
+    --color-border-bright: #555555;
+
+    --color-carpet-field: #c30000;
+    --color-carpet-motif: #c2262a;
+    --color-carpet-navy:   #222c6e;
+    --color-carpet-cyan:   #00ffff;
+    --color-carpet-pink:   #ff69b4;
+    --color-carpet-lime:   #32cd32;
+    --color-carpet-yellow: #ffff00;
+    --color-wall-wood:    #c6965a;
+    --color-ceiling-tint: #ffffff;
+
+    --color-shelf-veneer: #e6d3b7;
+    --color-shelf-paint:  #0066cc;
+    --color-shelf-liner:  #f8f8f8;
+
+    --color-poster-frame:   #003087;
+    --color-aisle-runner:   #8b4513;
+    --color-sign-board:     #f2f0e8;
+    --color-sign-lettering: #14399c;
+    --color-store-neon:     #003087;
 }

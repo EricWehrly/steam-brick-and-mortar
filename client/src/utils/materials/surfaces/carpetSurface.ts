@@ -19,22 +19,29 @@ export const CARPET_MAPS: BakedMaterialSpec = {
 /** Wider than the pile tile, so the scattered shapes don't visibly repeat */
 const ARCADE_PRINT = { metres: 3, pixels: 2048 }
 
-const ARCADE_COLORS = [
-    COLOR_TOKENS.carpetCyan, COLOR_TOKENS.carpetPink, COLOR_TOKENS.carpetLime, COLOR_TOKENS.carpetYellow,
-]
-
-const arcadeMotif = (paintWith: (colors: readonly string[]) => PrintPainter): SurfaceMotif => ({
-    fieldColor: COLOR_TOKENS.carpetNavy, print: ARCADE_PRINT, paint: paintWith(ARCADE_COLORS),
-})
+// Getters and paint-time reads: the colors follow the color theme, so a repaint must reread them
+function arcadeMotif(paintWith: (colors: readonly string[]) => PrintPainter): SurfaceMotif {
+    return {
+        get fieldColor() { return COLOR_TOKENS.carpetNavy },
+        print: ARCADE_PRINT,
+        paint: function paintArcade(context, size) {
+            paintWith([
+                COLOR_TOKENS.carpetCyan, COLOR_TOKENS.carpetPink, COLOR_TOKENS.carpetLime, COLOR_TOKENS.carpetYellow,
+            ])(context, size)
+        },
+    }
+}
 
 export const CARPET_STYLES = {
-    /** Darker red diamonds on red */
+    /** Staggered diamonds, a shade off the field */
     classic: {
-        fieldColor: COLOR_TOKENS.carpetField,
+        get fieldColor() { return COLOR_TOKENS.carpetField },
         print: { metres: carpetTile.tileMetres, pixels: 1024 },
-        paint: staggeredMotifPrint({
-            shape: 'diamond', color: COLOR_TOKENS.carpetMotif, perTile: 4, halfSize: 0.3,
-        }),
+        paint: function paintClassic(context, size) {
+            staggeredMotifPrint({
+                shape: 'diamond', color: COLOR_TOKENS.carpetMotif, perTile: 4, halfSize: 0.3,
+            })(context, size)
+        },
     },
     standard: arcadeMotif(standardArcadePrint),
     escher:   arcadeMotif(escherPrint),

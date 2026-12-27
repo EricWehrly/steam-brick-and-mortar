@@ -170,7 +170,7 @@
     display: flex;
     align-items: center;
     gap: 0;
-    background: #242424;
+    background: var(--color-surface-2);
     overflow-x: auto;
     min-height: 38px;
     flex: 0 0 auto;
@@ -180,7 +180,7 @@
 .pause-menu-subtab {
     background: none;
     border: none;
-    color: #aeb6bc;
+    color: var(--color-text-secondary);
     padding: 8px 12px;
     cursor: pointer;
     font-size: 12px;
@@ -196,12 +196,12 @@
 }
 
 .pause-menu-subtab:hover {
-    background: #333;
-    color: #fff;
+    background: var(--color-surface-3);
+    color: var(--color-text-primary);
 }
 
 .pause-menu-subtab.active {
-    color: #67c1f5;
-    border-bottom-color: #67c1f5;
-    background: #2f2f2f;
+    color: var(--color-accent);
+    border-bottom-color: var(--color-accent);
+    background: var(--color-surface-2);
 }

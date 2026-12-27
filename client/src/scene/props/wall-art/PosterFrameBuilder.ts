@@ -16,7 +16,7 @@
  */
 
 import * as THREE from 'three'
-import { BlockbusterColors } from '../../../utils/Colors'
+import { SharedMaterialManager, MaterialType } from '../../../utils/SharedMaterialManager'
 
 /** The frame's own size data belongs here, not in a layout/placement module - WallPosterLayout
  *  imports getFrameOuterWidth() rather than this file importing a width from elsewhere. */
@@ -57,17 +57,7 @@ export function pickPosterSizePreset(imageAspect: number): PosterSizePreset {
     )
 }
 
-let moldingMaterial: THREE.MeshStandardMaterial | null = null
 let matBoardMaterial: THREE.MeshStandardMaterial | null = null
-
-function getMoldingMaterial(): THREE.MeshStandardMaterial {
-    moldingMaterial ??= new THREE.MeshStandardMaterial({
-        color: BlockbusterColors.steamLibraryAccent,
-        roughness: 0.35,
-        metalness: 0.25,
-    })
-    return moldingMaterial
-}
 
 function getMatBoardMaterial(): THREE.MeshStandardMaterial {
     matBoardMaterial ??= new THREE.MeshStandardMaterial({
@@ -80,7 +70,7 @@ function getMatBoardMaterial(): THREE.MeshStandardMaterial {
 function buildMoldingBar(width: number, height: number, centerX: number, centerY: number): THREE.Mesh {
     const bar = new THREE.Mesh(
         new THREE.BoxGeometry(width, height, FRAME_DEPTH_METERS),
-        getMoldingMaterial()
+        SharedMaterialManager.getInstance().getMaterial(MaterialType.PosterFrame)
     )
     bar.position.set(centerX, centerY, -FRAME_DEPTH_METERS / 2)
     bar.castShadow = true

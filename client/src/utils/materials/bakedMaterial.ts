@@ -61,7 +61,7 @@ export async function loadBakedMaterial(
     let pooled: THREE.MeshStandardMaterial
     const showAlbedo = () => {
         pooled = upsert(new THREE.MeshStandardMaterial({
-            color: materialColor(spec.tint),
+            color: spec.tint ? tintedColor(spec.tint) : 0xffffff,
             map: albedo,
             normalMap: flatNormal,
             roughnessMap: flatOrm,
@@ -93,8 +93,8 @@ export async function loadBakedMaterial(
     ])
 }
 
-function materialColor(tint: GreyAlbedoTint | undefined): THREE.Color {
-    if (!tint) return new THREE.Color(0xffffff)
+/** The material color that makes a grey albedo average to the tint's color */
+export function tintedColor(tint: GreyAlbedoTint): THREE.Color {
     const { albedoGrey } = tint
     const linearGrey = new THREE.Color().setRGB(albedoGrey, albedoGrey, albedoGrey, THREE.SRGBColorSpace).r
     return new THREE.Color(tint.color).multiplyScalar(1 / linearGrey)

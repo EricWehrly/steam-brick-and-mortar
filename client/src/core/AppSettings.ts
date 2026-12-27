@@ -35,6 +35,13 @@ export const QUALITY_LEVEL = {
 
 export type QualityLevel = typeof QUALITY_LEVEL[keyof typeof QUALITY_LEVEL]
 
+export const COLOR_THEME = {
+    STEAM: 'steam',
+    BLOCKBUSTER: 'blockbuster'
+} as const
+
+export type ColorTheme = typeof COLOR_THEME[keyof typeof COLOR_THEME]
+
 /** Display names for the shadowQuality setting, indexed by its value (0 = off). */
 export const SHADOW_QUALITY_LABELS = ['Off', 'Low', 'Medium', 'High', 'Ultra'] as const
 
@@ -55,6 +62,7 @@ export const Setting = {
     EnvironmentIntensity: 'environmentIntensity',
     PixelRatioScale: 'pixelRatioScale',
     UiFontScale: 'uiFontScale',
+    ColorTheme: 'colorTheme',
     ArtworkRoughness: 'artworkRoughness',
     ArtworkMetalness: 'artworkMetalness',
     ArtworkFresnelLift: 'artworkFresnelLift',
@@ -168,6 +176,7 @@ export interface ApplicationSettings {
     pixelRatioScale: number
     /** World size of the pause menu drawn into VR; applies to an already-open menu. */
     uiFontScale: number
+    colorTheme: ColorTheme
     artworkRoughness: number
     artworkMetalness: number
     artworkFresnelLift: number
@@ -604,6 +613,7 @@ export class AppSettings {
         environmentIntensity: 0.3,
             pixelRatioScale: resolvePixelRatioScale(QUALITY_LEVEL.HIGH), // matches qualityLevel above
             uiFontScale: 1,
+            colorTheme: COLOR_THEME.STEAM,
             artworkRoughness: 0.35,
             artworkMetalness: 0.05,
             artworkFresnelLift: 0.15,
@@ -686,7 +696,10 @@ export class AppSettings {
         if (settingsObj.msaaLevel && !Object.values(QUALITY_LEVEL).includes(settingsObj.msaaLevel as QualityLevel)) {
             return false
         }
-        
+                if (settingsObj.colorTheme && !Object.values(COLOR_THEME).includes(settingsObj.colorTheme as ColorTheme)) {
+            return false
+        }
+
         // Validate boolean fields
         const booleanFields = [
             'showFPS', 'showPerformanceStats', 'hideUIInVR', 'mirrorHeadsetToWindow',

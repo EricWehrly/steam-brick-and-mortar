@@ -23,10 +23,10 @@
     justify-content: center;
     gap: 8px;
     padding: 10px 16px;
-    border: 1px solid #555;
+    border: 1px solid var(--color-border-bright);
     border-radius: 6px;
-    background: #444;
-    color: #fff;
+    background: var(--color-surface-3);
+    color: var(--color-text-primary);
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
@@ -37,8 +37,8 @@
 }
 
 .pause-btn:hover:not([disabled]) {
-    background: #555;
-    border-color: #666;
+    background: var(--color-border-bright);
+    border-color: var(--color-border-bright);
     transform: translateY(-1px);
 }
 
@@ -64,13 +64,13 @@
 }
 
 .pause-btn.secondary {
-    background: linear-gradient(135deg, #444 0%, #2a2a2a 100%);
-    border-color: #555;
+    background: linear-gradient(135deg, var(--color-surface-3) 0%, var(--color-surface-2) 100%);
+    border-color: var(--color-border-bright);
 }
 
 .pause-btn.secondary:hover:not([disabled]) {
-    background: linear-gradient(135deg, #555 0%, #444 100%);
-    border-color: #666;
+    background: linear-gradient(135deg, var(--color-border-bright) 0%, var(--color-surface-3) 100%);
+    border-color: var(--color-border-bright);
 }
 
 .pause-btn.warning {
@@ -84,13 +84,13 @@
 }
 
 .pause-btn.accent {
-    background: #00aaff;
-    border-color: #0088cc;
+    background: var(--color-accent);
+    border-color: var(--color-accent-dim);
 }
 
 .pause-btn.accent:hover:not([disabled]) {
-    background: #0088cc;
-    border-color: #0066aa;
+    background: var(--color-accent-dim);
+    border-color: var(--color-accent-dim);
 }
 
 /* ===== SHARED FORM CONTROLS ===== */
@@ -99,19 +99,19 @@
 .pause-input {
     width: 100%;
     padding: 8px 12px;
-    background: #2a2a2a;
-    border: 1px solid #444;
+    background: var(--color-surface-2);
+    border: 1px solid var(--color-border);
     border-radius: 4px;
-    color: #fff;
+    color: var(--color-text-primary);
     font-size: 13px;
     transition: all 0.2s ease;
 }
 
 .pause-input:focus {
     outline: none;
-    border-color: #0088cc;
-    background: #333;
-    box-shadow: 0 0 0 2px rgba(0, 136, 204, 0.2);
+    border-color: var(--color-accent-dim);
+    background: var(--color-surface-3);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 20%, transparent);
 }
 
 .pause-input:disabled {
@@ -123,10 +123,10 @@
 .pause-select {
     width: 100%;
     padding: 8px 12px;
-    background: #2a2a2a;
-    border: 1px solid #444;
+    background: var(--color-surface-2);
+    border: 1px solid var(--color-border);
     border-radius: 4px;
-    color: #fff;
+    color: var(--color-text-primary);
     font-size: 13px;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -134,9 +134,9 @@
 
 .pause-select:focus {
     outline: none;
-    border-color: #0088cc;
-    background: #333;
-    box-shadow: 0 0 0 2px rgba(0, 136, 204, 0.2);
+    border-color: var(--color-accent-dim);
+    background: var(--color-surface-3);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 20%, transparent);
 }
 
 /* Shared range slider styling */
@@ -156,7 +156,7 @@
     appearance: none;
     width: 20px;
     height: 20px;
-    background: #67c1f5;
+    background: var(--color-accent);
     border-radius: 50%;
     cursor: pointer;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
@@ -164,14 +164,14 @@
 }
 
 .pause-slider::-webkit-slider-thumb:hover {
-    background: #8ed4ff;
+    background: var(--color-accent-bright);
     transform: scale(1.1);
 }
 
 .pause-slider::-moz-range-thumb {
     width: 20px;
     height: 20px;
-    background: #67c1f5;
+    background: var(--color-accent);
     border-radius: 50%;
     border: none;
     cursor: pointer;
@@ -180,7 +180,7 @@
 }
 
 .pause-slider::-moz-range-thumb:hover {
-    background: #8ed4ff;
+    background: var(--color-accent-bright);
     transform: scale(1.1);
 }
 
@@ -202,7 +202,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 8px 0;
-    border-bottom: 1px solid #333;
+    border-bottom: 1px solid var(--color-border);
 }
 
 .stat-item:last-child {
@@ -210,12 +210,12 @@
 }
 
 .stat-label {
-    color: #ccc;
+    color: var(--color-text-secondary);
     font-size: 13px;
 }
 
 .stat-value {
-    color: #fff;
+    color: var(--color-text-primary);
     font-weight: 600;
     font-size: 13px;
 }
@@ -240,7 +240,7 @@
 .cache-section,
 .app-section {
     padding: 16px 0;
-    border-bottom: 1px solid #333;
+    border-bottom: 1px solid var(--color-border);
 }
 
 .panel-section:last-child,
@@ -345,7 +345,7 @@
 .status-error { color: #f44336; }
 
 /* Text utilities */
-.text-muted { color: #888; }
+.text-muted { color: var(--color-text-tertiary); }
 .text-small { font-size: 12px; }
 .font-mono { font-family: 'Courier New', monospace; }
 

@@ -5,13 +5,13 @@
  */
 
 :root {
-  --panel-bg: rgba(0, 0, 0, 0.85);
-  --panel-border: #333;
+  --panel-bg: var(--color-surface-overlay);
+  --panel-border: var(--color-border);
   --panel-border-radius: 8px;
-  --panel-header-bg: rgba(40, 40, 40, 0.9);
-  --panel-text: #ddd;
-  --panel-text-muted: #888;
-  --panel-accent: #5599dd;
+  --panel-header-bg: var(--color-surface-2);
+  --panel-text: var(--color-text-secondary);
+  --panel-text-muted: var(--color-text-tertiary);
+  --panel-accent: var(--color-accent);
   --panel-transition: 0.3s ease;
   --panel-font: Arial, sans-serif;
   --panel-font-size: 13px;
@@ -32,12 +32,12 @@
   --panel-font-size-md: 14px;
 
   /* Panel surface/hover alphas */
-  --panel-hover-bg: rgba(60, 60, 60, 0.9);
+  --panel-hover-bg: var(--color-surface-3);
   --panel-subtle-hover-bg: rgba(255, 255, 255, 0.05);
   --panel-strong-hover-bg: rgba(255, 255, 255, 0.1);
-  --panel-group-header-bg: rgba(30, 30, 30, 0.8);
-  --panel-item-bg: rgba(20, 20, 20, 0.5);
-  --panel-item-hover-bg: rgba(40, 40, 40, 0.7);
-  --panel-text-strong: #fff;
-  --panel-heading-text: #ccc;
+  --panel-group-header-bg: var(--color-surface-2);
+  --panel-item-bg: color-mix(in srgb, var(--color-surface-0) 50%, transparent);
+  --panel-item-hover-bg: var(--color-surface-2);
+  --panel-text-strong: var(--color-text-primary);
+  --panel-heading-text: var(--color-text-secondary);
 }

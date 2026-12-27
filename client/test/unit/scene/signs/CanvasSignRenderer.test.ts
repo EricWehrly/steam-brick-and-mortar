@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import * as THREE from 'three'
+import { AppSettings, COLOR_THEME } from '../../../../src/core/AppSettings'
+import { COLOR_TOKENS } from '../../../../src/ui/ColorTokens'
+import '../../../../src/ui/documentColorTheme'
 
 // ─── Mock SignageRenderer ─────────────────────────────────────────────────────
 
@@ -48,6 +51,24 @@ describe('CanvasSignRenderer', () => {
             mesh.position.copy(config.position)
             return mesh
         })
+    })
+
+    it('repaints its signs in a new color theme, until disposed', () => {
+        const settings = AppSettings.getInstance()
+        renderer.setSign({ uniqueIdentifier: 'RPG', position: new THREE.Vector3(), text: 'RPG' }, scene)
+        paintSignMock.mockClear()
+
+        settings.setSetting('colorTheme', COLOR_THEME.BLOCKBUSTER)
+
+        expect(paintSignMock.mock.lastCall?.[1]).toMatchObject({
+            text: 'RPG',
+            backgroundColor: new THREE.Color(COLOR_TOKENS.signBoard).getHex(),
+            textColor: new THREE.Color(COLOR_TOKENS.signLettering).getHex(),
+        })
+        renderer.dispose(scene)
+        paintSignMock.mockClear()
+        settings.setSetting('colorTheme', COLOR_THEME.STEAM)
+        expect(paintSignMock).not.toHaveBeenCalled()
     })
 
     it('creates a sign and adds it to scene', () => {

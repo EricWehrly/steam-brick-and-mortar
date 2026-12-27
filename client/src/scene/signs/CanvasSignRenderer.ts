@@ -13,6 +13,9 @@
  */
 
 import * as THREE from 'three'
+import { Setting, type SettingChangedEvent } from '../../core/AppSettings'
+import { EventManager } from '../../core/EventManager'
+import { AppSettingsEventTypes } from '../../types/InteractionEvents'
 import { COLOR_TOKENS } from '../../ui/ColorTokens'
 import { SignageRenderer } from '../SignageRenderer'
 import { createPlacardGeometry } from './placardGeometry'
@@ -21,6 +24,8 @@ import { parsePadding } from './ISignRenderer'
 
 interface SignEntry {
     mesh: THREE.Mesh
+    /** As last requested, to repaint the face in a new theme */
+    request: SignRequest
     /** Derived physical width in metres — cached for geometry-recycle check */
     width: number
     /** Derived physical height in metres — cached for geometry-recycle check */
@@ -47,8 +52,8 @@ function deriveSignDimensions(
 export class CanvasSignRenderer implements ISignRenderer {
     static readonly defaults = {
         fontSize:        0.18,
-        backgroundColor: new THREE.Color(COLOR_TOKENS.signBoard).getHex(),
-        textColor:       new THREE.Color(COLOR_TOKENS.signLettering).getHex(),
+        get backgroundColor() { return new THREE.Color(COLOR_TOKENS.signBoard).getHex() },
+        get textColor() { return new THREE.Color(COLOR_TOKENS.signLettering).getHex() },
         padding:         '0.10 0.18',
     } as const
 
@@ -57,6 +62,21 @@ export class CanvasSignRenderer implements ISignRenderer {
 
     constructor() {
         this.renderer = new SignageRenderer()
+        EventManager.getInstance().registerEventHandler<SettingChangedEvent>(
+            AppSettingsEventTypes.Changed, this.repaintOnThemeChange
+        )
+    }
+
+    private readonly repaintOnThemeChange = (event: CustomEvent<SettingChangedEvent>): void => {
+        if (event.detail.settingName !== Setting.ColorTheme) return
+        this.signs.forEach(this.repaintFace)
+    }
+
+    private readonly repaintFace = ({ mesh, request, width, height }: SignEntry): void => {
+        const { backgroundColor, textColor } = { ...CanvasSignRenderer.defaults, ...request.style }
+        this.renderer.paintSign(mesh.material as THREE.MeshStandardMaterial, {
+            text: request.text ?? '', backgroundColor, textColor, width, height,
+        })
     }
 
     setSign(request: SignRequest, scene: THREE.Object3D): THREE.Object3D {
@@ -84,6 +104,7 @@ export class CanvasSignRenderer implements ISignRenderer {
         dimensions: { width: number; height: number },
     ): THREE.Mesh {
         const { mesh } = existing
+        existing.request = request
         const mat = mesh.material as THREE.MeshStandardMaterial
 
         this.renderer.paintSign(mat, { text, backgroundColor, textColor, ...dimensions })
@@ -121,7 +142,7 @@ export class CanvasSignRenderer implements ISignRenderer {
         if (request.facingY !== undefined) mesh.rotation.y = request.facingY
 
         scene.add(mesh)
-        this.signs.set(request.uniqueIdentifier, { mesh, width: dimensions.width, height: dimensions.height })
+        this.signs.set(request.uniqueIdentifier, { mesh, request, width: dimensions.width, height: dimensions.height })
         return mesh
     }
 
@@ -148,6 +169,9 @@ export class CanvasSignRenderer implements ISignRenderer {
     }
 
     dispose(scene: THREE.Object3D): void {
+        EventManager.getInstance().deregisterEventHandler<SettingChangedEvent>(
+            AppSettingsEventTypes.Changed, this.repaintOnThemeChange
+        )
         this.clearAll(scene)
     }
 }

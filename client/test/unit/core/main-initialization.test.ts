@@ -22,6 +22,9 @@ vi.mock('../../../src/core', () => ({
 }))
 
 // Mock DOM
+// Stamps <html>, which the mock document below lacks
+vi.mock('../../../src/ui/documentColorTheme', () => ({}))
+
 const mockDocument = {
     addEventListener: vi.fn(),
     readyState: 'loading' as Document['readyState'],

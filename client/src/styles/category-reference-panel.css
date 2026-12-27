@@ -4,7 +4,7 @@
 
 .cat-ref-toggle-btn {
     background: rgba(0, 0, 0, 0.75);
-    border: 1px solid #555;
+    border: 1px solid var(--color-border-bright);
     border-radius: 6px;
     color: white;
     cursor: pointer;
@@ -55,7 +55,7 @@
     align-items: center;
     padding: 10px 16px;
     background: rgba(30, 30, 50, 0.95);
-    border-bottom: 1px solid #444;
+    border-bottom: 1px solid var(--color-border);
     font-size: 14px;
     font-weight: bold;
     flex-shrink: 0;
@@ -64,7 +64,7 @@
 .cat-ref-close {
     background: none;
     border: none;
-    color: #aaa;
+    color: var(--color-text-secondary);
     cursor: pointer;
     font-size: 16px;
     padding: 2px 6px;
@@ -127,9 +127,9 @@
 .cat-table th {
     text-align: left;
     padding: 5px 8px;
-    color: #aaa;
+    color: var(--color-text-secondary);
     font-weight: normal;
-    border-bottom: 1px solid #333;
+    border-bottom: 1px solid var(--color-border);
     white-space: nowrap;
 }
 
@@ -141,7 +141,7 @@
 
 .cat-label {
     font-weight: bold;
-    color: #e8e8e8;
+    color: var(--color-text-secondary);
     white-space: nowrap;
     width: 160px;
 }
@@ -152,7 +152,7 @@
 }
 
 .cat-desc {
-    color: #aaa;
+    color: var(--color-text-secondary);
     line-height: 1.4;
 }
 
