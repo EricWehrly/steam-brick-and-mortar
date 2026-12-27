@@ -5,8 +5,24 @@ import {
     buildShelfUnitTemplate,
     computeShelfLayout,
     ShelfGeometryType,
+    STICKER_UV_ATTRIBUTE,
 } from '../../../../src/scene/instancing/ShelfGeometryBuilder'
 import { DEFAULT_SHELF_CONFIG, type ShelfConfig } from '../../../../src/scene/props/SharedPropsUtils'
+
+/** Extent of a UV attribute over the box faces looking along +axis */
+function uvSpan(geometry: THREE.BufferGeometry, attribute: string, axis: 'x' | 'y' | 'z') {
+    const normal = geometry.getAttribute('normal')
+    const uv = geometry.getAttribute(attribute)
+    const readNormal = { x: 'getX', y: 'getY', z: 'getZ' } as const
+    const us: number[] = []
+    const vs: number[] = []
+    for (let i = 0; i < uv.count; i++) {
+        if (normal[readNormal[axis]](i) !== 1) continue
+        us.push(uv.getX(i))
+        vs.push(uv.getY(i))
+    }
+    return { u: Math.max(...us) - Math.min(...us), v: Math.max(...vs) - Math.min(...vs) }
+}
 
 describe('ShelfGeometryBuilder', () => {
     describe('buildShelfGeometryTemplates', () => {
@@ -24,6 +40,41 @@ describe('ShelfGeometryBuilder', () => {
             expect(sideBoard.parameters.width).toBe(config.boardThickness)
             expect(sideBoard.parameters.height).toBe(config.height)
             expect(sideBoard.parameters.depth).toBe(config.depth)
+        })
+
+        it('lays UVs out in metres, with U along the shelf', () => {
+            const config = DEFAULT_SHELF_CONFIG as Required<ShelfConfig>
+            const templates = buildShelfGeometryTemplates(config)
+
+            const board = uvSpan(templates[ShelfGeometryType.AngledBoard], 'uv', 'z')
+            expect(board.u).toBeCloseTo(config.width)
+            expect(board.v).toBeCloseTo(config.height)
+
+            const side = uvSpan(templates[ShelfGeometryType.SideBoard], 'uv', 'x')
+            expect(side.u).toBeCloseTo(config.depth)
+            expect(side.v).toBeCloseTo(config.height)
+        })
+
+        it('lays shelf board grain out for the depth the instances stretch it to', () => {
+            const config = DEFAULT_SHELF_CONFIG as Required<ShelfConfig>
+            const { shelfDepthsAndOffsets } = computeShelfLayout(config)
+            const depths = shelfDepthsAndOffsets.map(level => level.shelfDepth)
+
+            const top = uvSpan(buildShelfGeometryTemplates(config)[ShelfGeometryType.ShelfBoard], 'uv', 'y')
+
+            expect(top.u).toBeCloseTo(config.width)
+            expect(top.v).toBeGreaterThan(Math.min(...depths))
+            expect(top.v).toBeLessThan(Math.max(...depths))
+        })
+
+        it('keeps the 0-to-1 UVs the stickers are placed by on the side boards', () => {
+            const config = DEFAULT_SHELF_CONFIG as Required<ShelfConfig>
+            const side = buildShelfGeometryTemplates(config)[ShelfGeometryType.SideBoard]
+
+            const sticker = uvSpan(side, STICKER_UV_ATTRIBUTE, 'x')
+
+            expect(sticker.u).toBe(1)
+            expect(sticker.v).toBe(1)
         })
     })
 

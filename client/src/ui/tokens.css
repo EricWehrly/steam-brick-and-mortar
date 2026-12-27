@@ -47,6 +47,11 @@
     /* ─── Store walls ────────────────────────────────────────────────── */
     --color-wall-wood: #c6965a;
 
+    /* ─── Store shelving ─────────────────────────────────────────────── */
+    --color-shelf-veneer: #e6d3b7;
+    --color-shelf-paint:  #0066cc;    /* Side panels */
+    --color-shelf-liner:  #f8f8f8;    /* Painted surface the games stand on */
+
     /* ─── Spacing ────────────────────────────────────────────────────── */
     --space-xs: 4px;
     --space-sm: 8px;

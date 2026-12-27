@@ -3,7 +3,7 @@
  * Verifies lazy initialization behavior and material creation triggers.
  *
  * Architecture note (after async worker refactor):
- * - Simple materials (FallbackGameBox, ShelfInterior, BrandAccent, Glass) are still sync
+ * - Simple materials (FallbackGameBox, Glass) are still sync
  * - Procedural materials (MdfVeneer, Carpet, Ceiling, WallWood, BasicWood) are generated
  *   off-thread via prewarm(). When called before prewarm(), a flat-colour fallback is returned.
  */

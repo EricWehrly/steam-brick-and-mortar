@@ -3,13 +3,11 @@
  * Procedural Texture Worker
  *
  * Offloads CPU-intensive pixel-painting for procedural environment textures
- * (wood, ceiling) to a background thread via OffscreenCanvas.
+ * (ceiling) to a background thread via OffscreenCanvas.
  *
  * Runs entirely in worker context — no DOM dependencies.
  */
 
-import { paintWoodEnhanced, type WoodEnhancedOptions } from './painters/wood-enhanced'
-import { paintWoodNormal, type WoodNormalOptions } from './painters/wood-normal'
 import { paintCeilingPopcorn, paintCeilingPopcornNormal, type CeilingPopcornOptions, type CeilingPopcornNormalOptions } from './painters/ceiling-popcorn'
 
 // Worker global scope
@@ -20,8 +18,6 @@ export {}
 // ─── Message Types ────────────────────────────────────────────────────────────
 
 export type ProceduralTextureType =
-    | 'wood_enhanced'
-    | 'wood_normal'
     | 'ceiling_popcorn'
     | 'ceiling_popcorn_normal'
 
@@ -61,12 +57,6 @@ async function handleGenerate(msg: GenerateTextureMessage): Promise<void> {
     const data = imageData.data as Uint8ClampedArray
 
     switch (textureType) {
-        case 'wood_enhanced':
-            paintWoodEnhanced(data, width, height, options as WoodEnhancedOptions)
-            break
-        case 'wood_normal':
-            paintWoodNormal(data, width, height, options as WoodNormalOptions)
-            break
         case 'ceiling_popcorn':
             paintCeilingPopcorn(data, width, height, options as CeilingPopcornOptions)
             break
