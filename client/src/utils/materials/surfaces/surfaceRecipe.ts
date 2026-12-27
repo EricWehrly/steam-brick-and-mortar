@@ -13,11 +13,12 @@ interface SurfaceLook {
     /** Flat colour shown until the textures arrive */
     readonly fallbackColor: THREE.ColorRepresentation
     readonly variation?: SurfaceVariation
-    readonly motif?: SurfaceMotif
 }
 
 export interface BakedSurfaceRecipe extends SurfaceLook {
     readonly maps: BakedMaterialSpec
+    /** Laid over the grey albedo */
+    readonly motif?: SurfaceMotif
 }
 
 export interface PaintedSurfaceRecipe extends SurfaceLook {

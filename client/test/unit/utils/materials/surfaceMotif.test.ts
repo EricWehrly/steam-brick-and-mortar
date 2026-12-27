@@ -1,13 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
 import { applySurfaceMotif, type SurfaceMotif } from '../../../../src/utils/materials/surfaceMotif'
-import { MOTIF_SHAPES, type MotifShape } from '../../../../src/utils/materials/motifShapes'
 import { applySurfaceVariation } from '../../../../src/utils/materials/surfaceVariation'
 import { mockCanvas2d } from '../../../mocks/canvas2d'
 
-const MOTIF: SurfaceMotif = {
-    fieldColor: '#c30000', motifColor: '#00ff00', shape: 'diamond', perTile: 4, halfSize: 0.3,
-}
+const TILE_METRES = 0.75
+const paint = vi.fn()
+const MOTIF: SurfaceMotif = { fieldColor: '#c30000', print: { metres: 3, pixels: 512 }, paint }
 
 function compile(material: THREE.MeshStandardMaterial): THREE.WebGLProgramParametersWithUniforms {
     const shader = {
@@ -24,47 +23,44 @@ describe('applySurfaceMotif', () => {
 
     beforeEach(() => {
         context = mockCanvas2d()
+        paint.mockClear()
     })
 
     afterEach(() => {
         vi.restoreAllMocks()
     })
 
-    it('passes the colours to the shader in linear light, with a repeating mask', () => {
+    it('passes the field colour and a repeating print with its own tile size to the shader', () => {
         const material = new THREE.MeshStandardMaterial()
-        applySurfaceMotif(material, MOTIF, 8)
+        applySurfaceMotif(material, MOTIF, TILE_METRES, 8)
 
         const shader = compile(material)
+        const print = shader.uniforms.uMotifPrint.value as THREE.CanvasTexture
 
-        expect(shader.uniforms.uMotifColor.value).toEqual(new THREE.Color(0, 1, 0))
         expect(shader.uniforms.uMotifFieldColor.value.getHexString()).toBe('c30000')
-        expect(shader.uniforms.uMotifMask.value.wrapS).toBe(THREE.RepeatWrapping)
-        expect(shader.uniforms.uMotifMask.value.anisotropy).toBe(8)
+        expect(shader.uniforms.uMotifPrintScale.value).toBe(0.25)
+        expect(paint).toHaveBeenCalledWith(context, MOTIF.print)
+        expect((print.image as HTMLCanvasElement).width).toBe(512)
+        expect(print.wrapS).toBe(THREE.RepeatWrapping)
+        expect(print.anisotropy).toBe(8)
         expect(shader.fragmentShader).toContain('diffuseColor.rgb *=')
     })
 
-    it('staggers every other row, repeating the motif the tile edge cuts', () => {
-        applySurfaceMotif(new THREE.MeshStandardMaterial(), MOTIF, 8)
-
-        const centres = context.setTransform.mock.calls.map(call => [call[4] / 256, call[5] / 256])
-        const row = (y: number) => centres.filter(centre => centre[1] === y).map(centre => centre[0])
-
-        expect(row(0.5)).toEqual([0.5, 1.5, 2.5, 3.5, 4.5])
-        expect(row(1.5)).toEqual([0, 1, 2, 3, 4])
-    })
-
-    it.each(Object.keys(MOTIF_SHAPES) as MotifShape[])('can draw a %s', shape => {
-        applySurfaceMotif(new THREE.MeshStandardMaterial(), { ...MOTIF, shape }, 8)
-
-        expect(context.moveTo).toHaveBeenCalled()
-        expect(context.fill).toHaveBeenCalledTimes(20)
-    })
-
-    it('frees the mask with the material', () => {
+    it('uploads the print premultiplied and undecoded, for the shader to decode', () => {
         const material = new THREE.MeshStandardMaterial()
-        applySurfaceMotif(material, MOTIF, 8)
+        applySurfaceMotif(material, MOTIF, TILE_METRES, 8)
+
+        const print = compile(material).uniforms.uMotifPrint.value as THREE.CanvasTexture
+
+        expect(print.premultiplyAlpha).toBe(true)
+        expect(print.colorSpace).toBe(THREE.NoColorSpace)
+    })
+
+    it('frees the print with the material', () => {
+        const material = new THREE.MeshStandardMaterial()
+        applySurfaceMotif(material, MOTIF, TILE_METRES, 8)
         const disposed = vi.fn()
-        compile(material).uniforms.uMotifMask.value.addEventListener('dispose', disposed)
+        compile(material).uniforms.uMotifPrint.value.addEventListener('dispose', disposed)
 
         material.dispose()
 
@@ -75,7 +71,7 @@ describe('applySurfaceMotif', () => {
         const material = new THREE.MeshStandardMaterial()
         applySurfaceVariation(material, { brightness: 0.2, gloss: 0.1 })
         const keyBefore = material.customProgramCacheKey()
-        applySurfaceMotif(material, MOTIF, 8)
+        applySurfaceMotif(material, MOTIF, TILE_METRES, 8)
 
         const shader = compile(material)
 

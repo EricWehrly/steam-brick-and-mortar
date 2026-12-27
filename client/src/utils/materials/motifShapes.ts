@@ -1,7 +1,9 @@
 /**
- * Card suit outlines for surface motifs. Each traces a path in a box of -1..1 on both axes,
- * y down, to be filled with the nonzero rule.
+ * Card suit outlines for surface motifs, and the print that staggers one of them. Each outline
+ * traces a path in a box of -1..1 on both axes, y down, to be filled with the nonzero rule.
  */
+
+import type { PrintPainter } from './surfaceMotif'
 
 export type MotifShape = 'diamond' | 'heart' | 'spade' | 'club'
 
@@ -49,4 +51,33 @@ export const MOTIF_SHAPES: Readonly<Record<MotifShape, Trace>> = {
         circle(path, 0, 0.08, 0.25)
         traceStem(path)
     },
+}
+
+export interface StaggeredMotif {
+    readonly shape: MotifShape
+    /** CSS colour of the motifs */
+    readonly color: string
+    /** Motifs across one print tile; even, or the staggered rows show a seam */
+    readonly perTile: number
+    /** Half a motif's width and height, as a fraction of the motif spacing */
+    readonly halfSize: number
+}
+
+/** Rows of one motif, every other row shifted half a step. */
+export function staggeredMotifPrint({ shape, color, perTile, halfSize }: StaggeredMotif): PrintPainter {
+    return function paintStaggeredMotif(context, { pixels }) {
+        context.fillStyle = color
+        const spacing = pixels / perTile
+        for (let row = 0; row < perTile; row++) {
+            const stagger = (row % 2) * 0.5
+            // One extra column, so a staggered motif cut by the right edge reappears on the left
+            for (let column = 0; column <= perTile; column++) {
+                context.setTransform(halfSize * spacing, 0, 0, halfSize * spacing,
+                    (column + 0.5 - stagger) * spacing, (row + 0.5) * spacing)
+                context.beginPath()
+                MOTIF_SHAPES[shape](context)
+                context.fill()
+            }
+        }
+    }
 }

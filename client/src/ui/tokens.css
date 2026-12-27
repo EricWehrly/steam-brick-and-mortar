@@ -43,6 +43,12 @@
     /* ─── Store floor ────────────────────────────────────────────────── */
     --color-carpet-field: #c30000;
     --color-carpet-motif: #c2262a;
+    /* Arcade prints */
+    --color-carpet-navy:   #222c6e;
+    --color-carpet-cyan:   #00ffff;
+    --color-carpet-pink:   #ff69b4;
+    --color-carpet-lime:   #32cd32;
+    --color-carpet-yellow: #ffff00;
 
     /* ─── Store walls ────────────────────────────────────────────────── */
     --color-wall-wood: #c6965a;
