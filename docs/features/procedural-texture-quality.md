@@ -5,7 +5,7 @@
 **Priority**: Low–Medium  
 **Implementation Plan**: See `docs/plans/enhanced-textures.md` — current parameter values, worker types, hardcoded knobs for future exposure.  
 **Phasing**: `docs/plans/store-look-plan.md` — now / next / later for the look pass.  
-**Next surfaces**: `docs/plans/store-surfaces-plan.md` — carpet styles, then ceiling and veneer bakes.
+**Next surfaces**: `docs/plans/store-surfaces-plan.md` — carpet styles, then the ceiling bake.
 
 ## Goal
 

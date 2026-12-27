@@ -4,12 +4,12 @@
 The codebase currently has two wood material paths:
 
 1. Legacy file-backed path in `WoodMaterialGenerator.createMaterial(...)` with default URLs under `/textures/wood/*`.
-2. Active procedural path in `SharedMaterialManager` using `ProceduralTextureWorker` (`wood_enhanced`, `wood_normal`); wall wood is baked (`materials/src/wall-planks/`).
+2. Active procedural path in `SharedMaterialManager` where shelf and wall wood are baked (`materials/src/shelf-veneer/`, `wall-planks/`).
 
 This dual-path setup creates confusion and makes hosting fixes look inconsistent.
 
 ## Current Reality
-- MDF veneer currently comes from `SharedMaterialManager` prewarm methods.
+- MDF veneer comes from `SharedMaterialManager` prewarm, from the baked maps.
 - `BasicWood` prewarm exists but is intentionally not prewarmed in the active startup path.
 - `WoodMaterialGenerator.createProceduralMaterial(...)` exists but has no current call sites.
 - The file-backed defaults in `WoodMaterialGenerator.createMaterial(...)` require base-aware URL handling and appear to rely on texture files that may not exist in `client/public/textures/wood/`.
