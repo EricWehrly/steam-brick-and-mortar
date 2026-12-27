@@ -58,7 +58,6 @@ vi.mock('../../../src/scene/signs/BlockLetterSignRenderer', () => ({
 vi.mock('../../../src/scene/SignageRenderer', () => ({
     SignageRenderer: class {
         createSign() { return new THREE.Mesh() }
-        dispose() {}
     },
 }))
 

@@ -1,19 +1,20 @@
 /**
- * CanvasSignRenderer — ISignRenderer implementation backed by canvas-texture plane meshes.
+ * CanvasSignRenderer — ISignRenderer implementation backed by canvas-painted sign boards.
  *
  * Delegates all texture/geometry creation to SignageRenderer. Owns the lifecycle of every
  * mesh it creates: geometry, material, and texture are all disposed on removeSign/dispose.
  *
  * Physical dimensions are derived from fontSize and padding rather than being specified
- * directly. The canvas renderer measures the rendered text width and adds padding to
- * compute PlaneGeometry dimensions.
+ * directly. Text width is estimated from the character count and padding is added to
+ * give the board's size.
  *
- * On repeated setSign() calls for the same uniqueIdentifier, recycleSign() rebakes the
- * texture in place and only rebuilds geometry when dimensions change.
+ * On repeated setSign() calls for the same uniqueIdentifier, recycleSign() repaints the
+ * face in place and only rebuilds geometry when dimensions change.
  */
 
 import * as THREE from 'three'
 import { SignageRenderer } from '../SignageRenderer'
+import { createPlacardGeometry } from './placardGeometry'
 import type { ISignRenderer, SignRequest } from './ISignRenderer'
 import { parsePadding } from './ISignRenderer'
 
@@ -84,13 +85,11 @@ export class CanvasSignRenderer implements ISignRenderer {
         const { mesh } = existing
         const mat = mesh.material as THREE.MeshStandardMaterial
 
-        mat.map?.dispose()
-        mat.map = this.renderer.bakeTexture(text, backgroundColor, textColor)
-        mat.needsUpdate = true
+        this.renderer.paintSign(mat, { text, backgroundColor, textColor, ...dimensions })
 
         if (existing.width !== dimensions.width || existing.height !== dimensions.height) {
             mesh.geometry.dispose()
-            mesh.geometry = new THREE.PlaneGeometry(dimensions.width, dimensions.height)
+            mesh.geometry = createPlacardGeometry(dimensions.width, dimensions.height)
             existing.width = dimensions.width
             existing.height = dimensions.height
         }
@@ -134,6 +133,7 @@ export class CanvasSignRenderer implements ISignRenderer {
         entry.mesh.parent?.remove(entry.mesh)
         const mat = entry.mesh.material as THREE.MeshStandardMaterial
         mat.map?.dispose()
+        mat.normalMap?.dispose()
         mat.dispose()
         entry.mesh.geometry.dispose()
         this.signs.delete(uniqueIdentifier)
@@ -148,6 +148,5 @@ export class CanvasSignRenderer implements ISignRenderer {
 
     dispose(scene: THREE.Object3D): void {
         this.clearAll(scene)
-        this.renderer.dispose()
     }
 }
