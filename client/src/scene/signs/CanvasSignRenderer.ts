@@ -13,6 +13,7 @@
  */
 
 import * as THREE from 'three'
+import { COLOR_TOKENS } from '../../ui/ColorTokens'
 import { SignageRenderer } from '../SignageRenderer'
 import { createPlacardGeometry } from './placardGeometry'
 import type { ISignRenderer, SignRequest } from './ISignRenderer'
@@ -46,8 +47,8 @@ function deriveSignDimensions(
 export class CanvasSignRenderer implements ISignRenderer {
     static readonly defaults = {
         fontSize:        0.18,
-        backgroundColor: 0x1a3a5c,
-        textColor:       0xffffff,
+        backgroundColor: new THREE.Color(COLOR_TOKENS.signBoard).getHex(),
+        textColor:       new THREE.Color(COLOR_TOKENS.signLettering).getHex(),
         padding:         '0.10 0.18',
     } as const
 

@@ -23,6 +23,7 @@ import {
 import { ShelfSurfaceUtils } from './props/shared/ShelfSurfaceUtils'
 import { RoomConstants } from './RoomManager'
 import { BlockbusterColors } from '../utils/Colors'
+import { COLOR_TOKENS } from '../ui/ColorTokens'
 
 export interface SignStyle {
     backgroundColor: number
@@ -33,8 +34,8 @@ export interface SignStyle {
 
 export const SignStyles = {
     Category: {
-        backgroundColor: 0x1a3a5c,
-        textColor: 0xffffff,
+        backgroundColor: new THREE.Color(COLOR_TOKENS.signBoard).getHex(),
+        textColor: new THREE.Color(COLOR_TOKENS.signLettering).getHex(),
         fontSize: 0.18,
         padding: '0.10 0.18',
     } satisfies SignStyle,

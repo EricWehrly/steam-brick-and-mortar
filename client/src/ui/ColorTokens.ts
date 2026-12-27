@@ -39,7 +39,10 @@ const CSS_VAR_NAMES = {
     carpetLime: '--color-carpet-lime',
     carpetYellow: '--color-carpet-yellow',
 
-    wallWood: '--color-wall-wood'
+    wallWood: '--color-wall-wood',
+
+    signBoard: '--color-sign-board',
+    signLettering: '--color-sign-lettering'
 } as const
 
 type ColorTokenKey = keyof typeof CSS_VAR_NAMES
