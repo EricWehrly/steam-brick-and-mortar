@@ -19,36 +19,6 @@
 
 ## Fix Now
 
-## id: no-anonymous-callbacks-lint
-**Priority**: High  
-**Effort**: ~0.5 day for the rule; the legacy clean-up is separate and mostly unnecessary (see below)  
-**Context**: Inline lambdas passed as behaviour (`onPress: () => cond ? emitA() : emitB()`,
-`resyncs.push(() => row.setValue(...))`, `input.onchange = () => resolve(...)`) hide what the code
-does behind an unnamed closure, and PR #171 needed a whole review round (2026-11-11) just to name
-them. Nothing enforces it, so they come back.
-
-**Rule** (in `src/**` only - test files' `describe`/`it` callbacks are meant to be anonymous):
-- Flag an arrow function or unnamed `function` expression that is a call/`new` argument, an
-  object-literal property value (not method shorthand) or the right side of an assignment.
-- Allowed: named function declarations, named consts (`const percent = (v: number) => ...`), bound
-  arrow class fields (`private readonly handleX = () => {}`), `this.method.bind(this)`, type
-  positions, and pure one-expression selectors passed to `map`/`flatMap`/`filter`/`find`/`findIndex`/
-  `some`/`every`/`sort`/`reduce`/`replace`.
-- Fits the existing `no-restricted-syntax` block in `client/eslint.config.js`. Sketch, to verify
-  against real code before turning on:
-  `:matches(CallExpression, NewExpression):not([callee.property.name=/^(map|flatMap|filter|find|findIndex|some|every|sort|reduce|replace)$/]) > :matches(ArrowFunctionExpression, FunctionExpression[id=null])`,
-  plus `Property[method=false] > ...` and `AssignmentExpression > ...` variants.
-
-**Status (2026-11-11)**: live as `warn` in `client/eslint.config.js` (`src/**`): 442 hits, 82 of them in the legacy DOM pause-menu panels. Selectors verified against real code, with two widenings of the allow-list: `forEach`/`traverse` (iteration bodies) and `new Promise` executors. Biggest clusters: `.catch`/`.then`, `setTimeout`/`requestAnimationFrame`, event listeners, `IndexedDbCache`, `pixel-cache.worker`, UI panels.
-
-**Status (2026-12-25)**: all hits are named; `yarn lint` reports none.
-
-**Fix**:
-- Promote to `error` so new ones fail lint.
-
-**Related files**:
-- `client/eslint.config.js`
-
 ## id: no-singleton-parameters
 **Priority**: High  
 **Effort**: ~0.5 day for the rule; ~1 day to clear the hits outside the DOM panels  
@@ -947,6 +917,10 @@ not a source of bugs.
 ---
 
 ## Resolved
+
+## id: no-anonymous-callbacks-lint
+**Status**: ✅ Resolved 2026-12-26 — `local/no-anonymous-callbacks` in `client/eslint.config.js`
+fails `yarn lint` on an anonymous callback in `src/**`; its selectors there define what is allowed.
 
 ## id: game-box-canvas-ui-hit-testing
 **Status**: ✅ Resolved 2026-09-02 — the game-box fold's three faces were hand-drawn onto canvas
