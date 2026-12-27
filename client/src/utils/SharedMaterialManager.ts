@@ -8,14 +8,13 @@
  *
  * Performance:
  * - Initialization: Near-instant (empty pool)
- * - Simple materials (glass, fallback, shelf interior): sync, instant
- * - Procedural materials (wood, carpet, ceiling): generated off-thread via
+ * - Simple materials (glass, fallback): sync, instant
+ * - Textured surfaces (shelves, walls, carpet, ceiling): baked maps, or painted via
  *   ProceduralTextureWorker. Call prewarm() at startup so by the time
  *   getMaterial() is called they are already cached.
  */
 
 import * as THREE from 'three'
-import { MaterialUtils } from './MaterialUtils'
 import { Logger } from './Logger'
 import { ProceduralTextureWorker } from './textures/ProceduralTextureWorker'
 import { EventManager } from '../core/EventManager'
@@ -29,7 +28,7 @@ import { TEXTURE_ANISOTROPY, type SurfaceRecipe } from './materials/surfaces/sur
 import { CARPET_SURFACE } from './materials/surfaces/carpetSurface'
 import { CEILING_SURFACE } from './materials/surfaces/ceilingSurface'
 import { WALL_WOOD_SURFACE } from './materials/surfaces/wallSurface'
-import { MDF_VENEER_SURFACE } from './materials/surfaces/woodSurfaces'
+import { SHELF_LINER_SURFACE, SHELF_SIDE_SURFACE, SHELF_VENEER_SURFACE } from './materials/surfaces/shelfSurfaces'
 
 export enum MaterialType {
     FallbackGameBox = 'fallbackGameBox',
@@ -44,10 +43,12 @@ export enum MaterialType {
 
 /** The textured types; prewarm loads them in this order */
 const SURFACES: Partial<Record<MaterialType, SurfaceRecipe>> = {
-    [MaterialType.MdfVeneer]: MDF_VENEER_SURFACE,
-    [MaterialType.Carpet]:    CARPET_SURFACE,
-    [MaterialType.Ceiling]:   CEILING_SURFACE,
-    [MaterialType.WallWood]:  WALL_WOOD_SURFACE,
+    [MaterialType.MdfVeneer]:     SHELF_VENEER_SURFACE,
+    [MaterialType.BrandAccent]:   SHELF_SIDE_SURFACE,
+    [MaterialType.ShelfInterior]: SHELF_LINER_SURFACE,
+    [MaterialType.Carpet]:        CARPET_SURFACE,
+    [MaterialType.Ceiling]:       CEILING_SURFACE,
+    [MaterialType.WallWood]:      WALL_WOOD_SURFACE,
 }
 
 export interface MaterialPool {
@@ -275,10 +276,6 @@ export class SharedMaterialManager {
                     color: 0xff00ff, roughness: 0.8, metalness: 0.2,
                     name: 'fallback-gamebox-material',
                 })
-            case MaterialType.ShelfInterior:
-                return MaterialUtils.createPBRMaterial({ color: 0xf8f8f8, roughness: 0.2, metalness: 0.0 })
-            case MaterialType.BrandAccent:
-                return MaterialUtils.createPBRMaterial({ color: 0x0066cc, roughness: 0.3, metalness: 0.1 })
             case MaterialType.Glass:
                 return new THREE.MeshStandardMaterial({
                     color: 0xCCF5FF, emissive: 0xFFE4B5, emissiveIntensity: 0.375,

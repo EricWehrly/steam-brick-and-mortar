@@ -8,6 +8,7 @@ export class TextureLoader {
   private static instance: TextureLoader
   private loader: THREE.TextureLoader
   private textureCache: Map<string, THREE.Texture> = new Map()
+  private readonly pendingLoads: Map<string, Promise<THREE.Texture>> = new Map()
 
   private constructor() {
     this.loader = new THREE.TextureLoader()
@@ -31,7 +32,12 @@ export class TextureLoader {
       return cachedTexture
     }
 
-    return new Promise((resolve, reject) => {
+    const pendingLoad = this.pendingLoads.get(cacheKey)
+    if (pendingLoad) {
+      return pendingLoad
+    }
+
+    const load = new Promise<THREE.Texture>((resolve, reject) => {
       const configureAndCacheTexture = (texture: THREE.Texture) => {
         // Apply VR optimizations
         texture.wrapS = THREE.RepeatWrapping
@@ -44,10 +50,17 @@ export class TextureLoader {
         }
 
         this.textureCache.set(cacheKey, texture)
+        this.pendingLoads.delete(cacheKey)
         resolve(texture)
       }
-      this.loader.load(url, configureAndCacheTexture, undefined, reject)
+      const forgetFailedLoad = (error: unknown) => {
+        this.pendingLoads.delete(cacheKey)
+        reject(error)
+      }
+      this.loader.load(url, configureAndCacheTexture, undefined, forgetFailedLoad)
     })
+    this.pendingLoads.set(cacheKey, load)
+    return load
   }
 
   /**

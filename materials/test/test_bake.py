@@ -29,7 +29,7 @@ def constant(material, name):
 
 class MaterialGraphTest(unittest.TestCase):
     def test_finds_the_materials(self):
-        self.assertEqual(MATERIALS, ['carpet', 'wall-planks'])
+        self.assertEqual(MATERIALS, ['carpet', 'shelf-paint', 'shelf-veneer', 'wall-planks'])
 
     def test_names_glsl_files_that_exist(self):
         for material in MATERIALS:
@@ -65,6 +65,13 @@ class MaterialGraphTest(unittest.TestCase):
         self.assertEqual(constant('wall-planks', 'TILE_METRES'), tile['tileMetres'])
         self.assertEqual(constant('wall-planks', 'PLANKS'), tile['planksPerTile'])
         self.assertEqual(constant('wall-planks', 'ALBEDO_GREY'), tile['albedoGrey'])
+
+    def test_shelf_tile_facts_match_the_shaders(self):
+        for material in ('shelf-paint', 'shelf-veneer'):
+            with self.subTest(material):
+                tile = json.loads(read(material, 'tile.json'))
+                self.assertEqual(constant(material, 'TILE_METRES'), tile['tileMetres'])
+                self.assertEqual(constant(material, 'ALBEDO_GREY'), tile['albedoGrey'])
 
 
 class RunnerCommandTest(unittest.TestCase):

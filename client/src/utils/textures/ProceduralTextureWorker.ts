@@ -5,7 +5,7 @@
  * Extends ManagedWorker for standardised lifecycle and error handling.
  *
  * Usage:
- *   const bitmap = await ProceduralTextureWorker.instance.generate('wood_enhanced', { ... })
+ *   const bitmap = await ProceduralTextureWorker.instance.generate('ceiling_popcorn', { ... })
  */
 
 import type {
