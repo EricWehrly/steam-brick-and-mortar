@@ -34,7 +34,10 @@ const CSS_VAR_NAMES = {
     carpetField: '--color-carpet-field',
     carpetMotif: '--color-carpet-motif',
 
-    wallWood: '--color-wall-wood'
+    wallWood: '--color-wall-wood',
+
+    signBoard: '--color-sign-board',
+    signLettering: '--color-sign-lettering'
 } as const
 
 type ColorTokenKey = keyof typeof CSS_VAR_NAMES
