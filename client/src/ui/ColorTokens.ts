@@ -42,7 +42,10 @@ const CSS_VAR_NAMES = {
     wallWood: '--color-wall-wood',
 
     signBoard: '--color-sign-board',
-    signLettering: '--color-sign-lettering'
+    signLettering: '--color-sign-lettering',
+    shelfVeneer: '--color-shelf-veneer',
+    shelfPaint: '--color-shelf-paint',
+    shelfLiner: '--color-shelf-liner'
 } as const
 
 type ColorTokenKey = keyof typeof CSS_VAR_NAMES

@@ -57,6 +57,11 @@
     --color-sign-board:     #f2f0e8;
     --color-sign-lettering: #14399c;
 
+    /* ─── Store shelving ─────────────────────────────────────────────── */
+    --color-shelf-veneer: #e6d3b7;
+    --color-shelf-paint:  #0066cc;    /* Side panels */
+    --color-shelf-liner:  #f8f8f8;    /* Painted surface the games stand on */
+
     /* ─── Spacing ────────────────────────────────────────────────────── */
     --space-xs: 4px;
     --space-sm: 8px;

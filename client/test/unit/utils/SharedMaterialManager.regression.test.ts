@@ -124,7 +124,7 @@ describe('ProceduralTextureWorker ImageData dimensions', () => {
         const sizes: Array<[number, number]> = [
             [512, 512],    // carpet, ceiling
             [1024, 1024],  // intermediate size
-            [2048, 2048],  // wood_enhanced diffuse, normal
+            [2048, 2048],  // largest map
         ]
         for (const [w, h] of sizes) {
             const data = new Uint8ClampedArray(w * h * 4)

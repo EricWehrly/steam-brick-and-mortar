@@ -37,11 +37,11 @@ describe('MDF Veneer Materials - Task 6.1.1.1', () => {
   })
 
   describe('Shelf Interior Material', () => {
-    it('should create glossy white interior material', () => {
+    it('should create a white stand-in until the paint maps arrive', () => {
       const material = materialManager.getMaterial(MaterialType.ShelfInterior)
 
       expect(material).toBeInstanceOf(THREE.MeshStandardMaterial)
-      expect(material.roughness).toBe(0.2) // Very smooth for gloss
+      expect(material.roughness).toBe(0.8)
       expect(material.metalness).toBe(0.0) // No metallic properties
       expect(material.color.getHexString()).toBe('f8f8f8')
     })
@@ -54,12 +54,12 @@ describe('MDF Veneer Materials - Task 6.1.1.1', () => {
   })
 
   describe('Brand Accent Material', () => {
-    it('should create brand blue accent material', () => {
+    it('should create a blue stand-in until the paint maps arrive', () => {
       const material = materialManager.getMaterial(MaterialType.BrandAccent)
 
       expect(material).toBeInstanceOf(THREE.MeshStandardMaterial)
-      expect(material.roughness).toBe(0.3) // Smooth finish
-      expect(material.metalness).toBe(0.1) // Slight metallic look
+      expect(material.roughness).toBe(0.8)
+      expect(material.metalness).toBe(0.0)
       expect(material.color.getHexString()).toBe('0066cc')
     })
 

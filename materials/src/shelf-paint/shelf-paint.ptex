@@ -1,0 +1,296 @@
+{
+	"connections": [
+		{
+			"from": "peel",
+			"from_port": 0,
+			"to": "surface",
+			"to_port": 0
+		},
+		{
+			"from": "mottle",
+			"from_port": 0,
+			"to": "surface",
+			"to_port": 1
+		},
+		{
+			"from": "speck",
+			"from_port": 0,
+			"to": "surface",
+			"to_port": 2
+		},
+		{
+			"from": "scuff",
+			"from_port": 0,
+			"to": "surface",
+			"to_port": 3
+		},
+		{
+			"from": "surface",
+			"from_port": 2,
+			"to": "normal",
+			"to_port": 0
+		},
+		{
+			"from": "surface",
+			"from_port": 0,
+			"to": "Material",
+			"to_port": 0
+		},
+		{
+			"from": "metallic_none",
+			"from_port": 0,
+			"to": "Material",
+			"to_port": 1
+		},
+		{
+			"from": "surface",
+			"from_port": 1,
+			"to": "Material",
+			"to_port": 2
+		},
+		{
+			"from": "emission_none",
+			"from_port": 0,
+			"to": "Material",
+			"to_port": 3
+		},
+		{
+			"from": "normal",
+			"from_port": 0,
+			"to": "Material",
+			"to_port": 4
+		},
+		{
+			"from": "surface",
+			"from_port": 3,
+			"to": "Material",
+			"to_port": 5
+		},
+		{
+			"from": "surface",
+			"from_port": 2,
+			"to": "Material",
+			"to_port": 6
+		}
+	],
+	"label": "shelf-paint",
+	"name": "shelf-paint",
+	"node_position": {
+		"x": 0,
+		"y": 0
+	},
+	"nodes": [
+		{
+			"name": "peel",
+			"node_position": {
+				"x": 0,
+				"y": 0
+			},
+			"parameters": {
+				"iterations": 2,
+				"persistence": 0.5,
+				"scale_x": 96,
+				"scale_y": 96
+			},
+			"seed_int": 577215664,
+			"type": "perlin"
+		},
+		{
+			"name": "mottle",
+			"node_position": {
+				"x": 240,
+				"y": 0
+			},
+			"parameters": {
+				"iterations": 3,
+				"persistence": 0.6,
+				"scale_x": 4,
+				"scale_y": 4
+			},
+			"seed_int": 1414213562,
+			"type": "perlin"
+		},
+		{
+			"name": "speck",
+			"node_position": {
+				"x": 480,
+				"y": 0
+			},
+			"parameters": {
+				"iterations": 1,
+				"persistence": 0.5,
+				"scale_x": 256,
+				"scale_y": 256
+			},
+			"seed_int": 1732050807,
+			"type": "perlin"
+		},
+		{
+			"name": "scuff",
+			"node_position": {
+				"x": 720,
+				"y": 0
+			},
+			"parameters": {
+				"iterations": 2,
+				"persistence": 0.6,
+				"scale_x": 12,
+				"scale_y": 256
+			},
+			"seed_int": 2236067977,
+			"type": "perlin"
+		},
+		{
+			"name": "surface",
+			"node_position": {
+				"x": 960,
+				"y": 0
+			},
+			"parameters": {
+				"orange_peel": 0.12
+			},
+			"shader_model": {
+				"glsl_code": "shelf-paint.glsl",
+				"glsl_global": [
+					"constants.glsl"
+				],
+				"inputs": [
+					{
+						"default": "0.5",
+						"function": true,
+						"label": "peel",
+						"name": "peel",
+						"type": "f"
+					},
+					{
+						"default": "0.5",
+						"function": true,
+						"label": "mottle",
+						"name": "mottle",
+						"type": "f"
+					},
+					{
+						"default": "0.5",
+						"function": true,
+						"label": "speck",
+						"name": "speck",
+						"type": "f"
+					},
+					{
+						"default": "0.5",
+						"function": true,
+						"label": "scuff",
+						"name": "scuff",
+						"type": "f"
+					}
+				],
+				"instance": "",
+				"name": "Shelf paint surface",
+				"outputs": [
+					{
+						"rgb": "clamp(vec3(PAINT_ALBEDO_GREY)*(1.0+$(name_uv).x), 0.0, 1.0)",
+						"type": "rgb"
+					},
+					{
+						"f": "clamp(PAINT_ROUGHNESS+PAINT_ROUGHNESS_SPREAD*$(name_uv).z, 0.0, 1.0)",
+						"type": "f"
+					},
+					{
+						"f": "clamp($(name_uv).y, 0.0, 1.0)",
+						"type": "f"
+					},
+					{
+						"f": "clamp($(name_uv).w, 0.0, 1.0)",
+						"type": "f"
+					}
+				],
+				"parameters": [
+					{
+						"default": 0.12,
+						"label": "Depth of the orange peel",
+						"max": 0.6,
+						"min": 0,
+						"name": "orange_peel",
+						"step": 0.01,
+						"type": "float"
+					}
+				]
+			},
+			"type": "shader"
+		},
+		{
+			"name": "normal",
+			"node_position": {
+				"x": 1200,
+				"y": 0
+			},
+			"parameters": {
+				"param0": 11,
+				"param1": 0.3,
+				"param2": 0,
+				"param4": 1
+			},
+			"type": "normal_map"
+		},
+		{
+			"name": "metallic_none",
+			"node_position": {
+				"x": 0,
+				"y": 180
+			},
+			"parameters": {
+				"color": {
+					"a": 1.0,
+					"b": 0.0,
+					"g": 0.0,
+					"r": 0.0,
+					"type": "Color"
+				}
+			},
+			"type": "uniform"
+		},
+		{
+			"name": "emission_none",
+			"node_position": {
+				"x": 240,
+				"y": 180
+			},
+			"parameters": {
+				"color": {
+					"a": 1.0,
+					"b": 0.0,
+					"g": 0.0,
+					"r": 0.0,
+					"type": "Color"
+				}
+			},
+			"type": "uniform"
+		},
+		{
+			"name": "Material",
+			"node_position": {
+				"x": 480,
+				"y": 180
+			},
+			"parameters": {
+				"albedo_color": {
+					"a": 1.0,
+					"b": 1.0,
+					"g": 1.0,
+					"r": 1.0,
+					"type": "Color"
+				},
+				"ao_light_affect": 1,
+				"depth_scale": 0.05,
+				"emission_energy": 1,
+				"metallic": 1,
+				"normal_scale": 1,
+				"roughness": 1,
+				"size": 10
+			},
+			"type": "material"
+		}
+	],
+	"parameters": {},
+	"type": "graph"
+}

@@ -213,16 +213,15 @@ export class InstancedShelfRenderer implements IInstancedRenderer {
             })
             
             // TODO: Consider material decoration pattern to avoid direct material modification here
-            // Clone and modify side board material to support stickers (macro texture mode)
-            const stickerEnabledMaterial = brandAccentMaterial.clone()
+            // Stickers are injected into the pooled material itself: a clone would never get the baked maps
             const stickerIntegration = this.stickerHandler.getStickerIntegration()
             if (stickerIntegration) {
-                stickerIntegration.setupStickerMaterial(stickerEnabledMaterial)
+                stickerIntegration.setupStickerMaterial(brandAccentMaterial)
             }
             
             this.sideBoardManager.initialize({
                 geometry: sideBoardGeometry,
-                material: stickerEnabledMaterial,
+                material: brandAccentMaterial,
                 maxInstances: this.maxShelfUnits * 2,
                 name: 'instanced-shelf-side-boards'
             })
