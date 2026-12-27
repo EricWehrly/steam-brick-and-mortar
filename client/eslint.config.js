@@ -1,6 +1,7 @@
 import js from '@eslint/js'
 import tseslint from '@typescript-eslint/eslint-plugin'
 import tsparser from '@typescript-eslint/parser'
+import { builtinRules } from 'eslint/use-at-your-own-risk'
 
 const IMPORT_SELECTORS = [
   {
@@ -143,7 +144,12 @@ export default [
     // IMPORT_SELECTORS. Tests are exempt: describe/it callbacks are meant to be anonymous.
     files: ['src/**/*.ts', 'src/**/*.tsx'],
     rules: {
-      'no-restricted-syntax': ['warn', ...IMPORT_SELECTORS, ...CALLBACK_SELECTORS, ...SINGLETON_PARAM_SELECTORS],
+      'no-restricted-syntax': ['warn', ...IMPORT_SELECTORS, ...SINGLETON_PARAM_SELECTORS],
+      'local/no-anonymous-callbacks': ['error', ...CALLBACK_SELECTORS],
+    },
+    // Second name for the core rule: severity is per rule name, and the selectors above stay warnings.
+    plugins: {
+      local: { rules: { 'no-anonymous-callbacks': builtinRules.get('no-restricted-syntax') } },
     },
   },
   {
