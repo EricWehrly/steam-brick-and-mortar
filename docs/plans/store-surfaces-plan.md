@@ -24,10 +24,11 @@ The wall planks are baked (`materials/src/wall-planks/`): 6 boards across a 2.1 
 `--color-wall-wood`. The grain repeats every 2.1 m up a board and every six boards along the wall, with
 the in-game variation over it. If that shows, offset each board's UV in the shader.
 
-Still painted on a canvas at startup, in the order to bake them:
+The shelves are baked too: maple veneer on the boards (`materials/src/shelf-veneer/`), and one rolled
+paint (`materials/src/shelf-paint/`) tinted for both the blue end panels and the white liner.
 
-1. **Popcorn ceiling**: mostly a normal map, see [popcorn ceiling plan](popcorn-ceiling-plan.md).
-2. **Shelf veneer**: small on screen, behind the game boxes.
+Still painted on a canvas at startup: the **popcorn ceiling**, mostly a normal map, see
+[popcorn ceiling plan](popcorn-ceiling-plan.md).
 
-Each is a Material Maker graph in `materials/src/` and a surface recipe, as for the carpet. The
+It will be a Material Maker graph in `materials/src/` and a surface recipe, as for the carpet. The
 `procedural-textures` branch has drywall, brick and paneling painters to use as references.
