@@ -9,7 +9,7 @@ const float CARPET_STRAND_MEAN = 0.68;    // mean of the brightest of four stran
 const float CARPET_LINT_CELL = 1.0/256.0; // one cell of the lint noise, whose scale is 256
 
 // Albedo: light and dark around zero
-const float CARPET_SHADE_TUFT = 0.14;
+const float CARPET_SHADE_TUFT = 0.18;
 const float CARPET_SHADE_STRAND = 0.22;
 const float CARPET_SHADE_LINT = 0.1;
 
@@ -20,7 +20,7 @@ const float CARPET_HEIGHT_STRAND = 0.7;
 const float CARPET_STRAND_LIFT = 0.3;     // keeps the strand term from going below the base
 const float CARPET_HEIGHT_LINT = 0.1;
 
-const float CARPET_AO_DEPTH = 0.35;
+const float CARPET_AO_DEPTH = 0.5;
 
 // Outputs, used by the node's output expressions in carpet.ptex
 const float CARPET_ALBEDO_GREY = 0.86;    // the game colours it
