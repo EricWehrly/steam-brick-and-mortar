@@ -92,7 +92,7 @@ export class CategoryReferencePanel {
         this.createPanel()
         const toggleOnGenreShortcut = (e: KeyboardEvent) => {
             if (
-                e.key === 'g' || e.key === 'G' &&
+                (e.key === 'g' || e.key === 'G') &&
                 !e.ctrlKey && !e.metaKey &&
                 !(document.activeElement instanceof HTMLInputElement) &&
                 !(document.activeElement instanceof HTMLTextAreaElement)
@@ -127,6 +127,8 @@ export class CategoryReferencePanel {
         this.container.innerHTML = this.buildHTML()
 
         document.body.appendChild(this.container)
+
+        this.container.querySelector('.cat-ref-close')?.addEventListener('click', this.toggle.bind(this))
     }
 
     private buildHTML(): string {
@@ -182,11 +184,6 @@ export class CategoryReferencePanel {
         this.container?.classList.toggle('hidden', !this.isOpen)
         if (this.toggleButton) {
             this.toggleButton.classList.toggle('active', this.isOpen)
-        }
-        if (this.isOpen) {
-            // Wire close button each time we open (innerHTML is static so it survives)
-            const closeBtn = this.container?.querySelector('.cat-ref-close')
-            closeBtn?.addEventListener('click', this.toggle.bind(this), { once: true })
         }
     }
 
