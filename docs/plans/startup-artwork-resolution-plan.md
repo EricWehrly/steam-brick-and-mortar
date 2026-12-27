@@ -651,7 +651,7 @@ all — matches Root Cause A's finding that the Steam API doesn't either). When
 **Updated 2026-07-29** (superseding this section's original "let it fail naturally" design): the
 constructed URL is validated with a real check *before* it's merged into `AppDetailsCache` at
 all — never written as a trusted `artwork.library`/`artwork.header` value on spec. See
-[Release Pipeline Step 2.4](release-pipeline-plan.md#step-24-proposed-2026-07-29-folding-in-desktop-discovered-contributions)
+[Release Pipeline Step 2.4](release-pipeline-plan.md#step-24-implemented-2026-08-09-folding-in-desktop-discovered-contributions)
 for the validation queue design (rate-limited, skips hashes already validated, writes the merge on
 success and a normal `markArtworkPathDead` entry on failure) — that section owns this mechanism
 now, since it's shared with the contribution-file write. Triggered manually from a settings-menu
@@ -660,7 +660,7 @@ than running automatically as part of the local scan — not something that fire
 app usage. This is also the concrete mechanism for
 the earlier "how do we get real artwork paths into the baked/S3 cache" question — a validated
 merge into `AppDetailsCache` benefits this session immediately, and the same discovery, written to
-`data/contributions/library-art-urls.ndjson`, is what Step 2.4's bake-time fold-in picks up for
+`data/contributions/library-art-urls/NN.ndjson`, is what Step 2.4's bake-time fold-in picks up for
 every future build. What this plan does **not** cover: getting a desktop client's local discoveries
 back to the *shared* Lambda-backed cache for other users/builds to benefit from at runtime (as
 opposed to at the next bake) — that needs a new write surface (an endpoint, trust/validation
@@ -846,14 +846,22 @@ dimensions, rather than any image over 300px wide).
       shape corrected during implementation — see "Implemented 2026-07-31" under the build plan).
       Done 2026-07-31 on `act2/artwork-loading-concurrency`; full suite green (1488 passed), not yet
       bundled into a PR or field-tested against a real desktop session.
-- [ ] Field-test this changeset against a real desktop session before opening the PR — confirm the
-      startup fill-in order visibly favors nearest-to-camera, and that walking up to a shelf no
-      longer triggers a network fetch for a game whose art is already on disk.
+- [x] Field-test this changeset against a real desktop session — **done**, repeatedly, across this
+      session and the 2026-08-01 field-confirmation above: the PR merged into `act2/default`, and
+      the local-disk-tiering/dispatch-latency/HighTextureCache-simplification follow-ons that
+      landed after that confirmation have since been exercised for real too (dead-path export,
+      library-URL validation against 2051 real appids, fold-contributions.sh against the real
+      release bundle) — see Step 2.4 below.
 - [ ] Placeholder artwork for games whose art hasn't resolved yet (real placeholder art, not label
       boxes) — the placement gate stays until this exists. Not scheduled; needs its own scope.
-- [ ] Scope the one-time bake-time backfill avenue (now simpler — dead paths discovered live
-      already land somewhere the bake pipeline can read back); partly overlaps the local
-      librarycache plan's out-of-scope shared-cache-push item — scope together
+- [x] Scope the one-time bake-time backfill avenue — **implemented 2026-08-09** as [Release
+      Pipeline Step 2.4](release-pipeline-plan.md#step-24-implemented-2026-08-09-folding-in-desktop-discovered-contributions):
+      `ContributionExporter` (client) + `contributions.rs` (Tauri) export dead paths and validated
+      library/header URLs; `scripts/fold-contributions.sh` folds them into the release bundle;
+      `bake-f2p-artwork.sh` prefers a folded-in real URL over its own guess. The shared-cache-push
+      variant (pushing a desktop client's discoveries to the *Lambda-backed* cache for other users
+      at runtime, not just the next bake) remains out of scope — needs a new write surface and
+      trust/validation questions, not addressed here.
 
 ---
 *— A1 / P1*

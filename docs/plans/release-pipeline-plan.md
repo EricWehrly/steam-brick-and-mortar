@@ -2,7 +2,7 @@
 
 **Parent features**: [Static Hosting](../features/static-hosting.md) · [Native Desktop App](../features/desktop-app.md)
 **Act**: 2
-**Status**: 🟢 Steps 1-2 and 2.5 implemented and run end-to-end. `scripts/release.sh` (`fetch_s3_cache` → `scripts/repack-steam-cache.sh`) pulls raw S3 objects and repacks them into one client-ready bundle: `app-details.json.gz` (1361 games, ~3.4 MiB), via single-corpus compression + tier dedup. Client-side consumption (`BakedCacheLoader`) implemented and wired into `SteamApiClient`. Step 2.5 (`bake_f2p_artwork` → `scripts/bake-f2p-artwork.sh`) filters `is_free == true` from that bundle itself, bakes F2P artwork, and writes an `undesirable_for_demo` flag back onto any appid whose artwork 404'd — see [F2P Artwork Bake](f2p-artwork-bake-plan.md). (2026-07-12: the earlier F2P/rest bundle split was removed — see "Split" section below, superseded.) Steps 3-5 (web build, desktop build, collect) implemented 2026-12-20. **Step 2.4 proposed 2026-07-29, design decided, not yet implemented** — folding desktop-discovered dead-artwork-URLs and local-librarycache-derived real URLs back into the baked bundle (runs before Step 2.5, which now prefers a folded-in real URL over its own guess), developer-workflow scope for now: present in every desktop build (dev and release alike, gated on `isTauri()` so it doesn't render on web, not on build mode), triggered manually from a settings-menu action rather than running automatically. See section below.
+**Status**: 🟢 Steps 1-5 implemented. `scripts/release.sh` (`fetch_s3_cache` → `scripts/repack-steam-cache.sh`) pulls raw S3 objects and repacks them into one client-ready bundle: `app-details.json.gz` (1361 games, ~3.4 MiB), via single-corpus compression + tier dedup. Client-side consumption (`BakedCacheLoader`) implemented and wired into `SteamApiClient`. Step 2.4 (`fold_contributions` → `scripts/fold-contributions.sh`) folds the tracked `data/contributions/` shards (dead artwork URLs, validated library/header CDN URLs) into that bundle; the desktop exports are console-triggered (the settings-menu action is not built). Step 2.5 (`bake_f2p_artwork` → `scripts/bake-f2p-artwork.sh`) filters `is_free == true` from that bundle itself, downloads a folded-in `artwork.library` URL before guessing one, bakes F2P artwork, and writes an `undesirable_for_demo` flag back onto any appid whose artwork 404'd — see [F2P Artwork Bake](f2p-artwork-bake-plan.md). (2026-07-12: the earlier F2P/rest bundle split was removed — see "Split" section below, superseded.) Steps 3-5 (web build, desktop build, collect) implemented 2026-12-20.
 
 ## Why this exists (the actual goal)
 
@@ -28,7 +28,7 @@ The rest of this doc is about **release**. Deploy/publish lives in
 
 ## `release.sh`
 
-`scripts/release.sh [--installer] [--skip-data]`. All steps below are implemented except 2.4. It needs
+`scripts/release.sh [--installer] [--skip-data]`. All steps below are implemented. It needs
 `client/.env` with `VITE_STEAM_API_BASE_URL` (gitignored, so a new worktree has none).
 
 ```bash
@@ -50,15 +50,15 @@ scripts/repack-steam-cache.sh .release-cache/raw client/public/steam-cache
 # 2.4. Fold in desktop-discovered contributions (dead artwork URLs, validated real library/header
 #      CDN URLs harvested from a developer's own local Steam install) - see "Step 2.4" below.
 #      Runs BEFORE 2.5 deliberately: if a real library URL is already known here, F2P baking
-#      must use it instead of downloading its own guessed CDN path.
+#      uses it before downloading its own guessed CDN path.
 scripts/fold-contributions.sh client/public/steam-cache/app-details.json.gz data/contributions
 
 # 2.5. Filter is_free == true from that bundle, bake the F2P/anonymous-store artwork set
 #      (one portrait per F2P appid) into one grid image so it ships with the release
 #      and never touches Steam's CDN for those games, and write undesirable_for_demo: true
 #      back onto any appid left without art. Requires ImageMagick (magick/montage) on
-#      whatever machine runs this. Now prefers an already-known real artwork.library URL (from
-#      2.4, if present) over downloading its own guessed path - see docs/plans/f2p-artwork-bake-plan.md.
+#      whatever machine runs this. Downloads an artwork.library URL folded in by 2.4 before its
+#      own guessed path - see docs/plans/f2p-artwork-bake-plan.md.
 #    release.sh syncs .release-cache/artwork/ with s3://.../artwork/ around this call.
 scripts/bake-f2p-artwork.sh client/public/steam-cache/app-details.json.gz client/public/artwork-cache \
   .release-cache/artwork
@@ -77,16 +77,21 @@ scripts/bake-f2p-artwork.sh client/public/steam-cache/app-details.json.gz client
 No combined zip: the two outputs go to different places. `scripts/deploy-to-github-pages.sh`
 publishes `release-out/web` to `gh-pages`. Zipping the exe saves only about 8%.
 
-## Step 2.4 (proposed, 2026-07-29): folding in desktop-discovered contributions
+## Step 2.4 (implemented 2026-08-09): folding in desktop-discovered contributions
 
-**Status**: Proposed, design decided 2026-07-29 (see decisions below), awaiting implementation.
+**Status**: Design decided 2026-07-29 (see decisions below), implemented and field-verified
+2026-08-09 — `scripts/fold-contributions.sh`, wired into `release.sh` between `repack_cache` and
+`bake_f2p_artwork`. Verified against a real desktop export (272 dead-path lines, 384 library-art-
+url lines) folded into the real 1361-game release bundle: correct union/overwrite behavior, appid
+count unchanged, appids outside the bundle correctly skipped, ~8s runtime.
 
-The desktop app's local-scan pipeline now *discovers* two kinds of real data at runtime that
-never existed anywhere before the app ran ([Startup Artwork Resolution](startup-artwork-resolution-plan.md)):
-confirmed-dead artwork URLs (`artwork_dead_paths`), and, once the local-librarycache build plan
-there lands, real `library`/`header` CDN URLs read off a user's own Steam install. Right now both
-live only in that one machine's IndexedDB — every other build (and every other user) re-discovers
-the same dead URLs and never benefits from the local-librarycache find at all. This step is about
+The desktop app's local-scan pipeline *discovers* two kinds of real data at runtime that never
+existed anywhere before the app ran ([Startup Artwork Resolution](startup-artwork-resolution-plan.md)):
+confirmed-dead artwork URLs (`artwork_dead_paths`), and real `library`/`header` CDN URLs read off
+a user's own Steam install (`LocalLibraryArtReader` + `ContributionExporter`, live-HEAD-validated
+before ever being written anywhere). Left alone, both live only in that one machine's IndexedDB —
+every other build (and every other user) re-discovers the same dead URLs and never benefits from
+the local-librarycache find at all. This step is about
 getting that data from a running desktop app into the baked bundle, following the same pattern
 Step 2.5 already established for its own discoveries (`undesirable_for_demo`).
 
@@ -99,11 +104,14 @@ attachment, whatever) — not a live submission channel. That's explicitly a lat
 **Runs before Step 2.5, deliberately** (decided 2026-07-29): if a real `artwork.library` URL is
 already known by the time F2P baking runs, F2P baking must use it instead of downloading its own
 guessed `library_600x900.jpg` path — a locally-discovered, already-validated real URL always wins
-over a guess, full stop. `bake-f2p-artwork.sh`'s per-appid loop needs a corresponding change: check
-`.data.artwork.library` first, only fall back to the existing guess-and-download behavior when
-that's absent.
+over a guess, full stop. `bake-f2p-artwork.sh` downloads `.data.artwork.library` first (even for an
+appid marked `.no-art` in the artwork store) and falls back to the guessed and store-listed URLs
+when it is absent or fails.
 
 ### Manually triggered, in every desktop build — gated on Tauri presence, not dev/release (revised 2026-07-29)
+
+**Built so far**: the console triggers `window.exportDeadPathsContribution()` and
+`window.exportLibraryArtUrlsContribution()`. The settings-menu action described below is not built.
 
 **Reversed from the original "dev-build-only" decision** (same day): both files are safe to
 produce in a release build too — the dead-paths file is a pure local IndexedDB read (no network at
@@ -127,18 +135,32 @@ which is exactly the "not blast a bunch of requests" concern this is trying to a
 background behavior, not a one-time cost. A manual trigger means whoever's using the desktop build
 decides when to spend that budget.
 
-### Two separate contribution files, both exported on demand (decided 2026-07-29)
+### Two kinds of contribution, exported flat, tracked sharded by appid (revised 2026-12-20)
 
 Dead-paths and discovered library-URLs come from genuinely different call sites with different
-validation guarantees (see below) — kept as two independent files rather than one shared format:
+validation guarantees (see below), so they stay two independent data sets. The desktop app writes
+each as one flat NDJSON export in its own app data dir (`artwork-dead-paths.ndjson`,
+`library-art-urls.ndjson`); `scripts/import-contributions.sh <app-data>/contributions` merges
+those into the repo's tracked shards:
 
-- `data/contributions/artwork-dead-paths.ndjson`
-- `data/contributions/library-art-urls.ndjson`
+- `data/contributions/dead-paths/NN.ndjson`
+- `data/contributions/library-art-urls/NN.ndjson`
 
-Both NDJSON (one JSON object per line) rather than a single JSON object keyed by appid — two
-independent contribution files, or two contributors' copies of the same file, concatenate and
-`git merge` cleanly line-by-line; a single appid-keyed JSON object gets a real git conflict almost
-any time two contributors touch different appids near each other in key order. Each line reuses
+`NN = appid % 17`. **No contributor identity is recorded anywhere** — considered and rejected: a
+random per-install id (a new id scheme for nothing), the Steam account id (a real-world identifier
+in shared git history), and a hash of it (the id space is small enough to reverse). Sharding by the
+*data's* key instead gives the same collision avoidance: contributors touch overlapping appids only
+when they genuinely overlap, each shard is a small sorted file, and `.gitattributes` marks them
+`merge=union` so a concurrent edit to one shard merges as a line union rather than a conflict
+(a local-merge feature; GitHub's merge button may still report one). The import script is also the
+dedup point: it unions dead paths per appid, keeps the newest `discovered_at` per appid+format for
+library URLs, and writes sorted, fixed-key-order lines so re-importing unchanged data is a no-op
+diff and it collapses any duplicates union-merge leaves behind. The prime shard count is deliberate
+— appids are mostly multiples of 10, so a power-of-two count only fills the even buckets.
+
+Both NDJSON (one JSON object per line) rather than a single JSON object keyed by appid — a single
+appid-keyed JSON object gets a real git conflict almost any time two contributors touch different
+appids near each other in key order. Each line reuses
 the exact partial-`AppDetailsData` shape `AppDetailsCache.mergeMany()` already accepts client-side
 (`{ appid, discovered_at, ...fields }`) rather than inventing a third format alongside the existing
 bundle shape and the existing runtime merge shape. `discovered_at` (decided 2026-07-29: yes, every
@@ -147,7 +169,7 @@ line carries one) lets the bake-time fold-in resolve conflicting contributions t
 `artwork_dead_paths`, which stays a union (losing a known-dead path is a real regression, not
 staleness, same rule the runtime merge already applies).
 
-**`artwork-dead-paths.ndjson` is a snapshot export, not a live-written log** (revised 2026-07-29,
+**The dead-paths export is a snapshot, not a live-written log** (revised 2026-07-29,
 now that the settings-menu trigger exists as a natural export moment): the settings-menu action
 reads `AppDetailsCache`'s *current* `artwork_dead_paths` across every appid and writes the file in
 one pass. This means `GameArtworkRequest`/`AppDetailsCache.markArtworkPathDead()` — already
@@ -158,7 +180,7 @@ existing failure-handling code.
 
 ### Validating library-URL discoveries before they're ever written (decided 2026-07-29)
 
-`library-art-urls.ndjson` only ever receives entries that have passed a real check — **never write
+The library-art-urls export only ever receives entries that have passed a real check — **never write
 an unvalidated URL to this file.** Unlike the dead-paths file, this can't be a pure snapshot of
 already-known state, since validating *is* the new work the settings-menu action performs. Runs
 client-side in the running desktop app (not at bake time, and not as a separate Node/bash tool —
@@ -180,15 +202,14 @@ on-demand action:
    failed (which, same as the existing dead-path philosophy, this doesn't need to know).
 3. **On success**: merge `artwork.library`/`artwork.header` into `AppDetailsCache` (so this session
    benefits immediately too, not just a future shipped bundle) and append the validated entry to
-   `library-art-urls.ndjson` right away — as each check completes, not batched up and written once
+   the library-art-urls export right away — as each check completes, not batched up and written once
    at the end, so progress survives an interrupted run.
 4. **On failure**: reuse the existing dead-path mechanism unchanged —
    `AppDetailsCache.markArtworkPathDead(appid, constructedUrl)`. A failed validation is just another
    dead-path discovery; no second failure-handling path needed, and it'll show up in the *next*
    dead-paths snapshot export for free.
-5. When the queue finishes, one `console.log` summary (validated / failed / already-known counts)
-   — this is the live app's own console, not a build script's log, so `console.log` rather than
-   `scripts/common.sh`'s `log_*` helpers.
+5. Progress is logged every 10 checks, and a summary (validated / failed / already-known counts)
+   when the queue finishes, through the app's `Logger`.
 
 ### Where the files are written — portable, not hardcoded (decided 2026-07-29)
 
@@ -204,9 +225,25 @@ worth noting as a small new pattern for this module, not just "another command."
 
 ### Bake-time fold-in
 
-A new `scripts/fold-contributions.sh` (Step 2.4), reading every present contribution file and
+A new `scripts/fold-contributions.sh` (Step 2.4), reading every shard under `data/contributions/` and
 applying it as a patch onto `app-details.json.gz`, gzipping back over the same path — the same
 `jq`-based read/patch/write shape `bake-f2p-artwork.sh` already uses for `undesirable_for_demo`.
+
+### Future work (noted 2026-12-20, not scheduled)
+
+- **CLI-argument invocation.** Expose the export commands as desktop-app command-line arguments so
+  the release/bake step can optionally generate the exports headlessly (and run
+  `import-contributions.sh` after) instead of via the console triggers.
+- **Library snapshot identity.** Record a snapshot of which appids are in the library alongside the
+  exports, and skip the validation sweep and export when the snapshot is unchanged, to avoid
+  re-work.
+- **Bundle coverage.** Only a small fraction of contributed appids exist in the S3-sourced bundle
+  (9 of 272 dead-path appids and 51 of 305 validated library-URL appids against the 1361-game
+  bundle on 2026-12-20); the rest are skipped by the fold. Worth deciding whether the rest should
+  seed the bundle or stay out of the shipped set.
+- **Overlap with the store API lookup.** The F2P bake already asks the store API for art the
+  guessed URL misses, so contributed library URLs add little there (6 F2P games had one on
+  2026-12-25). Their value is for the non-F2P entries, or for skipping that lookup.
 
 ### Why bash, not Node/TS, for the repack step
 

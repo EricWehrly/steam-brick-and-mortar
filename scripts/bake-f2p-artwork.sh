@@ -33,6 +33,9 @@ set -euo pipefail
 # The portrait is usually at .../library_600x900.jpg, but many apps only have it under a hashed
 # or differently named path that just the store API (IStoreBrowseService/GetItems, no key) lists.
 #
+# A bundle entry with data.artwork.library (folded in by fold-contributions.sh) has a URL already
+# confirmed live, so that is downloaded first, even for an appid marked <appid>.no-art.
+#
 # A single download failure doesn't fail the run. A game left with no image would render as a
 # degraded box in what's meant to be the app's showcase, so this writes undesirable_for_demo:
 # true back onto that appid's entry in the bundle itself. GamesLoader.getDemoGames() filters on
@@ -84,9 +87,20 @@ main() {
     # but the last picks up a trailing \r and silently 404s.
     f2p_appids="$(jq -r '.games | to_entries[] | select(.value.data.is_free == true) | .key' "$WORK_DIR/bundle.json" | tr -d '\r')"
 
+    local -A known_urls=()
+    local appid url
+    while IFS=$'\t' read -r appid url; do
+        known_urls[$appid]="$url"
+    done < <(jq -r '.games | to_entries[]
+        | select(.value.data.is_free == true and .value.data.artwork.library != null)
+        | "\(.key)\t\(.value.data.artwork.library)"' "$WORK_DIR/bundle.json" | tr -d '\r')
+
     local baked=() failed=()
-    local appid
     for appid in $f2p_appids; do
+        if [ ! -f "$ARTWORK_DIR/${appid}.jpg" ] && [ -n "${known_urls[$appid]:-}" ]; then
+            fetch_known_url "$appid" "${known_urls[$appid]}"
+        fi
+
         if [ ! -f "$ARTWORK_DIR/${appid}.jpg" ] && [ ! -f "$ARTWORK_DIR/${appid}.no-art" ]; then
             fetch_from_steam "$appid"
         fi
@@ -117,6 +131,13 @@ main() {
     if [ ${#failed[@]} -gt 0 ]; then
         log_warning "Failed appids (flagged undesirable_for_demo in ${APP_DETAILS_BUNDLE}): ${failed[*]}"
     fi
+}
+
+# Leaves no marker on failure: the guessed and store-listed URLs still get their turn.
+fetch_known_url() {
+    local appid="$1" status
+    status="$(download "$2")" || status="error"
+    [ "$status" != 200 ] || mv "$WORK_DIR/download.jpg" "$ARTWORK_DIR/${appid}.jpg"
 }
 
 # Only a definite "no art" is remembered: a timeout or 5xx says nothing about whether it exists.

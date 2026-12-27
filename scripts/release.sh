@@ -23,6 +23,7 @@ CACHE_REGION="us-east-1"
 RAW_CACHE_DIR="$REPO_ROOT/.release-cache/raw"
 BAKED_CACHE_DIR="$REPO_ROOT/client/public/steam-cache"
 APP_DETAILS_BUNDLE="$BAKED_CACHE_DIR/app-details.json.gz"
+CONTRIBUTIONS_DIR="$REPO_ROOT/data/contributions"
 F2P_ARTWORK_DIR="$REPO_ROOT/client/public/artwork-cache"
 ARTWORK_STORE_DIR="$REPO_ROOT/.release-cache/artwork"
 TAURI_DIR="$REPO_ROOT/desktop/tauri-app"
@@ -92,6 +93,15 @@ repack_cache() {
     fi
 
     "$REPO_ROOT/scripts/repack-steam-cache.sh" "$RAW_CACHE_DIR" "$BAKED_CACHE_DIR"
+}
+
+# ---------------------------------------------------------------------------
+# Step 2.4: Fold the desktop-discovered contributions tracked in data/contributions/ (dead artwork
+# URLs, validated real library/header CDN URLs) into the bundle. Runs before Step 2.5 so F2P baking
+# downloads a known library URL instead of guessing one. See scripts/fold-contributions.sh.
+# ---------------------------------------------------------------------------
+fold_contributions() {
+    "$REPO_ROOT/scripts/fold-contributions.sh" "$APP_DETAILS_BUNDLE" "$CONTRIBUTIONS_DIR"
 }
 
 # ---------------------------------------------------------------------------
@@ -196,6 +206,7 @@ main() {
     if [ "$SKIP_DATA" = false ]; then
         fetch_s3_cache
         repack_cache
+        fold_contributions
         bake_f2p_artwork
     fi
     build_web

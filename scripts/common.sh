@@ -203,3 +203,15 @@ init_script() {
     
     check_dependencies
 }
+
+# Concatenates every *.ndjson in a directory into one file (created empty if the directory is
+# absent or has none), adding a newline after any file that lacks a trailing one.
+concat_ndjson_dir() {
+    local source_dir="$1" output="$2" file
+    : > "$output"
+    for file in "$source_dir"/*.ndjson; do
+        [ -e "$file" ] || continue
+        cat "$file" >> "$output"
+        [ -z "$(tail -c1 "$file")" ] || echo >> "$output"
+    done
+}

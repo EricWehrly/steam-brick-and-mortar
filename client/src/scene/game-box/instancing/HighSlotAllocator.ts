@@ -1,7 +1,3 @@
-export interface SlotSnapshot {
-    slotToGame: number[]
-}
-
 export class HighSlotAllocator {
     private slotToGame: number[]
 
@@ -42,14 +38,6 @@ export class HighSlotAllocator {
 
     public getUsedSlotCount(): number {
         return this.slotToGame.filter(gameIndex => gameIndex >= 0).length
-    }
-
-    public getSlotOwner(slot: number): number {
-        return this.slotToGame[slot] ?? -1
-    }
-
-    public getSnapshot(): SlotSnapshot {
-        return { slotToGame: [...this.slotToGame] }
     }
 
     private findLruSlot(loadedEntries: Iterable<{ highSlot: number; lastAccessTime: number }>): number {

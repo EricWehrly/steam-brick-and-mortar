@@ -13,6 +13,8 @@ pub fn run() {
             steam::screenshots::read_local_screenshot_bytes,
             steam::librarycache::find_local_library_art,
             steam::librarycache::read_local_library_art_bytes,
+            steam::contributions::write_artwork_dead_paths_snapshot,
+            steam::contributions::append_library_art_url_contribution,
             hardware::hid_devices::list_hid_devices,
         ])
         .run(tauri::generate_context!())
