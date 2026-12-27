@@ -101,10 +101,7 @@ export class PauseMenuManager {
     }
 
     private setupEventListeners(): void {
-        this.eventManager.registerEventHandler(
-            SteamEventTypes.DataLoaded,
-            this.onSteamDataLoaded.bind(this)
-        )
+        this.eventManager.registerEventHandler(SteamEventTypes.DataLoaded, this.onSteamDataLoaded)
 
         // Replaces the old hardcoded Escape-only keydown listener - InputActionResolver already
         // knows this means OpenMenu for any device (keyboard Escape, gamepad Start, ...), so
@@ -161,7 +158,7 @@ export class PauseMenuManager {
         }
     }
 
-    private onSteamDataLoaded(_event: CustomEvent<SteamDataLoadedEvent>): void {
+    private readonly onSteamDataLoaded = (_event: CustomEvent<SteamDataLoadedEvent>): void => {
         // DataLoaded is an integration/session signal, used here to refresh
         // cache/account panels after library/session persistence changes.
         if (this.cacheManagementPanel) {
@@ -579,10 +576,7 @@ export class PauseMenuManager {
 
         // It's more complicated, but we could have the eventManager install an "onDispose" hook
         // Remove event listeners
-        this.eventManager.removeEventListener(
-            SteamEventTypes.DataLoaded,
-            this.onSteamDataLoaded.bind(this)
-        )
+        this.eventManager.deregisterEventHandler(SteamEventTypes.DataLoaded, this.onSteamDataLoaded)
         this.eventManager.deregisterEventHandler(InputEventTypes.OpenMenuPressed, this.handleOpenMenuPressed)
         this.eventManager.deregisterEventHandler(InputEventTypes.CancelPressed, this.handleCancelPressed)
         this.eventManager.deregisterEventHandler(UIEventTypes.MenuOpen, this.handleOtherMenuOpen)
