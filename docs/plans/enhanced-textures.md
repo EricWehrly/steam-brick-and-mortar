@@ -19,7 +19,7 @@ The tradeoff: generation is CPU-bound work that must happen off-thread, and the 
 
 | Material | Worker type | Status |
 |---|---|---|
-| MDF Veneer (shelves) | `wood_enhanced` + `wood_normal` | ✅ Off-thread |
+| Shelf veneer and paint | baked maps (`materials/src/shelf-veneer/`, `shelf-paint/`), no worker | ✅ Baked |
 | Carpet | `carpet_classic` + `carpet_normal` | ✅ Off-thread |
 | Ceiling (popcorn) | `ceiling_popcorn` + `ceiling_popcorn_normal` | ✅ Off-thread |
 | Wall wood panels | baked maps (`materials/src/wall-planks/`), no worker | ✅ Baked |
