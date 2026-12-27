@@ -33,6 +33,11 @@ const CSS_VAR_NAMES = {
 
     carpetField: '--color-carpet-field',
     carpetMotif: '--color-carpet-motif',
+    carpetNavy: '--color-carpet-navy',
+    carpetCyan: '--color-carpet-cyan',
+    carpetPink: '--color-carpet-pink',
+    carpetLime: '--color-carpet-lime',
+    carpetYellow: '--color-carpet-yellow',
 
     wallWood: '--color-wall-wood'
 } as const

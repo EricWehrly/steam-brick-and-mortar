@@ -1,3 +1,3 @@
 uniform vec3 uMotifFieldColor;
-uniform vec3 uMotifColor;
-uniform sampler2D uMotifMask;
+uniform sampler2D uMotifPrint;
+uniform float uMotifPrintScale;

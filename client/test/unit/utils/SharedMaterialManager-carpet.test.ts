@@ -110,7 +110,7 @@ describe('SharedMaterialManager baked carpet', () => {
         await expect(done).resolves.toBeUndefined()
 
         expect(floorMaterial.map).toBeNull()
-        expect(floorMaterial.color.getHexString()).toBe('c30000')
+        expect(floorMaterial.color.getHexString()).toBe(new THREE.Color(CARPET_SURFACE.fallbackColor).getHexString())
         expect(requested()).toEqual(['albedo.webp'])
     })
 })

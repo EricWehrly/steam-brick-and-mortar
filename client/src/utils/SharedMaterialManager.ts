@@ -213,9 +213,11 @@ export class SharedMaterialManager {
     private upsertMaterial(type: MaterialType, material: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
         const existing = this.materialPool!.materials.get(type)
 
-        const { variation, motif } = SURFACES[type] ?? {}
-        if (variation) applySurfaceVariation(existing ?? material, variation)
-        if (motif) applySurfaceMotif(existing ?? material, motif, TEXTURE_ANISOTROPY)
+        const surface = SURFACES[type]
+        if (surface?.variation) applySurfaceVariation(existing ?? material, surface.variation)
+        if (surface && 'maps' in surface && surface.motif) {
+            applySurfaceMotif(existing ?? material, surface.motif, surface.maps.tileMetres, TEXTURE_ANISOTROPY)
+        }
 
         if (!existing) {
             this.materialPool!.materials.set(type, material)

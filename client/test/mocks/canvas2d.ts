@@ -6,6 +6,7 @@ export function mockCanvas2d() {
         fillStyle: '',
         fillRect: vi.fn(), setTransform: vi.fn(), beginPath: vi.fn(), fill: vi.fn(),
         moveTo: vi.fn(), lineTo: vi.fn(), arc: vi.fn(), bezierCurveTo: vi.fn(), quadraticCurveTo: vi.fn(),
+        closePath: vi.fn(), stroke: vi.fn(), strokeStyle: '', lineWidth: 1, lineCap: 'butt',
     }
     // mockReturnValue would type against the last getContext overload only
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
