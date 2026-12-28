@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import * as THREE from 'three'
 import { EventManager } from '../../../src/core/EventManager'
+import { Setting, type SettingChangedEvent } from '../../../src/core/AppSettings'
 import {
+    AppSettingsEventTypes,
     RoomEventTypes,
     SteamEventTypes,
     type RoomResizedEvent,
@@ -205,6 +207,18 @@ describe('SceneSignManager — lifecycle', () => {
         expect(request).toMatchObject({ uniqueIdentifier: 'steam-library-title', text: 'STEAM LIBRARY' })
         expect(request.position.z).toBeCloseTo(-7.96, 6)
         expect(container).toBe(mockRoomFrame)
+        manager.dispose()
+    })
+
+    it('rebuilds the neon title when the color theme changes', () => {
+        const manager = new SceneSignManager()
+        resizeRoom(16)
+
+        EventManager.getInstance().emit<SettingChangedEvent>(AppSettingsEventTypes.Changed, {
+            settingName: Setting.ColorTheme,
+        } as SettingChangedEvent)
+
+        expect(neonSetSignSpy).toHaveBeenCalledTimes(2)
         manager.dispose()
     })
 

@@ -9,7 +9,7 @@
     left: auto;
     transform: none;
     background: rgba(0, 0, 0, 0.8);
-    border: 1px solid #444;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
     padding: 0;
     /* Inherited from before the collapse/expand split - unclear if a fixed floor is still
@@ -31,11 +31,11 @@
 }
 
 #steam-ui .panel-header:hover {
-    background: rgba(0, 170, 255, 0.08);
+    background: color-mix(in srgb, var(--color-accent) 8%, transparent);
 }
 
 #steam-ui .panel-header h3 {
-    color: #00aaff;
+    color: var(--color-accent);
 }
 
 #steam-ui .panel-content {
@@ -46,7 +46,7 @@
 #steam-ui label {
     display: block;
     margin-bottom: 8px;
-    color: #ccc;
+    color: var(--color-text-secondary);
     font-size: 14px;
 }
 
@@ -63,18 +63,18 @@
     flex: 1;
     min-width: 340px;
     padding: 10px;
-    border: 1px solid #555;
+    border: 1px solid var(--color-border-bright);
     border-radius: 4px;
-    background: #222;
-    color: #fff;
+    background: var(--color-surface-2);
+    color: var(--color-text-primary);
     font-size: 14px;
     box-sizing: border-box;
     transition: all 0.3s ease;
 }
 
 #steam-ui input:focus {
-    outline: 2px solid #00aaff;
-    caret-color: #00aaff;
+    outline: 2px solid var(--color-accent);
+    caret-color: var(--color-accent);
     outline-offset: 2px;
 }
 
@@ -86,7 +86,7 @@
 }
 
 .load-button {
-    background: #00aaff;
+    background: var(--color-accent);
     color: white;
     border: none;
     padding: 10px 16px;
@@ -101,7 +101,7 @@
 }
 
 #steam-ui button {
-    background: #00aaff;
+    background: var(--color-accent);
     color: white;
     border: none;
     padding: 10px 16px;
@@ -112,12 +112,12 @@
 
 .load-button:hover,
 #steam-ui button:hover {
-    background: #0088cc;
+    background: var(--color-accent-dim);
 }
 
 .load-button:disabled,
 #steam-ui button:disabled {
-    background: #555;
+    background: var(--color-border-bright);
     cursor: not-allowed;
 }
 
@@ -167,7 +167,7 @@
 .progress-bar {
     width: 100%;
     height: 8px;
-    background: #333;
+    background: var(--color-surface-3);
     border-radius: 4px;
     overflow: hidden;
     margin: 8px 0;
@@ -175,7 +175,7 @@
 
 .progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, #00aaff, #0088cc);
+    background: linear-gradient(90deg, var(--color-accent), var(--color-accent-dim));
     border-radius: 4px;
     transition: width 0.3s ease;
     width: 0%;
@@ -183,13 +183,13 @@
 
 .progress-text {
     font-size: 12px;
-    color: #ccc;
+    color: var(--color-text-secondary);
     margin-top: 5px;
 }
 
 .progress-game {
     font-size: 11px;
-    color: #999;
+    color: var(--color-text-tertiary);
     margin-top: 3px;
     white-space: nowrap;
     overflow: hidden;
@@ -200,10 +200,10 @@
 .library-option {
     margin-top: 12px;
     padding: 10px 12px;
-    border: 1px solid #444;
+    border: 1px solid var(--color-border);
     border-radius: 4px;
     background: rgba(255, 255, 255, 0.03);
-    color: #ccc;
+    color: var(--color-text-secondary);
     font-size: 13px;
 }
 
@@ -214,7 +214,7 @@
 
 .library-option-label {
     margin: 0 !important;
-    color: #00aaff;
+    color: var(--color-accent);
     font-size: 13px;
     font-weight: 600;
     text-transform: uppercase;
@@ -222,13 +222,13 @@
 }
 
 .import-file-link {
-    color: #00aaff;
+    color: var(--color-accent);
 }
 
 .bookmarklet-link {
     display: inline-block;
     padding: 4px 10px;
-    background: #00aaff;
+    background: var(--color-accent);
     color: white;
     text-decoration: none;
     border-radius: 4px;

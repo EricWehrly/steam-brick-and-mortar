@@ -63,7 +63,9 @@ vi.mock('../../../../src/core/AppSettings', () => {
     const AppSettings = {
         get: vi.fn((key: string) => (key === Setting.EnableLabels ? true : undefined)),
     }
-    return { AppSettings, Setting }
+    // ColorTokens reads the selected theme
+    const getInstance = () => ({ getSetting: () => undefined })
+    return { AppSettings: { ...AppSettings, getInstance }, Setting }
 })
 
 vi.mock('../../../../src/core/EventManager', async (importOriginal) => {

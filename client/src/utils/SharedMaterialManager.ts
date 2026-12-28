@@ -19,16 +19,21 @@ import { Logger } from './Logger'
 import { ProceduralTextureWorker } from './textures/ProceduralTextureWorker'
 import { EventManager } from '../core/EventManager'
 import { StorePropsEventTypes } from '../scene/props/PropsEvents'
-import { AppEventTypes } from '../types/InteractionEvents'
+import { AppEventTypes, AppSettingsEventTypes } from '../types/InteractionEvents'
 import { FrameBudgetScheduler } from './FrameBudgetScheduler'
 import { loadBakedMaterial } from './materials/bakedMaterial'
-import { applySurfaceVariation } from './materials/surfaceVariation'
+import { applySurfaceVariation, type SurfaceVariation } from './materials/surfaceVariation'
 import { applySurfaceMotif } from './materials/surfaceMotif'
 import { TEXTURE_ANISOTROPY, type SurfaceRecipe } from './materials/surfaces/surfaceRecipe'
 import { CARPET_SURFACE } from './materials/surfaces/carpetSurface'
 import { CEILING_SURFACE } from './materials/surfaces/ceilingSurface'
 import { WALL_WOOD_SURFACE } from './materials/surfaces/wallSurface'
 import { SHELF_LINER_SURFACE, SHELF_SIDE_SURFACE, SHELF_VENEER_SURFACE } from './materials/surfaces/shelfSurfaces'
+import {
+    paintAisleRunner, paintCarpet, paintCeiling, paintPosterFrame,
+    paintShelfLiner, paintShelfSide, paintShelfVeneer, paintWall, type ThemePaint,
+} from './materials/themePaint'
+import { Setting, type SettingChangedEvent } from '../core/AppSettings'
 
 export enum MaterialType {
     FallbackGameBox = 'fallbackGameBox',
@@ -38,8 +43,12 @@ export enum MaterialType {
     Carpet          = 'carpet',
     Ceiling         = 'ceiling',
     WallWood        = 'wallWood',
+    PosterFrame     = 'posterFrame',
+    AisleRunner     = 'aisleRunner',
     Glass           = 'glass'
 }
+
+const AISLE_RUNNER_VARIATION: SurfaceVariation = { brightness: 0.25, gloss: 0.08 }
 
 /** The textured types; prewarm loads them in this order */
 const SURFACES: Partial<Record<MaterialType, SurfaceRecipe>> = {
@@ -49,6 +58,18 @@ const SURFACES: Partial<Record<MaterialType, SurfaceRecipe>> = {
     [MaterialType.Carpet]:        CARPET_SURFACE,
     [MaterialType.Ceiling]:       CEILING_SURFACE,
     [MaterialType.WallWood]:      WALL_WOOD_SURFACE,
+}
+
+/** The types whose color follows the color theme */
+const THEME_PAINT: Partial<Record<MaterialType, ThemePaint>> = {
+    [MaterialType.MdfVeneer]:     paintShelfVeneer,
+    [MaterialType.ShelfInterior]: paintShelfLiner,
+    [MaterialType.BrandAccent]:   paintShelfSide,
+    [MaterialType.Carpet]:        paintCarpet,
+    [MaterialType.Ceiling]:       paintCeiling,
+    [MaterialType.WallWood]:      paintWall,
+    [MaterialType.PosterFrame]:   paintPosterFrame,
+    [MaterialType.AisleRunner]:   paintAisleRunner,
 }
 
 export interface MaterialPool {
@@ -79,6 +100,18 @@ export class SharedMaterialManager {
             StorePropsEventTypes.SetupRequest,
             this.generateTexturesAsync.bind(this)
         )
+        EventManager.getInstance().registerEventHandler<SettingChangedEvent>(
+            AppSettingsEventTypes.Changed, this.repaintOnThemeChange
+        )
+    }
+
+    private readonly repaintOnThemeChange = (event: CustomEvent<SettingChangedEvent>): void => {
+        if (event.detail.settingName !== Setting.ColorTheme) return
+        this.materialPool?.materials.forEach(this.paintForTheme)
+    }
+
+    private readonly paintForTheme = (material: THREE.MeshStandardMaterial, type: MaterialType): void => {
+        THEME_PAINT[type]?.(material)
     }
 
     public static getInstance(): SharedMaterialManager {
@@ -144,6 +177,7 @@ export class SharedMaterialManager {
             // Fallback sync path: only reached if prewarm() wasn't awaited first.
             // Procedural types will still block here — prewarm() prevents this.
             const mat = this.createMaterialSync(type)
+            this.paintForTheme(mat, type)
             this.materialPool!.materials.set(type, mat)
         }
 
@@ -167,6 +201,9 @@ export class SharedMaterialManager {
     }
 
     public dispose(): void {
+        EventManager.getInstance().deregisterEventHandler<SettingChangedEvent>(
+            AppSettingsEventTypes.Changed, this.repaintOnThemeChange
+        )
         if (this.materialPool) {
             this.materialPool.materials.forEach(m => m.dispose())
             this.materialPool.materials.clear()
@@ -222,6 +259,7 @@ export class SharedMaterialManager {
 
         if (!existing) {
             this.materialPool!.materials.set(type, material)
+            this.paintForTheme(material, type)
             SharedMaterialManager.logger.debug(`✅ Inserted material ${type} (first use)`)
             return material
         }
@@ -248,6 +286,7 @@ export class SharedMaterialManager {
         existing.aoMap = material.aoMap
         existing.name = material.name
         existing.needsUpdate = true
+        this.paintForTheme(existing, type)
 
         // Avoid double-disposing transferred textures.
         material.map = null
@@ -276,6 +315,13 @@ export class SharedMaterialManager {
                     color: 0xff00ff, roughness: 0.8, metalness: 0.2,
                     name: 'fallback-gamebox-material',
                 })
+            case MaterialType.PosterFrame:
+                return new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.25 })
+            case MaterialType.AisleRunner: {
+                const runner = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0.1 })
+                applySurfaceVariation(runner, AISLE_RUNNER_VARIATION)
+                return runner
+            }
             case MaterialType.Glass:
                 return new THREE.MeshStandardMaterial({
                     color: 0xCCF5FF, emissive: 0xFFE4B5, emissiveIntensity: 0.375,

@@ -6,6 +6,7 @@ import type { SurfaceRecipe } from '../../../src/utils/materials/surfaces/surfac
 import { TextureLoader } from '../../../src/utils/materials/TextureLoader'
 import { FrameBudgetScheduler } from '../../../src/utils/FrameBudgetScheduler'
 import type { ProceduralTextureWorker } from '../../../src/utils/textures/ProceduralTextureWorker'
+import { COLOR_TOKENS } from '../../../src/ui/ColorTokens'
 import { mockCanvas2d } from '../../mocks/canvas2d'
 
 interface PendingLoad {
@@ -110,7 +111,7 @@ describe('SharedMaterialManager baked carpet', () => {
         await expect(done).resolves.toBeUndefined()
 
         expect(floorMaterial.map).toBeNull()
-        expect(floorMaterial.color.getHexString()).toBe(new THREE.Color(CARPET_SURFACE.fallbackColor).getHexString())
+        expect(floorMaterial.color.getHexString()).toBe(new THREE.Color(COLOR_TOKENS.carpetNavy).getHexString())
         expect(requested()).toEqual(['albedo.webp'])
     })
 })

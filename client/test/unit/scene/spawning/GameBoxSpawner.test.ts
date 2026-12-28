@@ -71,7 +71,9 @@ vi.mock('../../../../src/core/AppSettings', () => {
             return undefined
         })
     }
-    return { AppSettings, Setting }
+    // ColorTokens reads the selected theme
+    const getInstance = () => ({ getSetting: () => undefined })
+    return { AppSettings: { ...AppSettings, getInstance }, Setting }
 })
 
 // Mock EventManager with test helper

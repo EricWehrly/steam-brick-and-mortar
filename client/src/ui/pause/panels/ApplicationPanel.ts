@@ -21,10 +21,11 @@ import { showMenuConfirm } from '../MenuConfirmDialog'
 import '../../../styles/pause-menu/application-panel.css'
 import { renderTemplate } from '../../../utils/TemplateEngine'
 import applicationPanelTemplate from '../../../templates/pause-menu/application-panel.html?raw'
-import { AppSettings, type ApplicationSettings, type SettingChangedEvent } from '../../../core/AppSettings'
+import { AppSettings, COLOR_THEME, type ApplicationSettings, type ColorTheme, type SettingChangedEvent } from '../../../core/AppSettings'
 import { AppSettingsEventTypes } from '../../../types/InteractionEvents'
 import { EventSource } from '../../../core/EventManager'
 import { UIComponentUtils } from '../../../utils/UIComponentUtils'
+import { SelectControl } from '../../components/UIComponent'
 import { exportSettingsToFile, importSettingsFromFile } from '../../settings/SettingsFileTransfer'
 import type { EventManager } from '../../../core/EventManager'
 
@@ -51,9 +52,21 @@ export class ApplicationPanel extends PauseMenuPanel {
         this.updateSetting('mirrorHeadsetToWindow', checked)
     }
 
+    private readonly onColorThemePicked = (event: Event): void => {
+        this.updateSetting('colorTheme', (event.target as HTMLSelectElement).value as ColorTheme)
+    }
+
     public render(): string {
         const currentSettings = this.appSettings.getAllSettings()
         return renderTemplate(applicationPanelTemplate, {
+            colorThemeControl: new SelectControl({
+                id: 'color-theme-select',
+                label: '🎨 Color Theme',
+                options: [
+                    { value: COLOR_THEME.STEAM, label: 'Steam', selected: currentSettings.colorTheme === COLOR_THEME.STEAM },
+                    { value: COLOR_THEME.BLOCKBUSTER, label: 'Blockbuster', selected: currentSettings.colorTheme === COLOR_THEME.BLOCKBUSTER }
+                ]
+            }).render(),
             autoSave: currentSettings.autoSave,
             mirrorHeadsetToWindow: currentSettings.mirrorHeadsetToWindow
         })
@@ -65,6 +78,8 @@ export class ApplicationPanel extends PauseMenuPanel {
             { buttonId: 'export-settings-btn', onClick: this.exportSettings.bind(this) },
             { buttonId: 'import-settings-btn', onClick: this.importSettings.bind(this) }
         ])
+
+        this.container?.querySelector('#color-theme-select')?.addEventListener('change', this.onColorThemePicked)
 
         UIComponentUtils.setupToggles(this.container, [
             {
@@ -116,6 +131,11 @@ export class ApplicationPanel extends PauseMenuPanel {
 
     private refreshSettingsDisplay(): void {
         const currentSettings = this.appSettings.getAllSettings()
+        const themeSelect = this.container?.querySelector<HTMLSelectElement>('#color-theme-select')
+        if (themeSelect) {
+            themeSelect.value = currentSettings.colorTheme
+        }
+
         const checkboxes = [
             { id: '#auto-save-toggle', setting: 'autoSave' as const },
             { id: '#mirror-headset-toggle', setting: 'mirrorHeadsetToWindow' as const }

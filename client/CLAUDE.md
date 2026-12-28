@@ -19,8 +19,9 @@ the whole app — DOM UI chrome AND in-scene/3D surfaces alike (a game box's own
 color is still a color the rest of the app might need to reuse or reference later; it doesn't get a
 separate palette just because it renders as a mesh instead of a `<div>`). Non-DOM code (uikit/
 three.js, or any other TypeScript that isn't itself a styled DOM element) can't read CSS custom
-properties directly, so `src/ui/ColorTokens.ts` resolves each token once at module load into
-`COLOR_TOKENS`, a plain hex-string object anything can import — deliberately generic, not scoped to
+properties directly, so `src/ui/ColorTokens.ts` parses tokens.css into `COLOR_TOKENS`, a hex-string
+object whose getters follow the selected color theme (don't copy a value into a module-level
+constant) that anything can import — deliberately generic, not scoped to
 uikit specifically, even though that was its first consumer. Before writing a bare hex literal
 anywhere, check whether an existing `COLOR_TOKENS` key already means what you need; if the *concept*
 doesn't exist yet (not just the color), add a new `--color-*` token to tokens.css and a matching key

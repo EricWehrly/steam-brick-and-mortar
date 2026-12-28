@@ -4,7 +4,7 @@ import { vi } from 'vitest'
 export function mockCanvas2d() {
     const context = {
         fillStyle: '',
-        fillRect: vi.fn(), setTransform: vi.fn(), beginPath: vi.fn(), fill: vi.fn(),
+        fillRect: vi.fn(), clearRect: vi.fn(), setTransform: vi.fn(), beginPath: vi.fn(), fill: vi.fn(),
         moveTo: vi.fn(), lineTo: vi.fn(), arc: vi.fn(), bezierCurveTo: vi.fn(), quadraticCurveTo: vi.fn(),
         closePath: vi.fn(), stroke: vi.fn(), strokeStyle: '', lineWidth: 1, lineCap: 'butt',
     }

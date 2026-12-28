@@ -24,7 +24,15 @@ export interface SurfaceMotif {
     readonly paint: PrintPainter
 }
 
+/** What recoloring needs to reach after the shader has compiled */
+interface AppliedMotif {
+    readonly motif: SurfaceMotif
+    readonly field: THREE.Color
+    readonly print: THREE.CanvasTexture
+}
+
 const PROGRAM_CACHE_KEY = 'surface-motif'
+const APPLIED_MOTIF_KEY = 'appliedMotif'
 const MAP_INCLUDE = '#include <map_fragment>'
 
 /**
@@ -41,13 +49,16 @@ export function applySurfaceMotif(
     const print = paintPrint(motif, anisotropy)
     material.addEventListener('dispose', function disposeMotifPrint(): void { print.dispose() })
 
+    const uniforms: AppliedMotif = { motif, print, field: new THREE.Color(motif.fieldColor) }
+    material.userData[APPLIED_MOTIF_KEY] = uniforms
+
     const patchBefore = material.onBeforeCompile
     const cacheKeyBefore = material.customProgramCacheKey
 
     material.onBeforeCompile = function injectSurfaceMotif(shader, renderer): void {
         patchBefore.call(material, shader, renderer)
-        shader.uniforms.uMotifFieldColor = { value: new THREE.Color(motif.fieldColor) }
-        shader.uniforms.uMotifPrint = { value: print }
+        shader.uniforms.uMotifFieldColor = { value: uniforms.field }
+        shader.uniforms.uMotifPrint = { value: uniforms.print }
         shader.uniforms.uMotifPrintScale = { value: tileMetres / motif.print.metres }
         shader.fragmentShader = fragmentDeclarations
             + shader.fragmentShader.replace(MAP_INCLUDE, `${MAP_INCLUDE}\n${albedoBody}`)
@@ -58,16 +69,32 @@ export function applySurfaceMotif(
     material.needsUpdate = true
 }
 
+/** Repaints an applied motif, whose colors are read from the motif again. */
+export function recolorSurfaceMotif(material: THREE.Material): void {
+    const applied = material.userData[APPLIED_MOTIF_KEY] as AppliedMotif | undefined
+    if (!applied) return
+    applied.field.set(applied.motif.fieldColor)
+    drawPrint(applied.print.image as HTMLCanvasElement, applied.motif)
+    applied.print.needsUpdate = true
+}
+
+function drawPrint(canvas: HTMLCanvasElement, { print, paint }: SurfaceMotif): void {
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('No 2D canvas context to draw the surface motif on')
+    // Painters leave their last shape's transform set
+    context.setTransform(1, 0, 0, 1, 0, 0)
+    context.clearRect(0, 0, print.pixels, print.pixels)
+    paint(context, print)
+}
+
 /**
  * Premultiplied, so mipmaps don't pull shape edges towards black. No colour space: the GPU
  * would decode the premultiplied values, so the shader decodes after dividing by alpha.
  */
-function paintPrint({ print, paint }: SurfaceMotif, anisotropy: number): THREE.CanvasTexture {
+function paintPrint(motif: SurfaceMotif, anisotropy: number): THREE.CanvasTexture {
     const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = print.pixels
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('No 2D canvas context to draw the surface motif on')
-    paint(context, print)
+    canvas.width = canvas.height = motif.print.pixels
+    drawPrint(canvas, motif)
 
     const texture = new THREE.CanvasTexture(canvas)
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping

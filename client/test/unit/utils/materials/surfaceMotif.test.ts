@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
-import { applySurfaceMotif, type SurfaceMotif } from '../../../../src/utils/materials/surfaceMotif'
+import { applySurfaceMotif, recolorSurfaceMotif, type SurfaceMotif } from '../../../../src/utils/materials/surfaceMotif'
 import { applySurfaceVariation } from '../../../../src/utils/materials/surfaceVariation'
 import { mockCanvas2d } from '../../../mocks/canvas2d'
 
@@ -54,6 +54,25 @@ describe('applySurfaceMotif', () => {
 
         expect(print.premultiplyAlpha).toBe(true)
         expect(print.colorSpace).toBe(THREE.NoColorSpace)
+    })
+
+    it('repaints in the colours the motif holds now', () => {
+        let fieldColor = '#c30000'
+        const motif: SurfaceMotif = { ...MOTIF, get fieldColor() { return fieldColor } }
+        const material = new THREE.MeshStandardMaterial()
+        applySurfaceMotif(material, motif, TILE_METRES, 8)
+        const shader = compile(material)
+        const print = shader.uniforms.uMotifPrint.value as THREE.CanvasTexture
+        const versionBefore = print.version
+        paint.mockClear()
+
+        fieldColor = '#171a21'
+        recolorSurfaceMotif(material)
+
+        expect(shader.uniforms.uMotifFieldColor.value.getHexString()).toBe('171a21')
+        expect(context.setTransform).toHaveBeenLastCalledWith(1, 0, 0, 1, 0, 0)
+        expect(paint).toHaveBeenCalledOnce()
+        expect(print.version).toBeGreaterThan(versionBefore)
     })
 
     it('frees the print with the material', () => {

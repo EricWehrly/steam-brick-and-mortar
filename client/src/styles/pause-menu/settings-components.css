@@ -77,7 +77,7 @@
     display: flex;
     justify-content: space-between;
     font-size: 0.8rem;
-    color: #67c1f5;
+    color: var(--color-accent);
     font-weight: 500;
     margin-top: 0.25rem;
 }

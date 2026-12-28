@@ -1,12 +1,13 @@
 import * as THREE from 'three'
 import { CEILING_DIFFUSE_OPTIONS, CEILING_NORMAL_OPTIONS } from '../presets/ceilingTextureProfiles'
+import { CEILING_PAINT_BASE } from '../themePaint'
 import { bitmapToTexture, type PaintedSurfaceRecipe } from './surfaceRecipe'
 
 /** World size of one texture tile. Room planes carry UVs in metres, so repeat = 1 / metres. */
 const CEILING_TILE_METRES = 2.4
 
 export const CEILING_SURFACE: PaintedSurfaceRecipe = {
-    fallbackColor: 0xF5F5DC,
+    fallbackColor: CEILING_PAINT_BASE,
     // Fractions of linear albedo: on screen they read at roughly half strength
     variation: { brightness: 0.1, gloss: 0.03 },
     async paint(worker) {

@@ -7,6 +7,7 @@
  */
 
 import './styles/main.css'
+import './ui/documentColorTheme'
 import { SteamBrickAndMortarApp } from './core'
 import './debug/GameFinder'  // Self-executing on GameStart
 import './debug/GameArtworkInspector'  // Self-executing on GameStart

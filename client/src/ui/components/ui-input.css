@@ -23,7 +23,7 @@
 .ui-input:focus,
 .ui-input:focus-visible {
     border-color: var(--color-accent);
-    box-shadow: 0 0 0 2px rgba(0, 170, 255, 0.2);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 20%, transparent);
     outline: none;
 }
 

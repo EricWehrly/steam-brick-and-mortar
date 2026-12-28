@@ -10,6 +10,7 @@
  */
 
 import tokensCss from './tokens.css?raw'
+import { AppSettings, type ColorTheme } from '../core/AppSettings'
 
 const CSS_VAR_NAMES = {
     accent: '--color-accent',
@@ -40,32 +41,63 @@ const CSS_VAR_NAMES = {
     carpetYellow: '--color-carpet-yellow',
 
     wallWood: '--color-wall-wood',
+    ceilingTint: '--color-ceiling-tint',
 
-    signBoard: '--color-sign-board',
-    signLettering: '--color-sign-lettering',
     shelfVeneer: '--color-shelf-veneer',
     shelfPaint: '--color-shelf-paint',
-    shelfLiner: '--color-shelf-liner'
+    shelfLiner: '--color-shelf-liner',
+
+    posterFrame: '--color-poster-frame',
+    aisleRunner: '--color-aisle-runner',
+    signBoard: '--color-sign-board',
+    signLettering: '--color-sign-lettering',
+    storeNeon: '--color-store-neon'
 } as const
 
 type ColorTokenKey = keyof typeof CSS_VAR_NAMES
 
-function parseColorTokens(css: string): Record<ColorTokenKey, string> {
-    const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
+type Palette = Readonly<Record<ColorTokenKey, string>>
+
+const BLOCK_SELECTORS: Readonly<Record<ColorTheme, RegExp>> = {
+    steam: /:root\s*\{([^}]*)\}/,
+    blockbuster: /:root\[data-theme='blockbuster'\]\s*\{([^}]*)\}/,
+}
+
+function parsePalette(theme: ColorTheme): Palette {
+    const withoutComments = tokensCss.replace(/\/\*[\s\S]*?\*\//g, '')
+    const block = BLOCK_SELECTORS[theme].exec(withoutComments)?.[1] ?? ''
     const toNameValuePair = ([, name, value]: RegExpMatchArray): [string, string] => [name, value.trim()]
     const declared = new Map(
-        Array.from(withoutComments.matchAll(/(--color-[\w-]+)\s*:\s*([^;]+);/g), toNameValuePair)
+        Array.from(block.matchAll(/(--color-[\w-]+)\s*:\s*([^;]+);/g), toNameValuePair)
     )
 
     const entries = Object.entries(CSS_VAR_NAMES).map(([key, name]) => {
         const value = declared.get(name)
-        if (!value) throw new Error(`tokens.css declares no ${name}`)
+        if (!value) throw new Error(`tokens.css declares no ${name} for the ${theme} theme`)
         return [key, value]
     })
-    return Object.fromEntries(entries) as Record<ColorTokenKey, string>
+    return Object.fromEntries(entries) as Palette
 }
 
-export const COLOR_TOKENS: Readonly<Record<ColorTokenKey, string>> = parseColorTokens(tokensCss)
+const PALETTES: Readonly<Record<ColorTheme, Palette>> = {
+    steam: parsePalette('steam'),
+    blockbuster: parsePalette('blockbuster'),
+}
+
+function currentPalette(): Palette {
+    return PALETTES[AppSettings.getInstance().getSetting('colorTheme')] ?? PALETTES.steam
+}
+
+function liveToken(key: string): [string, PropertyDescriptor] {
+    const read = (): string => currentPalette()[key as ColorTokenKey]
+    return [key, { get: read, enumerable: true }]
+}
+
+/** The selected theme's colors; each read is current, a copied value is not. */
+export const COLOR_TOKENS: Palette = Object.defineProperties(
+    {} as Palette,
+    Object.fromEntries(Object.keys(CSS_VAR_NAMES).map(liveToken))
+)
 
 /** Resolves a tokens.css custom property name ('--color-surface-1') to its color value, for
  *  non-DOM stylesheets that reference tokens by their real CSS names. Undefined for anything that

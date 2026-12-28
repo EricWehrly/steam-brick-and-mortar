@@ -17,9 +17,7 @@ import { PerformanceMonitor } from '../utils/PerformanceMonitor'
 import { Logger } from '../utils/Logger'
 import type { SceneLight } from '../lighting/SceneLight'
 import { UserPropPlacer } from './props/UserPropPlacer'
-import { applySurfaceVariation, type SurfaceVariation } from '../utils/materials/surfaceVariation'
-
-const ENTRANCE_MAT_VARIATION: SurfaceVariation = { brightness: 0.25, gloss: 0.08 }
+import { SharedMaterialManager, MaterialType } from '../utils/SharedMaterialManager'
 
 export interface LightFixtureOptions {
   width?: number
@@ -325,15 +323,8 @@ export class PropRenderer {
     const matWidth = options.width ?? Math.min(3.2, roomWidth * 0.15)
     const matDepth = options.depth ?? Math.min(10, roomDepth * 0.7)
     const matGeometry = new THREE.PlaneGeometry(matWidth, matDepth)
-    
-    // Create mat material with different color/texture
-    const matMaterial = new THREE.MeshStandardMaterial({
-      color: 0x8B4513, // Brown entrance mat
-      roughness: 0.8,
-      metalness: 0.1
-    })
-    applySurfaceVariation(matMaterial, ENTRANCE_MAT_VARIATION)
 
+    const matMaterial = SharedMaterialManager.getInstance().getMaterial(MaterialType.AisleRunner)
     const mat = new THREE.Mesh(matGeometry, matMaterial)
     mat.rotation.x = -Math.PI / 2
     mat.position.set(0, 0.01, 0) // Just above floor, no Z offset (positioned by caller)
