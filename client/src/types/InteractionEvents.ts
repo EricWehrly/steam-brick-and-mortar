@@ -542,10 +542,6 @@ export const AppEventTypes = {
     Milestone:             'app:milestone',
     /** Fired when a detail string should be shown in the progress UI */
     DetailUpdate:          'app:detail-update',
-    /** Fired when game loading kicks off (PostSetupEncore) */
-    GameLoadingStarted:    'app:game-loading-started',
-    /** Fired when the loading sub-phase changes (cache / fetch) */
-    GameLoadingPhaseChanged: 'app:game-loading-phase-changed',
     /** Fired with current/total games progress */
     GameLoadingProgress:   'app:game-loading-progress',
     /** Fired when startup is fully complete and UI should fade out */
@@ -584,17 +580,6 @@ export interface MilestoneEvent extends BaseInteractionEvent {
 }
 
 export interface DetailUpdateEvent extends BaseInteractionEvent {
-    detail: string
-}
-
-export interface GameLoadingStartedEvent extends BaseInteractionEvent {
-    totalGames: number
-    /** StartupPhase value (string enum) */
-    phase: string
-}
-
-export interface GameLoadingPhaseChangedEvent extends BaseInteractionEvent {
-    loadingPhase: 'cache' | 'fetch' | 'batch'
     detail: string
 }
 

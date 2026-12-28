@@ -1,7 +1,12 @@
 import { EventManager } from '../../core/EventManager'
-import { AppEventTypes, type PhaseCompletedEvent, type GameLoadingProgressEvent, type GameLoadingStartedEvent, type GameLoadingPhaseChangedEvent, type StartupFailedEvent } from '../../types/InteractionEvents'
-import { StartupPhase } from '../../utils/StartupEventTracker'
+import { AppEventTypes, type PhaseCompletedEvent, type MilestoneEvent, type DetailUpdateEvent, type GameLoadingProgressEvent, type StartupFailedEvent } from '../../types/InteractionEvents'
+import { StartupPhase, LOADING_GAMES_ACTIVITY } from '../../utils/StartupEventTracker'
 import './StartupProgressUI.css'
+
+export const LINE_FADE_MS = 250
+const COMPLETE_HOLD_MS = 800
+const INITIAL_ACTIVITY = 'Starting up'
+const COMPLETE_ACTIVITY = 'Application loaded'
 
 /**
  * StartupProgressUI
@@ -9,18 +14,26 @@ import './StartupProgressUI.css'
  * Displays a startup progress bar driven exclusively by AppEventTypes events emitted
  * through the EventManager. It no longer holds a reference to StartupEventTracker and
  * is not directly called by it.
+ *
+ * Two lines: the upper says what just finished, the lower what is being done now.
+ * Activities must be "-ing" phrases, since the upper line is "Finished <activity>".
+ * The fades are CSS animations: startup blocks the main thread, so a timer would
+ * leave the lines blank until the block ends.
  */
 export class StartupProgressUI {
     private container: HTMLDivElement
     private progressBar: HTMLDivElement
-    private phaseText: HTMLDivElement
-    private detailText: HTMLDivElement
+    private readonly textStack: HTMLDivElement
+    private textColumn!: HTMLDivElement
+    private finishedText!: HTMLDivElement
+    private activityText!: HTMLDivElement
+    private linesAddedAt: number = Number.NEGATIVE_INFINITY
     private isVisible: boolean = true
+    private hasFailed: boolean = false
 
-    // Game loading sub-progress tracking
-    private gameLoadingPhase: 'cache' | 'fetch' | 'batch' | null = null
-    private gameLoadingProgress: { current: number; total: number } = { current: 0, total: 0 }
-    private gameLoadingStartWeight: number = 0
+    private activity: string = INITIAL_ACTIVITY
+    private activityCount: string = ''
+    private finishedActivity: string | null = null
 
     /**
      * Phase weights determine how much each phase contributes to the 0-100 progress bar.
@@ -42,8 +55,8 @@ export class StartupProgressUI {
 
     constructor() {
         this.container = this.createContainer()
-        this.phaseText = this.createPhaseText()
-        this.detailText = this.createDetailText()
+        this.textStack = this.createTextStack()
+        this.renderLines()
         this.progressBar = this.createProgressBarWithLayout()
 
         document.body.appendChild(this.container)
@@ -62,8 +75,6 @@ export class StartupProgressUI {
         eventManager.registerEventHandler(AppEventTypes.PhaseCompleted, this.handlePhaseCompleted.bind(this))
         eventManager.registerEventHandler(AppEventTypes.Milestone, this.handleMilestone.bind(this))
         eventManager.registerEventHandler(AppEventTypes.DetailUpdate, this.handleDetailUpdate.bind(this))
-        eventManager.registerEventHandler(AppEventTypes.GameLoadingStarted, this.handleGameLoadingStarted.bind(this))
-        eventManager.registerEventHandler(AppEventTypes.GameLoadingPhaseChanged, this.handleGameLoadingPhaseChanged.bind(this))
         eventManager.registerEventHandler(AppEventTypes.GameLoadingProgress, this.handleGameLoadingProgress.bind(this))
         eventManager.registerEventHandler(AppEventTypes.StartupComplete, this.complete.bind(this))
         eventManager.registerEventHandler(AppEventTypes.StartupFailed, this.handleStartupFailed.bind(this))
@@ -77,21 +88,14 @@ export class StartupProgressUI {
         this.onPhaseCompleted(e.detail.phase as StartupPhase)
     }
 
-    private handleMilestone(e: CustomEvent): void {
-        this.updateMilestone((e.detail as { description: string }).description)
+    private handleMilestone(e: CustomEvent<MilestoneEvent>): void {
+        this.setActivity(e.detail.description)
     }
 
-    private handleDetailUpdate(e: CustomEvent): void {
-        this.updateDetail((e.detail as { detail: string }).detail)
-    }
-
-    private handleGameLoadingStarted(e: CustomEvent<GameLoadingStartedEvent>): void {
-        this.startGameLoading(e.detail.totalGames, e.detail.phase as StartupPhase)
-    }
-
-    private handleGameLoadingPhaseChanged(e: CustomEvent<GameLoadingPhaseChangedEvent>): void {
-        this.gameLoadingPhase = e.detail.loadingPhase
-        this.updateDetail(e.detail.detail)
+    private handleDetailUpdate(e: CustomEvent<DetailUpdateEvent>): void {
+        // The room is still rebuilt while games arrive; that must not hide the loading line.
+        if (this.activity === LOADING_GAMES_ACTIVITY) return
+        this.setActivity(e.detail.detail)
     }
 
     private handleGameLoadingProgress(e: CustomEvent<GameLoadingProgressEvent>): void {
@@ -113,7 +117,6 @@ export class StartupProgressUI {
 
         this.currentProgress = cumulativeProgress
         this.updateProgressBar(this.currentProgress)
-        this.phaseText.textContent = this.formatPhaseName(phase)
     }
 
     private onPhaseCompleted(phase: StartupPhase): void {
@@ -124,63 +127,62 @@ export class StartupProgressUI {
         this.updateProgressBar(this.currentProgress)
     }
 
-    private updateMilestone(description: string): void {
-        if (!this.isVisible) return
-        this.phaseText.textContent = description
-        this.hideDetail()
-    }
+    /** A new activity fades to new lines; a new count updates in place. */
+    private setActivity(activity: string, count: string = ''): void {
+        if (!this.isVisible || this.hasFailed) return
 
-    private updateDetail(detail: string): void {
-        if (!this.isVisible) return
-        this.detailText.textContent = detail
-        this.detailText.style.display = 'block'
-    }
-
-    private hideDetail(): void {
-        if (!this.isVisible) return
-        this.detailText.style.display = 'none'
-    }
-
-    private startGameLoading(totalGames: number, _phase?: StartupPhase): void {
-        if (!this.isVisible) return
-        this.gameLoadingStartWeight = this.GAME_LOADING_START_PROGRESS
-        this.gameLoadingProgress = { current: 0, total: totalGames }
-    }
-
-    private updateGameLoadingProgress(current: number, total?: number): void {
-        if (!this.isVisible) return
-
-        this.gameLoadingProgress.current = current
-        if (total !== undefined) {
-            this.gameLoadingProgress.total = total
+        if (activity !== this.activity) {
+            this.finishedActivity = this.activity
+            this.activity = activity
+            this.replaceLines()
         }
+        this.activityCount = count
+        this.renderLines()
+    }
 
-        const progressRatio = this.gameLoadingProgress.total > 0
-            ? this.gameLoadingProgress.current / this.gameLoadingProgress.total
-            : 0
-        const subProgress = this.GAME_LOADING_START_PROGRESS + (this.GAME_LOADING_WEIGHT * progressRatio)
+    /** Lines still waiting to fade in have not been seen, so they are rewritten instead. */
+    private replaceLines(): void {
+        const now = performance.now()
+        if (now - this.linesAddedAt < LINE_FADE_MS) return
+        this.linesAddedAt = now
 
-        this.updateProgressBar(subProgress)
+        const leaving = this.textColumn
+        leaving.className = 'startup-text-column startup-text-leaving'
+        const entering = this.createTextColumn()
+        entering.classList.add('startup-text-entering')
+        this.textStack.replaceChildren(leaving, entering)
+    }
+
+    private renderLines(): void {
+        this.finishedText.textContent = this.finishedActivity === null
+            ? ''
+            : `Finished ${this.finishedActivity.charAt(0).toLowerCase()}${this.finishedActivity.slice(1)}`
+        this.activityText.textContent = this.activityCount
+            ? `${this.activity} ${this.activityCount}`
+            : this.activity
+    }
+
+    private updateGameLoadingProgress(current: number, total: number): void {
+        if (!this.isVisible) return
+
+        this.setActivity(LOADING_GAMES_ACTIVITY, `(${current}/${total})`)
+
+        const progressRatio = total > 0 ? current / total : 0
+        this.updateProgressBar(this.GAME_LOADING_START_PROGRESS + (this.GAME_LOADING_WEIGHT * progressRatio))
     }
 
     private complete(): void {
         if (!this.isVisible) return
 
         this.updateProgressBar(100)
-        this.phaseText.textContent = 'Application loaded'
-        this.hideDetail()
+        this.setActivity(COMPLETE_ACTIVITY)
 
-        setTimeout(this.fadeOut.bind(this), 800)
+        setTimeout(this.fadeOut.bind(this), COMPLETE_HOLD_MS)
     }
 
     private updateProgressBar(progress: number): void {
         const clampedProgress = Math.min(100, Math.max(0, progress))
         this.progressBar.style.width = `${clampedProgress}%`
-    }
-
-    private formatPhaseName(phase: StartupPhase): string {
-        // PascalCase → spaced words
-        return phase.replace(/([A-Z])/g, ' $1').trim()
     }
 
     private fadeOut(): void {
@@ -206,10 +208,12 @@ export class StartupProgressUI {
 
     private showError(message: string): void {
         if (!this.isVisible) return
+        this.hasFailed = true
         this.container.classList.add('startup-error')
-        this.phaseText.textContent = 'Startup failed'
-        this.detailText.textContent = message
-        this.detailText.style.display = 'block'
+        this.textColumn.className = 'startup-text-column'
+        this.textStack.replaceChildren(this.textColumn)
+        this.finishedText.textContent = 'Startup failed'
+        this.activityText.textContent = message
     }
 
     // -------------------------------------------------------------------------
@@ -219,28 +223,34 @@ export class StartupProgressUI {
     private createContainer(): HTMLDivElement {
         const container = document.createElement('div')
         container.id = 'startup-progress-container'
+        container.style.setProperty('--startup-line-fade', `${LINE_FADE_MS}ms`)
         return container
     }
 
-    private createPhaseText(): HTMLDivElement {
-        const text = document.createElement('div')
-        text.className = 'startup-phase-text'
-        text.textContent = 'Loading...'
-        return text
+    private createTextStack(): HTMLDivElement {
+        const textStack = document.createElement('div')
+        textStack.className = 'startup-text-stack'
+        textStack.appendChild(this.createTextColumn())
+        return textStack
     }
 
-    private createDetailText(): HTMLDivElement {
-        const text = document.createElement('div')
-        text.className = 'startup-detail-text'
-        return text
+    private createLine(className: string): HTMLDivElement {
+        const line = document.createElement('div')
+        line.className = className
+        return line
+    }
+
+    /** Later renders go to the column made last. */
+    private createTextColumn(): HTMLDivElement {
+        this.finishedText = this.createLine('startup-finished-text')
+        this.activityText = this.createLine('startup-activity-text')
+        this.textColumn = document.createElement('div')
+        this.textColumn.className = 'startup-text-column'
+        this.textColumn.append(this.finishedText, this.activityText)
+        return this.textColumn
     }
 
     private createProgressBarWithLayout(): HTMLDivElement {
-        const textColumn = document.createElement('div')
-        textColumn.className = 'startup-text-column'
-        textColumn.appendChild(this.phaseText)
-        textColumn.appendChild(this.detailText)
-
         const barContainer = document.createElement('div')
         barContainer.className = 'startup-bar-container'
 
@@ -248,7 +258,7 @@ export class StartupProgressUI {
         bar.className = 'startup-progress-bar'
         barContainer.appendChild(bar)
 
-        this.container.appendChild(textColumn)
+        this.container.appendChild(this.textStack)
         this.container.appendChild(barContainer)
 
         return bar
