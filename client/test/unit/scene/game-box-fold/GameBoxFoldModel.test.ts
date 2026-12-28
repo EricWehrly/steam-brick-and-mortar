@@ -248,14 +248,14 @@ describe('GameBoxFoldModel', () => {
         model.dispose()
     })
 
-    it('setHeaderImage() rasterizes pixel data into the store panel\'s disc, and null clears it back to the placeholder', () => {
+    it('setDiscImage() rasterizes pixel data into the store panel\'s disc, and null clears it back to the placeholder', () => {
         const model = buildModel()
         const width = 4
         const height = 2
         const pixels = new Uint8ClampedArray(width * height * 4).fill(200)
 
-        expect(() => model.setHeaderImage({ pixels, width, height })).not.toThrow()
-        expect(() => model.setHeaderImage(null)).not.toThrow()
+        expect(() => model.setDiscImage({ pixels, width, height })).not.toThrow()
+        expect(() => model.setDiscImage(null)).not.toThrow()
 
         model.dispose()
     })

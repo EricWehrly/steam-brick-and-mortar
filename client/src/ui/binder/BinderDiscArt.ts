@@ -1,19 +1,11 @@
 /**
- * Fills a binder disc with art: textless hero plus transparent title logo, or the store header
- * when either asset is missing.
+ * Puts the game disc art on a binder slot, or the store header when the game has none.
  */
 
-import { deriveDiscArtFromAppId } from '../../steam/utils/ArtworkUrls'
+import { DISC_LOGO_AREA, loadGameDiscArt } from '../disc/GameDiscArt'
 
 const DISC_LOGO_CLASS = 'game-disc-logo'
 const HAS_LOGO_CLASS = 'has-logo'
-
-async function loadImage(url: string): Promise<HTMLImageElement> {
-    const image = new Image()
-    image.src = url
-    await image.decode()
-    return image
-}
 
 export async function applyBinderDiscArt(
     slot: HTMLElement,
@@ -21,16 +13,19 @@ export async function applyBinderDiscArt(
     headerUrl: string,
     gameName: string
 ): Promise<void> {
-    const { hero, logo } = deriveDiscArtFromAppId(appid)
-    try {
-        // Both or neither: a hero without its logo is a disc with no title.
-        const [, logoImage] = await Promise.all([loadImage(hero), loadImage(logo)])
-        logoImage.className = DISC_LOGO_CLASS
-        logoImage.alt = gameName
-        slot.style.backgroundImage = `url('${hero}')`
-        slot.classList.add(HAS_LOGO_CLASS)
-        slot.appendChild(logoImage)
-    } catch {
+    const art = await loadGameDiscArt(appid)
+    if (!art) {
         slot.style.backgroundImage = `url('${headerUrl}')`
+        return
     }
+
+    const { hero, logo } = art
+    logo.className = DISC_LOGO_CLASS
+    logo.alt = gameName
+    for (const [side, fraction] of Object.entries(DISC_LOGO_AREA)) {
+        logo.style.setProperty(side, `${fraction * 100}%`)
+    }
+    slot.style.backgroundImage = `url('${hero.src}')`
+    slot.classList.add(HAS_LOGO_CLASS)
+    slot.appendChild(logo)
 }
