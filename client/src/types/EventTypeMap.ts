@@ -20,6 +20,8 @@ import type {
     SteamLoadFailedEvent,
     SteamLibraryManifestReadyEvent,
     SteamGamesBatchEvent,
+    SteamStartupLibraryLoadSettledEvent,
+    StartupFailedEvent,
     SteamNetworkFetchProgressEvent,
     WebXREventTypes,
     WebXRToggleEvent,
@@ -63,6 +65,7 @@ export interface InteractionEventMap {
     [SteamEventTypes.LoadFailed]: SteamLoadFailedEvent
     // Immutable library membership seam (capacity sizing)
     [SteamEventTypes.LibraryManifestReady]: SteamLibraryManifestReadyEvent
+    [SteamEventTypes.StartupLibraryLoadSettled]: SteamStartupLibraryLoadSettledEvent
     [SteamEventTypes.GamesBatchReady]: SteamGamesBatchEvent
     [SteamEventTypes.NetworkFetchProgress]: SteamNetworkFetchProgressEvent
 
@@ -110,6 +113,7 @@ export interface InteractionEventMap {
     [AppEventTypes.GameLoadingPhaseChanged]: GameLoadingPhaseChangedEvent
     [AppEventTypes.GameLoadingProgress]: GameLoadingProgressEvent
     [AppEventTypes.StartupComplete]: BaseInteractionEvent
+    [AppEventTypes.StartupFailed]: StartupFailedEvent
 
     // TODO: Add LightingEventMap entries here when LightingEvents.ts gets a map
     // TODO: Add StorePropsEventMap entries here when StoreProps events get a map

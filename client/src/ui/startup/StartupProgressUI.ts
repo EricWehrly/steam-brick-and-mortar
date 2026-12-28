@@ -1,5 +1,5 @@
 import { EventManager } from '../../core/EventManager'
-import { AppEventTypes, type PhaseCompletedEvent, type GameLoadingProgressEvent, type GameLoadingStartedEvent, type GameLoadingPhaseChangedEvent } from '../../types/InteractionEvents'
+import { AppEventTypes, type PhaseCompletedEvent, type GameLoadingProgressEvent, type GameLoadingStartedEvent, type GameLoadingPhaseChangedEvent, type StartupFailedEvent } from '../../types/InteractionEvents'
 import { StartupPhase } from '../../utils/StartupEventTracker'
 import './StartupProgressUI.css'
 
@@ -66,6 +66,7 @@ export class StartupProgressUI {
         eventManager.registerEventHandler(AppEventTypes.GameLoadingPhaseChanged, this.handleGameLoadingPhaseChanged.bind(this))
         eventManager.registerEventHandler(AppEventTypes.GameLoadingProgress, this.handleGameLoadingProgress.bind(this))
         eventManager.registerEventHandler(AppEventTypes.StartupComplete, this.complete.bind(this))
+        eventManager.registerEventHandler(AppEventTypes.StartupFailed, this.handleStartupFailed.bind(this))
     }
 
     private handlePhaseStarted(e: CustomEvent<PhaseCompletedEvent>): void {
@@ -199,7 +200,11 @@ export class StartupProgressUI {
         }
     }
 
-    public showError(message: string): void {
+    private handleStartupFailed(e: CustomEvent<StartupFailedEvent>): void {
+        this.showError(e.detail.message)
+    }
+
+    private showError(message: string): void {
         if (!this.isVisible) return
         this.container.classList.add('startup-error')
         this.phaseText.textContent = 'Startup failed'

@@ -75,6 +75,15 @@ export interface SteamLibraryManifestReadyEvent extends BaseInteractionEvent {
     totalGames: number
 }
 
+export interface SteamStartupLibraryLoadSettledEvent extends BaseInteractionEvent {
+    /** Games the store holds; 0 means no batch is coming. */
+    readonly gameCount: number
+}
+
+export interface StartupFailedEvent extends BaseInteractionEvent {
+    readonly message: string
+}
+
 export interface SteamGamesBatchEvent extends BaseInteractionEvent {
     games: ReadonlyArray<Readonly<SteamGame>>
     batchIndex: number
@@ -433,6 +442,8 @@ export const SteamEventTypes = {
     ImageCacheClear: 'steam:image-cache-clear',
     /** Session/integration signal (UI/cache panels), not pipeline readiness. */
     DataLoaded: 'steam:data-loaded',
+    /** The startup load is over, whether or not it produced games. Always emitted once, even on failure. */
+    StartupLibraryLoadSettled: 'steam:startup-library-load-settled',
     LoadFailed: 'steam:load-failed',
     /** Immutable membership signal for a load run (appid set + counts). */
     LibraryManifestReady: 'steam:library-manifest-ready',
@@ -539,6 +550,8 @@ export const AppEventTypes = {
     GameLoadingProgress:   'app:game-loading-progress',
     /** Fired when startup is fully complete and UI should fade out */
     StartupComplete:       'app:startup-complete',
+    /** Fired when initialization throws; startup will never complete. */
+    StartupFailed:         'app:startup-failed',
     /**
      * Fired when off-thread procedural texture generation finishes and materials
      * have been applied to the scene - the world now has full surface detail.
