@@ -2,7 +2,7 @@
 
 **Parent features**: [Static Hosting](../features/static-hosting.md) · [Native Desktop App](../features/desktop-app.md)
 **Act**: 2
-**Status**: 🟢 Steps 1-2 and 2.5 implemented and run end-to-end. `scripts/release.sh` (`fetch_s3_cache` → `scripts/repack-steam-cache.sh`) pulls raw S3 objects and repacks them into one client-ready bundle: `app-details.json.gz` (1361 games, ~3.4 MiB), via single-corpus compression + tier dedup. Client-side consumption (`BakedCacheLoader`) implemented and wired into `SteamApiClient`. Step 2.5 (`bake_f2p_artwork` → `scripts/bake-f2p-artwork.sh`) filters `is_free == true` from that bundle itself, bakes F2P artwork, and writes an `undesirable_for_demo` flag back onto any appid whose artwork 404'd — see [F2P Artwork Bake](f2p-artwork-bake-plan.md). (2026-07-12: the earlier F2P/rest bundle split was removed — see "Split" section below, superseded.) Steps 3-5 (web build, desktop build, collect) implemented 2026-12-20. **Step 2.4 proposed 2026-07-29, design decided, not yet implemented** — folding desktop-discovered dead-artwork-URLs and local-librarycache-derived real URLs back into the baked bundle (runs before Step 2.5, which now prefers a folded-in real URL over its own guess), developer-workflow scope for now: present in every desktop build (dev and release alike, gated on `isTauri()` so it doesn't render on web, not on build mode), triggered manually from a settings-menu action rather than running automatically. See section below.
+**Status**: 🟢 Steps 1-2 and 2.5 implemented and run end-to-end. `scripts/release.sh` (`scripts/build-demo-store.sh` → `scripts/repack-steam-cache.sh`) pulls raw S3 objects and repacks them into one client-ready bundle: `app-details.json.gz` (1361 games, ~3.4 MiB), via single-corpus compression + tier dedup. Client-side consumption (`BakedCacheLoader`) implemented and wired into `SteamApiClient`. Step 2.5 (`scripts/bake-f2p-artwork.sh`) filters `is_free == true` from that bundle itself, bakes F2P artwork, and writes an `undesirable_for_demo` flag back onto any appid whose artwork 404'd — see [F2P Artwork Bake](f2p-artwork-bake-plan.md). (2026-07-12: the earlier F2P/rest bundle split was removed — see "Split" section below, superseded.) Steps 3-5 (web build, desktop build, collect) implemented 2026-12-20. **Step 2.4 proposed 2026-07-29, design decided, not yet implemented** — folding desktop-discovered dead-artwork-URLs and local-librarycache-derived real URLs back into the baked bundle (runs before Step 2.5, which now prefers a folded-in real URL over its own guess), developer-workflow scope for now: present in every desktop build (dev and release alike, gated on `isTauri()` so it doesn't render on web, not on build mode), triggered manually from a settings-menu action rather than running automatically. See section below.
 
 ## Why this exists (the actual goal)
 
@@ -35,33 +35,9 @@ The rest of this doc is about **release**. Deploy/publish lives in
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 1. "Gimme" — grab the whole app-details cache the Lambda has already built in S3, into a
-#    scratch dir OUTSIDE client/public/ (public/ should only ever hold what we actually serve).
-#    Read-only. No infrastructure change. No Terraform. Just the AWS CLI.
-aws s3 sync s3://steam-brick-and-mortar-dev-game-cache/ .release-cache/raw/ \
-  --exclude "hydrator_state/*" --exclude "artwork/*"
-
-# 2. Repack: gunzip every per-appid object, merge into ONE JSON object keyed by appid
-#    (hydrated tier wins over base tier per-appid), gzip ONCE. Single-corpus compression
-#    beats N independent per-file gzips — see rationale below. Plain bash + jq + gzip, not
-#    a new language — see "Why bash, not Node/TS" below.
-scripts/repack-steam-cache.sh .release-cache/raw client/public/steam-cache
-
-# 2.4. Fold in desktop-discovered contributions (dead artwork URLs, validated real library/header
-#      CDN URLs harvested from a developer's own local Steam install) - see "Step 2.4" below.
-#      Runs BEFORE 2.5 deliberately: if a real library URL is already known here, F2P baking
-#      must use it instead of downloading its own guessed CDN path.
-scripts/fold-contributions.sh client/public/steam-cache/app-details.json.gz data/contributions
-
-# 2.5. Filter is_free == true from that bundle, bake the F2P/anonymous-store artwork set
-#      (one portrait per F2P appid) into one grid image so it ships with the release
-#      and never touches Steam's CDN for those games, and write undesirable_for_demo: true
-#      back onto any appid left without art. Requires ImageMagick (magick/montage) on
-#      whatever machine runs this. Now prefers an already-known real artwork.library URL (from
-#      2.4, if present) over downloading its own guessed path - see docs/plans/f2p-artwork-bake-plan.md.
-#    release.sh syncs .release-cache/artwork/ with s3://.../artwork/ around this call.
-scripts/bake-f2p-artwork.sh client/public/steam-cache/app-details.json.gz client/public/artwork-cache \
-  .release-cache/artwork
+# 1-2.5. The demo store's data, rebuilt from scratch (--skip-data leaves it alone).
+scripts/build-demo-store.sh --force
+#    (2.4, proposed below, would fold contributions in between the repack and the artwork bake.)
 
 # 3. Build the web client twice: base "/" (client/dist, embedded in the exe) and base "./"
 #    (release-out/web, relocatable). Sourcemaps ship for now.
@@ -76,6 +52,19 @@ scripts/bake-f2p-artwork.sh client/public/steam-cache/app-details.json.gz client
 
 No combined zip: the two outputs go to different places. `scripts/deploy-to-github-pages.sh`
 publishes `release-out/web` to `gh-pages`. Zipping the exe saves only about 8%.
+
+## The demo store outside a release
+
+`yarn build:assets` (part of `yarn build`, which `yarn dev` and `yarn start` run first) bakes the
+materials and calls `scripts/build-demo-store.sh`, which builds only what is missing. Without
+`--force` it never writes to S3, and where it cannot build (no AWS access, `jq` or ImageMagick) it
+warns and carries on. The script does steps 1, 2 and 2.5:
+
+1. Pull the app-details cache from `s3://steam-brick-and-mortar-dev-game-cache/` (read-only, all but
+   `hydrator_state/` and `artwork/`) into `.release-cache/raw/`.
+2. Repack it into `client/public/steam-cache/app-details.json.gz` (hydrated tier wins per appid).
+2.5. Bake the F2P artwork pack into `client/public/artwork-cache/`, with `.release-cache/artwork/`
+   synced down from S3 first (and back up under `--force`).
 
 ## Step 2.4 (proposed, 2026-07-29): folding in desktop-discovered contributions
 

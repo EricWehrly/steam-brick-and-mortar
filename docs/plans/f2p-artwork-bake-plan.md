@@ -92,7 +92,7 @@ already treats 300×450 as the effective ceiling for HIGH-tier textures regardle
 (see its "Steam library image CDN reality check" comment), so normalizing every tile to that size loses
 nothing the renderer would have kept anyway.
 
-Wired into `release.sh` as `bake_f2p_artwork`, run after `repack_cache` (it needs Step 2's output to
+Called by `scripts/build-demo-store.sh` after the repack (it needs Step 2's output to
 read). Verified live: 75/93 F2P games baked successfully (18 real 404s — likely tools/soundtracks/demos
 incorrectly carrying `is_free == true`, or delisted apps), all 1361 total games preserved in the
 re-packed bundle, only the 18 failed F2P entries flagged.
