@@ -48,8 +48,6 @@ import type {
     PhaseCompletedEvent,
     MilestoneEvent,
     DetailUpdateEvent,
-    GameLoadingStartedEvent,
-    GameLoadingPhaseChangedEvent,
     GameLoadingProgressEvent,
 } from './InteractionEvents'
 import type { AllBatchesCompleteEvent, GameDataReadyEvent, SomeBatchesCompleteEvent, ArrangementRequestedEvent, SectionsReadyEvent, SectionsComputedEvent, SectionsReadyForPlacementEvent } from './EnvironmentEvents'
@@ -109,8 +107,6 @@ export interface InteractionEventMap {
     [AppEventTypes.PhaseCompleted]: PhaseCompletedEvent
     [AppEventTypes.Milestone]: MilestoneEvent
     [AppEventTypes.DetailUpdate]: DetailUpdateEvent
-    [AppEventTypes.GameLoadingStarted]: GameLoadingStartedEvent
-    [AppEventTypes.GameLoadingPhaseChanged]: GameLoadingPhaseChangedEvent
     [AppEventTypes.GameLoadingProgress]: GameLoadingProgressEvent
     [AppEventTypes.StartupComplete]: BaseInteractionEvent
     [AppEventTypes.StartupFailed]: StartupFailedEvent

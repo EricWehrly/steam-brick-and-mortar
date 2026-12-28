@@ -112,7 +112,7 @@ export class SceneCoordinator {
 
         eventManager.registerEventHandler(StorePropsEventTypes.SetupCompleted, function announceSceneReady() {
             tracker.phaseEnd(StartupPhase.WorldBuild)
-            tracker.milestone(StartupPhase.WorldBuild, 'Scene fully constructed')
+            tracker.logEvent(StartupPhase.WorldBuild, 'MILESTONE: Scene fully constructed')
             eventManager.emit(GameEventTypes.SceneReady, {})
         })
         await bootstrapPath.execute()

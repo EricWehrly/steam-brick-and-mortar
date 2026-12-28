@@ -27,7 +27,7 @@ import { AppSettings } from './AppSettings'
 import { GameBoxFoldCoordinator } from '../scene/game-box-fold/GameBoxFoldCoordinator'
 import { USE_FOLD_OPEN_GAME_BOX_INTERACTION } from '../scene/game-box-fold/GameBoxFoldConfig'
 
-import { StartupEventTracker, StartupPhase } from '../utils/StartupEventTracker'
+import { StartupEventTracker, StartupPhase, LOADING_GAMES_ACTIVITY } from '../utils/StartupEventTracker'
 import { UrlUtils } from '../utils/UrlUtils'
 import { RenderLoopDiagnostics } from '../debug/RenderLoopDiagnostics'
 import { PerfSweep } from '../debug/PerfSweep'
@@ -169,7 +169,7 @@ export class SteamBrickAndMortarApp {
             await this.initializeControls()
             this.startupTracker.phaseEnd(StartupPhase.ControlsReady)
             
-            this.startupTracker.milestone(StartupPhase.ControlsReady, 'Player can move')
+            this.startupTracker.logEvent(StartupPhase.ControlsReady, 'MILESTONE: Player can move')
             
             // 🎯 PRIORITY 2: Basic UI and render loop (blocking for interaction)
             this.startupTracker.phaseStart(StartupPhase.Interactive, 'Starting render loop and critical UI')
@@ -184,7 +184,7 @@ export class SteamBrickAndMortarApp {
             
             this.isInitialized = true
             this.startupTracker.phaseEnd(StartupPhase.Interactive)
-            this.startupTracker.milestone(StartupPhase.Interactive, 'User can move - starting world build')
+            this.startupTracker.logEvent(StartupPhase.Interactive, 'MILESTONE: User can move - starting world build')
 
             // 🎬 PRIORITY 2.5: Start scene building AFTER render loop is running.
             // Material prewarm runs concurrently — the scene setup pipeline has enough
@@ -286,7 +286,7 @@ export class SteamBrickAndMortarApp {
     }
 
     private handleSceneReady(): void {
-        this.startupTracker.milestone(StartupPhase.WorldBuild, 'World has spawned')
+        this.startupTracker.logEvent(StartupPhase.WorldBuild, 'MILESTONE: World has spawned')
         this.prerequisites.sceneReady = true
         this.checkGameStartPrerequisites()
     }
@@ -315,7 +315,7 @@ export class SteamBrickAndMortarApp {
 
     private emitGameStartEvent(): void {
         this.startupTracker.phaseStart(StartupPhase.WorldBuild, 'Emitting GameStart event')
-        this.startupTracker.milestone(StartupPhase.WorldBuild, 'World ready')
+        this.startupTracker.milestone(StartupPhase.WorldBuild, LOADING_GAMES_ACTIVITY)
         console.debug('🎮 GameStart event emitted')
         this.eventManager.emit<GameStartEvent>(GameEventTypes.Start, {
             prerequisites: {
