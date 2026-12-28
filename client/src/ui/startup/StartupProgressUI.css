@@ -20,26 +20,48 @@
     gap: 8px;
 }
 
-.startup-phase-text {
-    color: #fff;
-    font-size: 13px;
-    font-weight: 500;
-}
-
-.startup-detail-text {
+.startup-finished-text {
     color: rgba(255, 255, 255, 0.6);
     font-size: 11px;
     font-weight: 400;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
-    display: none;
+    min-height: 1.3em;
+    line-height: 1.3;
+}
+
+.startup-activity-text {
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    min-height: 1.3em;
+    line-height: 1.3;
+}
+
+/* One cell, so the next lines appear where the last ones faded. */
+.startup-text-stack {
+    display: grid;
 }
 
 .startup-text-column {
+    grid-area: 1 / 1;
     display: flex;
     flex-direction: column;
     gap: 4px;
+}
+
+.startup-text-leaving {
+    animation: startup-line-out var(--startup-line-fade) ease-in-out forwards;
+}
+
+.startup-text-entering {
+    animation: startup-line-in var(--startup-line-fade) ease-in-out var(--startup-line-fade) backwards;
+}
+
+@keyframes startup-line-out {
+    to { opacity: 0; }
+}
+
+@keyframes startup-line-in {
+    from { opacity: 0; }
 }
 
 .startup-bar-container {
@@ -66,6 +88,6 @@
     background: linear-gradient(90deg, #ff4a4a 0%, #ff6767 100%);
 }
 
-.startup-error .startup-detail-text {
+.startup-error .startup-activity-text {
     color: #ff8888;
 }

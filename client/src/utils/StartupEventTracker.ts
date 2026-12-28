@@ -24,8 +24,6 @@ import {
     type PhaseCompletedEvent,
     type MilestoneEvent,
     type DetailUpdateEvent,
-    type GameLoadingStartedEvent,
-    type GameLoadingPhaseChangedEvent,
     type GameLoadingProgressEvent,
     StorePropsEventTypes,
     SteamEventTypes,
@@ -43,6 +41,9 @@ const getPerformanceNow = (): number => {
     }
     return Date.now()
 }
+
+/** Shared so the app's milestone and the overlay's count read as one activity. */
+export const LOADING_GAMES_ACTIVITY = 'Loading games'
 
 // ---------------------------------------------------------------------------
 // Phase enum
@@ -115,10 +116,7 @@ export class StartupEventTracker {
     // Game loading progress tracking
     private totalGames = 0
     private loadedGames = 0
-    private cachedBatchesComplete = false
-    private fetchingInProgress = false
 
-    private readonly CACHED_BATCH_THRESHOLD = 0.9
     private readonly COMPLETION_DELAY_MS = 300
 
     private startupOver = false
@@ -192,34 +190,6 @@ export class StartupEventTracker {
 
         if (batchIndex === 0) {
             this.totalGames = totalBatches * games.length
-            EventManager.getInstance().emit<GameLoadingStartedEvent>(AppEventTypes.GameLoadingStarted, {
-                totalGames: this.totalGames,
-                phase: StartupPhase.Interactive
-            })
-        }
-
-        const estimatedCachedBatches = Math.floor(totalBatches * this.CACHED_BATCH_THRESHOLD)
-        if (batchIndex >= estimatedCachedBatches && !this.cachedBatchesComplete) {
-            this.cachedBatchesComplete = true
-            this.fetchingInProgress = true
-            EventManager.getInstance().emit<GameLoadingPhaseChangedEvent>(AppEventTypes.GameLoadingPhaseChanged, {
-                loadingPhase: 'fetch',
-                detail: 'Fetching new game metadata from Steam...'
-            })
-        }
-
-        if (!this.cachedBatchesComplete) {
-            EventManager.getInstance().emit<GameLoadingPhaseChangedEvent>(AppEventTypes.GameLoadingPhaseChanged, {
-                loadingPhase: 'cache',
-                detail: `Loading cached games (${this.loadedGames}/${this.totalGames})...`
-            })
-        } else if (this.fetchingInProgress) {
-            const remainingBatches = Math.max(0, totalBatches - (batchIndex + 1))
-            EventManager.getInstance().emit<GameLoadingPhaseChangedEvent>(AppEventTypes.GameLoadingPhaseChanged, {
-                loadingPhase: 'fetch',
-                detail: `Fetching ${remainingBatches} remaining games from Steam...`
-            })
-            this.fetchingInProgress = batchIndex < totalBatches - 1
         }
 
         EventManager.getInstance().emit<GameLoadingProgressEvent>(AppEventTypes.GameLoadingProgress, {
@@ -229,10 +199,13 @@ export class StartupEventTracker {
     }
 
     private handleNetworkFetchProgress(event: CustomEvent<SteamNetworkFetchProgressEvent>): void {
+        // Once batches arrive they own the count: the API's total can cover only uncached games.
+        if (this.loadedGames > 0) return
+
         const { fetched, total } = event.detail
-        EventManager.getInstance().emit<GameLoadingPhaseChangedEvent>(AppEventTypes.GameLoadingPhaseChanged, {
-            loadingPhase: 'fetch',
-            detail: `Waiting for Steam API (${fetched}/${total} games)...`
+        EventManager.getInstance().emit<GameLoadingProgressEvent>(AppEventTypes.GameLoadingProgress, {
+            current: fetched,
+            total
         })
     }
 
