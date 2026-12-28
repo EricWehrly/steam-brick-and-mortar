@@ -55,7 +55,7 @@ publishes `release-out/web` to `gh-pages`. Zipping the exe saves only about 8%.
 
 ## The demo store outside a release
 
-`yarn build:assets` (part of `yarn build`, which `yarn dev` and `yarn start` run first) bakes the
+`yarn build:assets` (run first by `yarn dev`, `yarn start` and `yarn build`) bakes the
 materials and calls `scripts/build-demo-store.sh`, which builds only what is missing. Without
 `--force` it never writes to S3, and where it cannot build (no AWS access, `jq` or ImageMagick) it
 warns and carries on. The script does steps 1, 2 and 2.5:
