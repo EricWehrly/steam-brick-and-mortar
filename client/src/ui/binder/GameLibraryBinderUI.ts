@@ -12,6 +12,7 @@ import type { SteamGameData } from '../../scene/game-box/types/GameData'
 import { InputEventTypes, GameEventTypes } from '../../types/InteractionEvents'
 import type { InputPauseEvent, InputResumeEvent, GameSelectedEvent } from '../../types/InteractionEvents'
 import { Logger } from '../../utils/Logger'
+import { applyBinderDiscArt } from './BinderDiscArt'
 import { BinderGameDetailPanel } from './BinderGameDetailPanel'
 import { USE_FOLD_OPEN_GAME_BOX_INTERACTION } from '../../scene/game-box-fold/GameBoxFoldConfig'
 import './binder.css'
@@ -394,11 +395,10 @@ export class GameLibraryBinderUI {
             return `<div class="game-slot empty"></div>`
         }
         
-        const headerUrl = game.artwork?.header || `https://cdn.akamai.steamstatic.com/steam/apps/${game.appid}/header.jpg`
         const playtimeHours = Math.round((game.playtime_forever || 0) / 60)
-        
+
         return `
-            <div class="game-slot" data-appid="${game.appid}" style="background-image: url('${headerUrl}');">
+            <div class="game-slot" data-appid="${game.appid}">
                 <div class="game-slot-shine"></div>
                 <div class="game-info">
                     <div class="game-name">${this.escapeHtml(game.name)}</div>
@@ -444,6 +444,7 @@ export class GameLibraryBinderUI {
         // Game slot clicks
         const slots = this.container?.querySelectorAll('.game-slot[data-appid]')
         slots?.forEach(slot => {
+            this.applySlotArt(slot as HTMLElement)
             const selectSlotGame = (): void => {
                 const appid = parseInt(slot.getAttribute('data-appid') || '0')
                 const game = this.state.filteredGames.find(g => g.appid === appid)
@@ -453,6 +454,14 @@ export class GameLibraryBinderUI {
             }
             slot.addEventListener('click', selectSlotGame)
         })
+    }
+
+    private applySlotArt(slot: HTMLElement): void {
+        const appid = parseInt(slot.getAttribute('data-appid') || '0')
+        const game = this.state.filteredGames.find(g => g.appid === appid)
+        if (!game) return
+        const headerUrl = game.artwork?.header || `https://cdn.akamai.steamstatic.com/steam/apps/${appid}/header.jpg`
+        void applyBinderDiscArt(slot, appid, headerUrl, game.name)
     }
 
     private handleSearchInput(e: Event): void {

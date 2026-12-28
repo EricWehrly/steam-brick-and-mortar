@@ -19,3 +19,11 @@ export function deriveArtworkFromAppId(appid: number): SteamGame['artwork'] {
         library: `https://cdn.akamai.steamstatic.com/steam/apps/${appid}/library_600x900.jpg`
     }
 }
+
+/** The textless art and transparent title Steam's own library page layers together. */
+export function deriveDiscArtFromAppId(appid: number): { readonly hero: string, readonly logo: string } {
+    return {
+        hero: `https://cdn.akamai.steamstatic.com/steam/apps/${appid}/library_hero.jpg`,
+        logo: `https://cdn.akamai.steamstatic.com/steam/apps/${appid}/logo.png`
+    }
+}
