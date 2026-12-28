@@ -4,6 +4,15 @@ Active bugs and issues that need investigation or fixing.
 
 ## High Priority
 
+### Startup overlay stuck at "World ready" [first-load-experience]
+**Status**: 🟢 Fixed  
+**Reported**: 2026-12-27  
+**Description**: An empty demo store (a dev checkout without the release-only `client/public/steam-cache/`) emits no game batches, so `AllBatchesComplete` never fired and `StartupComplete`, the only thing that removes the overlay, never followed.  
+**Fix**: `StartupLibraryLoadSettled` completes startup when there are no games; a thrown initialization shows its error on the overlay (`StartupFailed`).  
+A source with no games (persisted cache, local scan, online) now falls through to the demo store, and `yarn build:demo-store` (run by `yarn dev`) builds that store in a checkout that lacks it.
+
+---
+
 ### VR from a Chromium browser: headset stays on SteamVR "Waiting..." [vr-support]
 **Status**: 🔴 Open  
 **Reported**: 2026-12-22  

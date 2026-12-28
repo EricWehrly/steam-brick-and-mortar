@@ -11,7 +11,7 @@ devs: Please see `component-interaction-map.md` for a thorough understanding of 
 yarn install
 
 # Start development server
-yarn serve
+yarn dev
 
 # Build for production
 yarn build
@@ -22,8 +22,12 @@ yarn test
 
 ## Development Scripts
 
-- `yarn dev` / `yarn serve` - Start development server with hot reload
-- `yarn build` - Build production bundle
+- `yarn dev` - Run `yarn build`, then start the development server with hot reload
+- `yarn build` - `build:assets`, then `build:scripts`
+- `yarn build:assets` - `build:materials` and `build:demo-store`; each builds only what is missing
+- `yarn build:materials` - Bake the store's textures ([setup](../materials/README.md))
+- `yarn build:demo-store` - Build the demo store's data from S3 (needs AWS access, `jq`, ImageMagick); `--force` rebuilds
+- `yarn build:scripts` - Type-check and bundle
 - `yarn preview` - Preview production build locally
 
 ### Testing Commands

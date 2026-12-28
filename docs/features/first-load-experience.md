@@ -39,6 +39,7 @@ We don't have a concrete definition of what "correct" looks like yet. That needs
 
 ## Notes / Open Questions
 
+- Startup must end even when the store is empty or a step never reports; see the fixed entry in [`../bugs.md`](../bugs.md).
 - The anonymous store uses F2P games (currently TF2 appid 440 and similar) — is this the right fixture set for a first impression? Consider curating it slightly.
 - "Correct" is a product question as much as a technical one. Pin it before Gate 1, not during.
 - Ties into static hosting (Gate 1): the first-load experience can only be validated from a real public URL, not localhost.
