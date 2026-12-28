@@ -32,7 +32,8 @@ import {
     GameEventTypes,
     type StorePropsProgressEvent,
     type SteamGamesBatchEvent,
-    type SteamNetworkFetchProgressEvent
+    type SteamNetworkFetchProgressEvent,
+    type SteamStartupLibraryLoadSettledEvent
 } from '../types/InteractionEvents'
 
 // Use window.performance for browser environment - globally accessible
@@ -120,6 +121,8 @@ export class StartupEventTracker {
     private readonly CACHED_BATCH_THRESHOLD = 0.9
     private readonly COMPLETION_DELAY_MS = 300
 
+    private startupOver = false
+
     // rAF hitch detector state
     private hitchDetectorActive = false
     private lastRafTime = 0
@@ -158,6 +161,15 @@ export class StartupEventTracker {
         eventManager.registerEventHandler(GameEventTypes.AllBatchesComplete, this.handleAllBatchesComplete.bind(this))
         eventManager.registerEventHandler(AppEventTypes.StoreFullyPopulated, this.printStoreFullyPopulatedTime.bind(this))
         eventManager.registerEventHandler(AppEventTypes.WorldDetailEnhanced, this.printWorldDetailEnhancedTime.bind(this))
+        eventManager.registerEventHandler(SteamEventTypes.StartupLibraryLoadSettled, this.handleStartupLibraryLoadSettled.bind(this))
+        eventManager.registerEventHandler(AppEventTypes.StartupFailed, this.endStartup.bind(this))
+    }
+
+    /** An empty store gets no batches, so AllBatchesComplete would never arrive. */
+    private handleStartupLibraryLoadSettled(event: CustomEvent<SteamStartupLibraryLoadSettledEvent>): void {
+        if (event.detail.gameCount === 0) {
+            this.completeStartup()
+        }
     }
 
     private printStoreFullyPopulatedTime(): void {
@@ -233,7 +245,13 @@ export class StartupEventTracker {
     }
 
     private completeStartup(): void {
+        if (this.startupOver) return
+        this.endStartup()
         EventManager.getInstance().emit(AppEventTypes.StartupComplete, {})
+    }
+
+    private endStartup(): void {
+        this.startupOver = true
         // Stop hitch detector at true startup completion — encores may have been hitching
         this.stopHitchDetector()
     }
@@ -303,8 +321,7 @@ export class StartupEventTracker {
         }
 
         // Stop hitch detector when all *blocking* phases are done as a fallback.
-        // The primary stop is driven by StartupComplete (see handleAllBatchesComplete).
-        // This fallback catches edge cases where StartupComplete never fires (e.g. no games loaded).
+        // The primary stop is driven by StartupComplete (see completeStartup).
         if (BLOCKING_PHASES.has(phase)) {
             this.activeBlockingPhaseCount = Math.max(0, this.activeBlockingPhaseCount - 1)
             if (this.activeBlockingPhaseCount === 0) {

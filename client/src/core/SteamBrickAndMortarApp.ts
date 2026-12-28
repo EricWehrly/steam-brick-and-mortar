@@ -22,7 +22,7 @@ import { SteamIntegration } from '../steam-integration'
 import { WebXRCoordinator } from '../webxr/WebXRCoordinator'
 import { WebXREventHandler } from '../webxr/WebXREventHandler'
 import { EventManager } from './EventManager'
-import { AppEventTypes, GameEventTypes, type GameStartEvent, type SceneReadyEvent } from '../types/InteractionEvents'
+import { AppEventTypes, GameEventTypes, type GameStartEvent, type SceneReadyEvent, type StartupFailedEvent } from '../types/InteractionEvents'
 import { AppSettings } from './AppSettings'
 import { GameBoxFoldCoordinator } from '../scene/game-box-fold/GameBoxFoldCoordinator'
 import { USE_FOLD_OPEN_GAME_BOX_INTERACTION } from '../scene/game-box-fold/GameBoxFoldConfig'
@@ -198,6 +198,10 @@ export class SteamBrickAndMortarApp {
         } catch (error) {
             console.error('Failed to initialize application:', error)
             this.startupTracker.logEvent(StartupPhase.Interactive, `INITIALIZATION ERROR: ${error}`)
+            // getInstance, not this.eventManager: the throw may precede its assignment.
+            EventManager.getInstance().emit<StartupFailedEvent>(AppEventTypes.StartupFailed, {
+                message: error instanceof Error ? error.message : String(error)
+            })
             throw error
         }
     }

@@ -7,6 +7,7 @@
  */
 import { describe, test, expect, beforeEach, vi } from 'vitest'
 import type { Library } from '../../../src/steam-integration/Library'
+import type { SteamUser } from '../../../src/steam'
 
 const { mockEventManagerInstance } = vi.hoisted(() => ({
     mockEventManagerInstance: {
@@ -54,6 +55,7 @@ import { loadPersistedLibrary, persistLibrary } from '../../../src/steam-integra
 import { loadLocalSteamLibrary, registerLocalLibraryArt } from '../../../src/steam/LocalSteamLibraryLoader'
 import { loadOnlineLibrary } from '../../../src/steam-integration/OnlineLibraryLoader'
 import { loadDemoLibrary } from '../../../src/steam-integration/DemoLibraryLoader'
+import { SteamEventTypes } from '../../../src/types/InteractionEvents'
 
 function makeLibrary(overrides: Partial<Library> = {}): Library {
     return {
@@ -114,6 +116,16 @@ describe('SteamIntegration startup waterfall', () => {
         vi.mocked(loadPersistedLibrary).mockReturnValue(null)
         vi.mocked(loadLocalSteamLibrary).mockResolvedValue({ library: null, steamId: '76561198000000000' })
 
+        vi.mocked(loadOnlineLibrary).mockImplementation(async () => {
+            steamIntegration['gameLibrary'].setUserData({
+                steamid: '76561198000000000',
+                vanity_url: '',
+                game_count: 1,
+                retrieved_at: '2026-01-01T00:00:00Z',
+                games: [{ appid: 440, name: 'Team Fortress 2' }],
+            } as SteamUser)
+        })
+
         await steamIntegration['handleGameStart']()
 
         expect(loadOnlineLibrary).toHaveBeenCalledWith('76561198000000000', undefined, expect.anything())
@@ -129,5 +141,46 @@ describe('SteamIntegration startup waterfall', () => {
 
         expect(loadDemoLibrary).toHaveBeenCalledOnce()
         expect(loadOnlineLibrary).not.toHaveBeenCalled()
+    })
+
+    test('skips an empty persisted cache and an empty local scan, landing on the demo store', async () => {
+        vi.mocked(loadPersistedLibrary).mockReturnValue(makeLibrary({ games: [] }))
+        vi.mocked(loadLocalSteamLibrary).mockResolvedValue({ library: makeLibrary({ games: [] }) })
+
+        await steamIntegration['handleGameStart']()
+
+        expect(loadLocalSteamLibrary).toHaveBeenCalledOnce()
+        expect(persistLibrary).not.toHaveBeenCalled()
+        expect(loadDemoLibrary).toHaveBeenCalledOnce()
+    })
+
+    test('falls to the demo store when the online fetch yields no games', async () => {
+        vi.mocked(loadPersistedLibrary).mockReturnValue(null)
+        vi.mocked(loadLocalSteamLibrary).mockResolvedValue({ library: null, steamId: '76561198000000000' })
+        vi.mocked(loadOnlineLibrary).mockResolvedValue(undefined)
+
+        await steamIntegration['handleGameStart']()
+
+        expect(loadDemoLibrary).toHaveBeenCalledOnce()
+    })
+
+    test('reports the load as settled even when it produced no games', async () => {
+        vi.mocked(loadPersistedLibrary).mockReturnValue(null)
+        vi.mocked(loadLocalSteamLibrary).mockResolvedValue({ library: null })
+
+        await steamIntegration['handleGameStart']()
+
+        expect(mockEventManagerInstance.emit).toHaveBeenCalledWith(
+            SteamEventTypes.StartupLibraryLoadSettled, { gameCount: 0 })
+    })
+
+    test('reports the load as settled even when a source throws', async () => {
+        vi.mocked(loadPersistedLibrary).mockReturnValue(null)
+        vi.mocked(loadLocalSteamLibrary).mockRejectedValue(new Error('unreadable'))
+
+        await expect(steamIntegration['handleGameStart']()).rejects.toThrow('unreadable')
+
+        expect(mockEventManagerInstance.emit).toHaveBeenCalledWith(
+            SteamEventTypes.StartupLibraryLoadSettled, { gameCount: 0 })
     })
 })

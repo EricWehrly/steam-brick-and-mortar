@@ -30,6 +30,7 @@ import type {
     SteamCacheClearEvent,
     SteamDataLoadedEvent,
     SteamLibraryManifestReadyEvent,
+    SteamStartupLibraryLoadSettledEvent,
     SteamImportLibraryEvent,
 } from '../types/InteractionEvents'
 import type { GameDataReadyEvent } from '../types/EnvironmentEvents'
@@ -175,23 +176,38 @@ export class SteamIntegration {
         }
     }
 
+    private async handleGameStart(): Promise<void> {
+        try {
+            await this.loadStartupLibrary()
+        } finally {
+            this.eventManager.emit<SteamStartupLibraryLoadSettledEvent>(SteamEventTypes.StartupLibraryLoadSettled, {
+                gameCount: this.countLoadedGames()
+            })
+        }
+    }
+
+    private countLoadedGames(): number {
+        return this.getGameLibraryState().userData?.games?.length ?? 0
+    }
+
     /**
      * Startup waterfall - exactly one source is chosen, no other source runs alongside it.
+     * A source with no games counts as absent.
      * Priority order: cache (any channel's persisted Library) -> local disk (desktop only) ->
      * online fetch (only reachable if local disk resolved an identity but no games) -> demo.
      * A deliberate, explicitly-delayed background network-freshness pass is separate, future
      * work - not an automatic follow-up to whichever of these renders.
      */
-    private async handleGameStart(): Promise<void> {
+    private async loadStartupLibrary(): Promise<void> {
         const cached = loadPersistedLibrary()
-        if (cached) {
+        if (cached?.games.length) {
             SteamIntegration.logger.info(`Loading library from source: cache (${cached.provenance.channel}, ${cached.games.length} games)`)
             await this.applyLibrary(cached)
             return
         }
 
         const scan = await loadLocalSteamLibrary()
-        if (scan.library) {
+        if (scan.library?.games.length) {
             SteamIntegration.logger.info(`Loading library from source: local-scan (${scan.library.games.length} games)`)
             if (await this.applyLibrary(scan.library)) {
                 persistLibrary(scan.library)
@@ -202,7 +218,7 @@ export class SteamIntegration {
         if (scan.steamId) {
             SteamIntegration.logger.info(`Loading library from source: online (steamId ${scan.steamId})`)
             await loadOnlineLibrary(scan.steamId, undefined, this.onlineLoaderDeps())
-            return
+            if (this.countLoadedGames() > 0) return
         }
 
         SteamIntegration.logger.info('Loading library from source: demo')
