@@ -22,25 +22,22 @@ const PANEL_SURFACE_OFFSET = 0.001
 // flap beneath unfolds to the right," not simultaneously. playClose() runs this same clip with
 // timeScale=-1, so closing is just the reverse in reverse order - no separate close logic needed.
 const SUMMON_START_SCALE = 0.05
-const SUMMON_DURATION_S = 0.2
-const FRONT_COVER_DURATION_S = 0.2
-const SECOND_FLAP_DURATION_S = 0.2
+const SUMMON_DURATION_S = 0.4
+const FRONT_COVER_DURATION_S = 0.4
+const SECOND_FLAP_DURATION_S = 0.4
 
 // Closing reads better snappier than the reveal - same clip played backward, just faster.
-const CLOSE_SPEED_MULTIPLIER = 2
+const CLOSE_SPEED_MULTIPLIER = 4
 
-// Fully open, each hinge stops a few degrees shy of (front cover) or past (second flap) a flat
-// 180, so both flaps' outer edges cup toward the viewer like an open book instead of lying dead
-// flat. The two hinges need OPPOSITE offsets from Math.PI to produce that SAME physical direction,
-// since they're mirror images of each other (FRONT_COVER_HINGE_X/SECOND_FLAP_HINGE_X have opposite
-// signs) - using the same target for both sends one flap receding instead of cupping forward.
-// Each hinge's own facing tilt is unaffected either way (cos(PI+x) equals cos(PI-x)); only
-// position changes.
+// Fully open, each hinge stops a few degrees shy of a flat 180, so both flaps' outer edges cup
+// toward the viewer like an open book instead of lying dead flat. The hinges are mirror images, so
+// their rotations have OPPOSITE signs: that is what keeps both free edges swinging out the near
+// side. Math.PI + angle lands the front cover in the same pose but swings it back through the box.
 export const FLAP_OPEN_INWARD_ANGLE_DEGREES = 9
 const FLAP_OPEN_ANGLE_RAD = THREE.MathUtils.degToRad(FLAP_OPEN_INWARD_ANGLE_DEGREES)
 // Exported so tests can assert against the real open angles instead of assuming a flat 180.
-export const FRONT_COVER_OPEN_ROTATION = Math.PI + FLAP_OPEN_ANGLE_RAD
 export const SECOND_FLAP_OPEN_ROTATION = Math.PI - FLAP_OPEN_ANGLE_RAD
+export const FRONT_COVER_OPEN_ROTATION = -SECOND_FLAP_OPEN_ROTATION
 
 const HINGE_NAME = {
     frontCover: 'game-box-fold-front-cover-hinge',
@@ -157,6 +154,7 @@ export class GameBoxFoldModel {
      *  not the milliseconds RenderLoopRegistry callbacks otherwise receive. */
     update(deltaSeconds: number): void {
         this.mixer.update(deltaSeconds)
+        this.debugPanel.update(deltaSeconds)
         // uikit's Component.update() contract is milliseconds, and only on a root - each face's
         // page is its own root, so all three get driven here.
         const deltaMilliseconds = deltaSeconds * 1000
@@ -249,11 +247,6 @@ export class GameBoxFoldModel {
      * finished faces stair-stepped toward the viewer - the left face a full 2*STACK_GAP proud of
      * the center, the right one STACK_GAP. Landing both hinges' Z back at 0 removes that stagger,
      * while the closed stack is unchanged.
-     *
-     * The rotations target FRONT_COVER_OPEN_ROTATION/SECOND_FLAP_OPEN_ROTATION, not a flat
-     * Math.PI for both - see those constants' own comment for why they're mirror-image offsets
-     * from PI rather than the same value (both flaps still tilt in toward the viewer together; a
-     * shallow cupped shape rather than a dead-flat triptych).
      */
     private buildOpenClip(): THREE.AnimationClip {
         const summonEnd = SUMMON_DURATION_S

@@ -61,6 +61,7 @@ export class GameBoxStorePanel {
 
     private readonly titleText: Text
     private readonly disc: Container
+    private readonly playtimeColumn: Container
     private readonly playtimeText: Text
     private readonly recentPlaytimeText: Text
     private readonly sleeveSections: Container
@@ -79,6 +80,10 @@ export class GameBoxStorePanel {
         })
         this.playtimeText = new Text({ text: '', fontSize: LABEL_FONT_SIZE, color: PANEL_COLORS.body })
         this.recentPlaytimeText = new Text({ text: '', fontSize: LABEL_FONT_SIZE, color: PANEL_COLORS.body })
+
+        this.playtimeColumn = new Container({ flexDirection: 'column', alignItems: 'flex-end' })
+        this.playtimeColumn.add(this.playtimeText)
+        this.playtimeColumn.add(this.recentPlaytimeText)
 
         this.discCanvas = document.createElement('canvas')
         this.discCanvas.width = DISC_TEXTURE_WIDTH
@@ -106,12 +111,15 @@ export class GameBoxStorePanel {
             text: content?.recentPlaytimeHours ? `${content.recentPlaytimeHours}h last 2wk` : 'No recent activity'
         })
 
+        const hasSteamProfile = content?.hasSteamProfile !== false
+        this.playtimeColumn.setProperties({ display: hasSteamProfile ? 'flex' : 'none' })
+
         this.sleeveSections.clear()
         const collections = buildChipSection('YOUR COLLECTIONS', content?.userCollections, PANEL_COLORS.collections)
         if (collections) {
             this.sleeveSections.add(collections)
         }
-        this.sleeveSections.add(buildComingSoonRows(['DLC', 'Achievements']))
+        this.sleeveSections.add(buildComingSoonRows(hasSteamProfile ? ['DLC', 'Achievements'] : ['DLC']))
     }
 
     /** Rasterizes header-art pixels into the disc, or clears back to the plain placeholder. Reuses
@@ -274,10 +282,7 @@ export class GameBoxStorePanel {
         })
         row.add(this.buildPlayButton())
 
-        const playtime = new Container({ flexDirection: 'column', alignItems: 'flex-end' })
-        playtime.add(this.playtimeText)
-        playtime.add(this.recentPlaytimeText)
-        row.add(playtime)
+        row.add(this.playtimeColumn)
 
         return row
     }

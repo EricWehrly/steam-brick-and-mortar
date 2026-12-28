@@ -8,7 +8,7 @@ import { RATING_TIERS } from './GroupResolver'
  */
 export function formatRating(userscore: number): string {
     if (userscore <= 0) {
-        return 'Unrated'
+        return 'Rating unknown'
     }
     const tier = RATING_TIERS.find(t => userscore >= t.minScore)
     return tier ? `${userscore}% · ${tier.label}` : `${userscore}% · Mixed or Lower`

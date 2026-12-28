@@ -75,7 +75,9 @@ function buildChip(text: string, color: string): Container {
         ...roundedCorners(CHIP_RADIUS),
         backgroundColor: PANEL_COLORS.border
     })
-    chip.add(new Text({ text: toUikitSafeText(text), fontSize: LABEL_FONT_SIZE, color }))
+    // uikit's word wrapper can break a multi-word chip that exactly fits (yoga rounds the measured
+    // width down), and the second line spills out of the chip; keep-all never wraps.
+    chip.add(new Text({ text: toUikitSafeText(text), fontSize: LABEL_FONT_SIZE, color, wordBreak: 'keep-all' }))
     return chip
 }
 

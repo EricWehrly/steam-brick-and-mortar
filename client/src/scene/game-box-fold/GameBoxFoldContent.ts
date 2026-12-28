@@ -4,8 +4,10 @@
 export interface GameBoxFoldContent {
     readonly name: string
     /** Pre-formatted, e.g. "92% Overwhelmingly Positive" - see RatingFormat.ts. Absent (not
-     *  "Unrated") when there's genuinely no rating data, so the panel omits the row. */
+     *  "Rating unknown") when there's genuinely no rating data, so the panel omits the row. */
     readonly rating?: string
+    /** false (demo store, no profile) drops playtime and achievements; absent shows them. */
+    readonly hasSteamProfile?: boolean
     readonly playtimeHours?: number
     readonly recentPlaytimeHours?: number
     /** Steam's own genres (Action, Indie, ...) - shown as their own section, separate from tags. */

@@ -18,10 +18,12 @@ import { EventManager } from '../../../core/EventManager'
 import { EventSource } from '../../../core/EventManager'
 import { APP_ID } from '../../../core/AppIdentity'
 import { UIComponentUtils } from '../../../utils/UIComponentUtils'
+import { SteamIntegration } from '../../../steam-integration/SteamIntegration'
 import { StorePropsEventTypes, SteamEventTypes } from '../../../types/InteractionEvents'
 import type { SteamCacheClearEvent } from '../../../types/InteractionEvents'
 
 const GAME_SETTINGS_NAME = `${APP_ID}-game-settings`
+const PROFILE_ONLY_SELECTOR = '[data-profile-only]'
 
 const parseWholeNumber = (rawValue: string): number => parseInt(rawValue, 10)
 
@@ -387,9 +389,26 @@ export class GameSettingsPanel extends PauseMenuPanel {
         // No cleanup needed - settings auto-save on change
     }
 
+    /** Hides controls that act on a Steam profile or its playtime, which the demo store lacks. */
+    private applyProfileVisibility(container: HTMLElement): void {
+        const isAnonymous = SteamIntegration.getInstance().isAnonymous()
+        for (const element of container.querySelectorAll<HTMLElement>(PROFILE_ONLY_SELECTOR)) {
+            element.hidden = isAnonymous
+        }
+
+        const sortOrderSelect = container.querySelector<HTMLSelectElement>('#default-sort-order')
+        if (sortOrderSelect) {
+            // Displayed only, not persisted: the saved order comes back with the profile.
+            const isSortHidden = sortOrderSelect.querySelector<HTMLOptionElement>(
+                `option[value="${this.settings.defaultSortOrder}"]`
+            )?.hidden
+            sortOrderSelect.value = isSortHidden ? 'name' : this.settings.defaultSortOrder
+        }
+    }
+
     private refreshSettingsDisplay(): void {
         if (!this.container) return
-        
+
         // Update auto-load checkbox from AppSettings
         const autoLoadElement = document.getElementById('auto-load-profile') as HTMLInputElement
         if (autoLoadElement) {
@@ -433,12 +452,10 @@ export class GameSettingsPanel extends PauseMenuPanel {
             }
         })
         
+        // Sets the sort-order select too, whose shown value depends on the profile
+        this.applyProfileVisibility(this.container)
+
         // Update select elements
-        const sortOrderSelect = document.getElementById('default-sort-order') as HTMLSelectElement
-        if (sortOrderSelect) {
-            sortOrderSelect.value = this.settings.defaultSortOrder
-        }
-        
         const artworkQualitySelect = document.getElementById('artwork-quality') as HTMLSelectElement
         if (artworkQualitySelect) {
             artworkQualitySelect.value = this.settings.artworkQuality

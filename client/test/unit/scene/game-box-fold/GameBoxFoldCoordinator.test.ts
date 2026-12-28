@@ -44,6 +44,11 @@ vi.mock('../../../../src/scene/game-box-fold/GameBoxFoldModel', () => ({
     })
 }))
 
+const isAnonymous = vi.fn(() => false)
+vi.mock('../../../../src/steam-integration/SteamIntegration', () => ({
+    SteamIntegration: { getInstance: () => ({ isAnonymous }) }
+}))
+
 const fakePixels = new Uint8ClampedArray(4)
 const getPixelsAtSize = vi.fn().mockResolvedValue({ pixels: fakePixels, width: 1, height: 1, fromCache: false })
 const getArtwork = vi.fn(() => ({ getPixelsAtSize }))
@@ -96,6 +101,14 @@ describe('GameBoxFoldCoordinator', () => {
         RenderLoopRegistry.dispose()
         DataManager.resetInstance()
         Object.defineProperty(window, 'location', { value: originalLocation, writable: true, configurable: true })
+    })
+
+    it.each([true, false])('tells the box whether there is a Steam profile (anonymous: %s)', (anonymous) => {
+        isAnonymous.mockReturnValueOnce(anonymous)
+        coordinator = new GameBoxFoldCoordinator()
+        selectGame(1)
+
+        expect(fakeModelInstances[0].setContent).toHaveBeenCalledWith(expect.objectContaining({ hasSteamProfile: !anonymous }))
     })
 
     it('pre-warms exactly one GameBoxFoldModel at construction', () => {
@@ -298,7 +311,7 @@ describe('GameBoxFoldCoordinator', () => {
         expect(content.categories).toEqual(['Single-player', 'Steam Achievements'])
     })
 
-    it('omits rating (not "Unrated") when userscore is genuinely missing, alongside undefined playtime/empty tags, for a game with no metadata beyond name', () => {
+    it('omits rating (not "Rating unknown") when userscore is genuinely missing, alongside undefined playtime/empty tags, for a game with no metadata beyond name', () => {
         coordinator = new GameBoxFoldCoordinator()
         selectGame(1) // fixture game 1 has no userscore/genres/tags/playtime_2weeks
 
@@ -310,7 +323,7 @@ describe('GameBoxFoldCoordinator', () => {
         }))
     })
 
-    it('shows "Unrated" when userscore is really 0 (Steam confirms no reviews), distinct from missing data', () => {
+    it('shows "Rating unknown" when userscore is 0 (SteamSpy has no score), distinct from missing data', () => {
         DataManager.getInstance().set('steam.games', [{
             appid: 5,
             name: 'Brand New Release',
@@ -322,7 +335,7 @@ describe('GameBoxFoldCoordinator', () => {
         selectGame(5)
 
         expect(fakeModelInstances[0].setContent).toHaveBeenCalledWith(expect.objectContaining({
-            rating: 'Unrated'
+            rating: 'Rating unknown'
         }))
     })
 
