@@ -3,6 +3,10 @@
 # Common utilities for Steam Brick and Mortar scripts
 # Source this file at the beginning of your scripts with: source "$(dirname "$0")/common.sh"
 
+# package.json runs scripts through a git alias, which exports GIT_DIR in a linked worktree; left set,
+# `git` run in any other directory would act on this repo.
+unset GIT_DIR
+
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
