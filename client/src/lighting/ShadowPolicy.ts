@@ -47,9 +47,11 @@ export function applyRendererShadowPolicy(renderer: THREE.WebGLRenderer, config:
     }
 
     renderer.shadowMap.enabled = true
+    // Not PCFSoftShadowMap: three swaps it for PCF on the first shadow draw, and the type is part of
+    // every lit program's key, so programs linked before that draw are all linked a second time.
     renderer.shadowMap.type = shadowQuality >= 4
         ? THREE.VSMShadowMap
-        : THREE.PCFSoftShadowMap
+        : THREE.PCFShadowMap
 }
 
 export function applyLightShadowPolicy(

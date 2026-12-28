@@ -60,8 +60,6 @@ import {
     type ShelfUnitRepositionRequestedEvent,
 } from '../../types/InteractionEvents'
 import { Logger } from '../../utils/Logger'
-import { MeshPrewarmer } from '../../utils/MeshPrewarmer'
-import { SystemCapabilitiesDetector } from '../../utils/SystemCapabilities'
 import { FrameBudgetScheduler } from '../../utils/FrameBudgetScheduler'
 
 export interface InstancedShelfConfig extends InstancedRendererConfig {
@@ -117,7 +115,6 @@ export class InstancedShelfRenderer implements IInstancedRenderer {
     
     // Shelf unit template (computed ONCE, applied to each shelf position)
     private shelfUnitTemplate: ShelfPartTemplate[] = []
-    private hasParallelShaderCompile = false
     private pendingShelfReady = new Map<number, ShelfReadyEvent>()
     private meshesAddedToScene = false
     private sceneInsertCancelled = false
@@ -246,17 +243,6 @@ export class InstancedShelfRenderer implements IInstancedRenderer {
             // Build shelf unit template (stamp pattern for creating shelves)
             this.shelfUnitTemplate = buildShelfUnitTemplate(this.defaultShelfConfig, this.shelfYPositions, this.shelfDepthsAndOffsets)
 
-            // Register meshes with MeshPrewarmer — it batches all registrations
-            // across a debounce window and calls compileAsync once, non-blocking.
-            // We detect KHR here for future use: if we later need to stagger mesh registration
-            // *into* the prewarm scene on capable hardware, this flag drives that gate.
-            // It does NOT control how we insert into the main scene (always staggered).
-            this.hasParallelShaderCompile = SystemCapabilitiesDetector.detect().hasParallelShaderCompile
-            for (const manager of [this.angledBoardManager, this.sideBoardManager, this.shelfBoardManager, this.interiorSurfaceManager]) {
-                const mesh = manager.getInstancedMesh()
-                if (mesh) MeshPrewarmer.register(mesh)
-            }
-            
             this.isInitialized = true
             this.flushPendingShelfReady()
             InstancedShelfRenderer.logger.debug('✅ Initialized')
@@ -339,10 +325,7 @@ export class InstancedShelfRenderer implements IInstancedRenderer {
 
         // Schedule one mesh per frame via FrameBudgetScheduler.
         // The scheduler runs at most one task per frame by default, so the 4 inserts
-        // spread across 4 consecutive frames naturally — keeping any residual GPU compile
-        // work from landing in a single frame regardless of whether compileAsync ran.
-        // (hasParallelShaderCompile is retained for a future gate: staggering registration
-        // *into* the prewarm scene on capable hardware — not yet needed.)
+        // spread across 4 consecutive frames.
         const scheduler = FrameBudgetScheduler.getInstance()
         for (const manager of [this.angledBoardManager, this.sideBoardManager,
                                 this.shelfBoardManager, this.interiorSurfaceManager]) {
@@ -624,7 +607,6 @@ export class InstancedShelfRenderer implements IInstancedRenderer {
         this.isInitialized = false
         this.meshesAddedToScene = false
         this.sceneInsertCancelled = true
-        this.hasParallelShaderCompile = false
         this.pendingShelfReady.clear()
         
         InstancedShelfRenderer.logger.debug('✅ Disposed')

@@ -79,10 +79,10 @@ describe('ShadowPolicy', () => {
             expect(renderer.shadowMap.type).toBe(THREE.VSMShadowMap)
         })
 
-        it('uses PCFSoftShadowMap for quality 1–3', () => {
+        it('uses PCFShadowMap for quality 1–3', () => {
             const renderer = makeFakeRenderer()
             applyRendererShadowPolicy(renderer, { shadowMapEnabled: true, shadowQuality: 2 })
-            expect(renderer.shadowMap.type).toBe(THREE.PCFSoftShadowMap)
+            expect(renderer.shadowMap.type).toBe(THREE.PCFShadowMap)
         })
     })
 
