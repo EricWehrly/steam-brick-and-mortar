@@ -24,6 +24,7 @@ import { AppDetailsCache } from '../../../../src/steam/cache/AppDetailsCache'
 import type { AppDetailsData } from '../../../../src/steam/batch/BatchAppDetailsClient'
 import type { SteamGameData } from '../../../../src/scene/game-box/types/GameData'
 import { TextureWorker } from '../../../../src/scene/game-box/instancing/TextureWorker'
+import { PixelDataCache } from '../../../../src/scene/game-box/instancing/PixelDataCache'
 import { Logger, LogLevel } from '../../../../src/utils/Logger'
 
 const NO_ARTWORK: AppDetailsData['artwork'] = {
@@ -49,8 +50,13 @@ vi.mock('../../../../src/scene/game-box/instancing/TextureWorker', () => ({
     } })
 }))
 
-const { readArtBytesMock } = vi.hoisted(() => ({
+const { readArtBytesMock, packGetPixelsMock } = vi.hoisted(() => ({
     readArtBytesMock: vi.fn(),
+    packGetPixelsMock: vi.fn(),
+}))
+
+vi.mock('../../../../src/scene/game-box/instancing/BakedArtworkPack', () => ({
+    BakedArtworkPack: { getInstance: () => ({ getPixels: packGetPixelsMock }) },
 }))
 
 vi.mock('../../../../src/steam/LocalLibraryArtReader', () => ({
@@ -90,6 +96,7 @@ describe('GameArtworkProvider', () => {
     beforeEach(() => {
         vi.clearAllMocks()
         readArtBytesMock.mockReset().mockResolvedValue(null)
+        packGetPixelsMock.mockReset().mockResolvedValue(null)
         setupIndexedDBMock()
         AppDetailsCache.resetForTesting()
         DataManager.resetInstance()
@@ -294,6 +301,22 @@ describe('GameArtworkProvider', () => {
 
             expect(firstWorker.fetchAndProcessWithOptions).toHaveBeenCalledTimes(1)
             expect(firstWorker.processLocalBytes).toHaveBeenCalledTimes(1)
+        })
+
+        it('serves packed artwork without a network fetch, cached under the key get() reads', async () => {
+            const packPixels = new Uint8ClampedArray(150 * 225 * 4).fill(7)
+            packGetPixelsMock.mockResolvedValueOnce(packPixels)
+            const artwork = provider.getArtwork(12345, 'Test Game', 'library')
+
+            const result = await artwork.getPixelsAtSize(150, 225)
+
+            const url = 'https://cdn.akamai.steamstatic.com/steam/apps/12345/library_600x900.jpg'
+            expect(result.pixels).toBe(packPixels)
+            expect(packGetPixelsMock).toHaveBeenCalledWith(url, 150, 225)
+            expect(PixelDataCache.getInstance().put).toHaveBeenCalledWith(url, packPixels, 150, 225)
+            for (const worker of vi.mocked(TextureWorker).mock.results) {
+                expect(worker.value.fetchAndProcessWithOptions).not.toHaveBeenCalled()
+            }
         })
 
         it('should support full retry cycle: cache → clear → re-resolve', async () => {

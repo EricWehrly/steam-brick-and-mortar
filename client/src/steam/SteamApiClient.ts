@@ -7,7 +7,6 @@ import { AppDetailsCache } from './cache/AppDetailsCache'
 import { BakedCacheLoader } from './cache/BakedCacheLoader'
 import type { SteamGameMetadata } from './types/SteamMetadata'
 import { GamesLoader } from './GamesLoader'
-import { ArtworkPackSeeder } from '../scene/game-box/instancing/ArtworkPackSeeder'
 import { EventManager } from '../core/EventManager'
 import { SteamEventTypes } from '../types/InteractionEvents'
 import type { SteamCacheClearEvent } from '../types/InteractionEvents'
@@ -71,10 +70,6 @@ export class SteamApiClient {
     // TODO: revisit whether getDemoGames() still needs to await this, or whether the demo list
     // can be built downstream of app-details-cache readiness instead of blocking on it up front.
     private readonly appDetailsCacheReady: Promise<void>
-    // TODO: revisit whether getDemoGames() still needs to await this, or whether the demo store
-    // can rely on RenderIntentCoordinator's existing settle-on-artwork gating instead of blocking
-    // on the pack seed up front. Deliberately left as an upfront await for now (see docblock below).
-    private readonly artworkPackReady: Promise<void>
 
     private constructor() {
         const apiBaseUrl = import.meta.env.VITE_STEAM_API_BASE_URL
@@ -94,14 +89,6 @@ export class SteamApiClient {
         }
         this.appDetailsCacheReady = this.bakedCacheLoader.seedIfNeeded()
             .catch(warnAppDetailsSeedFailed)
-
-        // Same fire-and-forget-but-awaitable shape as appDetailsCacheReady, for the baked F2P
-        // artwork pack. getDemoGames() awaits both so first paint never races the seed.
-        const warnArtworkPackSeedFailed = (error: unknown) => {
-            console.warn('⚠️ [SteamApiClient] Failed to seed artwork pack:', error)
-        }
-        this.artworkPackReady = new ArtworkPackSeeder().seedIfNeeded()
-            .catch(warnArtworkPackSeedFailed)
 
         const eventManager = EventManager.getInstance();
         eventManager.registerEventHandler<SteamCacheClearEvent>(SteamEventTypes.CacheClear, this.handleCacheClear.bind(this))
@@ -286,17 +273,11 @@ export class SteamApiClient {
      * GamesLoader.getDemoGames() for the actual is_free/undesirable_for_demo filtering and
      * enrichment (the "heavy lifting" this class's own docblock defers elsewhere).
      *
-     * Awaits both the baked-cache seed and the artwork pack seed first, so this reflects the
-     * full baked set - and its artwork is already in PixelDataCache - even on a cold cache. The
-     * readiness wait belongs here since SteamApiClient owns that lifecycle. This means first-load
-     * demo store render is gated on the whole appdetails bundle *and* the artwork pack finishing
-     * (fetch + decode + IndexedDB write for both), not just the games actually shown. Assumed
-     * inconsequential (a few thousand small JSON entries plus one ~2.6MB image, decoded once,
-     * off the main thread) but not measured - worth a look if startup timing ever becomes a
-     * concern. See docs/plans/f2p-artwork-bake-plan.md.
+     * Awaits the baked-cache seed first, so this reflects the full baked set even on a cold
+     * cache. The readiness wait belongs here since SteamApiClient owns that lifecycle.
      */
     public async getDemoGames(): Promise<SteamGame[]> {
-        await Promise.all([this.appDetailsCacheReady, this.artworkPackReady])
+        await this.appDetailsCacheReady
         return this.gamesLoader.getDemoGames()
     }
 

@@ -6,8 +6,13 @@ import { TextureWorker } from '../../../../src/scene/game-box/instancing/Texture
 import { GameArtworkProvider } from '../../../../src/scene/game-box/instancing/GameArtworkProvider'
 import { AppDetailsCache } from '../../../../src/steam/cache/AppDetailsCache'
 
-const { fetchPixelsFromLocalDiskMock } = vi.hoisted(() => ({
+const { fetchPixelsFromLocalDiskMock, packGetPixelsMock } = vi.hoisted(() => ({
     fetchPixelsFromLocalDiskMock: vi.fn(),
+    packGetPixelsMock: vi.fn(),
+}))
+
+vi.mock('../../../../src/scene/game-box/instancing/BakedArtworkPack', () => ({
+    BakedArtworkPack: { getInstance: () => ({ getPixels: packGetPixelsMock }) },
 }))
 
 // Mock dependencies
@@ -78,6 +83,7 @@ describe('HighTextureCache LRU', () => {
     beforeEach(() => {
         vi.clearAllMocks()
         fetchPixelsFromLocalDiskMock.mockReset().mockResolvedValue(null)
+        packGetPixelsMock.mockReset().mockResolvedValue(null)
         vi.mocked(AppDetailsCache.getDeadArtworkPaths).mockReset().mockResolvedValue(new Set())
         vi.mocked(AppDetailsCache.markArtworkPathDead).mockReset().mockResolvedValue(undefined)
 
@@ -267,6 +273,27 @@ describe('HighTextureCache LRU', () => {
 
             const pixelCache = PixelDataCache.getInstance()
             expect(pixelCache.get).toHaveBeenCalledWith('http://test/network.jpg', 600, 900)
+        })
+    })
+
+    describe('baked artwork pack', () => {
+        it('loads a packed game on a pixel cache miss and caches it, without touching the network', async () => {
+            const packPixels = new Uint8ClampedArray(600 * 900 * 4).fill(7)
+            packGetPixelsMock.mockResolvedValue(packPixels)
+            const pixelCache = PixelDataCache.getInstance()
+            vi.mocked(pixelCache.get).mockResolvedValueOnce(null)
+
+            cache.registerGame(0, 'Packed Game', 440, 'http://test/packed.jpg?t=123')
+            cache.requestHighTexture(0)
+            await new Promise(r => setTimeout(r, 10))
+
+            expect(cache.getState(0)).toBe(HighTextureState.LOADED)
+            expect(packGetPixelsMock).toHaveBeenCalledWith('http://test/packed.jpg', 600, 900)
+            // Identity, not toHaveBeenCalledWith: deep-comparing 2M bytes takes seconds.
+            const [putUrl, putPixels] = vi.mocked(pixelCache.put).mock.calls[0]
+            expect(putUrl).toBe('http://test/packed.jpg')
+            expect(putPixels).toBe(packPixels)
+            expect(mockTextureWorker.fetchAndProcessWithOptions).not.toHaveBeenCalled()
         })
     })
 
