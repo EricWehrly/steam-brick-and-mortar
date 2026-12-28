@@ -4,6 +4,9 @@ import { baseConfig } from './test/vitest.base'
 export default defineConfig({
   root: './',
   publicDir: 'public',
+  // A missing file is a 404, not index.html: the untracked generated assets (baked textures,
+  // steam-cache) would otherwise arrive as corrupt images and corrupt gzip
+  appType: 'mpa',
   build: {
     outDir: 'dist',
     sourcemap: true,
