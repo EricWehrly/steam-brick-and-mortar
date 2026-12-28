@@ -18,13 +18,6 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$REPO_ROOT/scripts/common.sh"
 
-CACHE_BUCKET="steam-brick-and-mortar-dev-game-cache"
-CACHE_REGION="us-east-1"
-RAW_CACHE_DIR="$REPO_ROOT/.release-cache/raw"
-BAKED_CACHE_DIR="$REPO_ROOT/client/public/steam-cache"
-APP_DETAILS_BUNDLE="$BAKED_CACHE_DIR/app-details.json.gz"
-F2P_ARTWORK_DIR="$REPO_ROOT/client/public/artwork-cache"
-ARTWORK_STORE_DIR="$REPO_ROOT/.release-cache/artwork"
 TAURI_DIR="$REPO_ROOT/desktop/tauri-app"
 RELEASE_OUT_DIR="$REPO_ROOT/release-out"
 WEB_OUT_DIR="$RELEASE_OUT_DIR/web"
@@ -46,73 +39,11 @@ bake_materials() {
 }
 
 # ---------------------------------------------------------------------------
-# Step 1: Pull the whole app-details cache the Lambda has already built in S3.
-#
-# Read-only. No Terraform, no infrastructure change. Grabs everything under
-# appdetails/ and appDetailsWithTags/ (one gzipped-JSON object per appid) -
-# no curation, no appid list, no "top N". hydrator_state/ is excluded: it's
-# the Lambda's own internal bookkeeping (a lock file), not game data.
-#
-# Staged in .release-cache/ (gitignored, outside client/public/) since this
-# is raw material for Step 2, not something the client ever serves directly.
+# Steps 1-2.5: Rebuild the demo store's data (S3 pull, repack, F2P artwork) from scratch - see
+# scripts/build-demo-store.sh.
 # ---------------------------------------------------------------------------
-fetch_s3_cache() {
-    log_step "Pulling app-details cache from s3://${CACHE_BUCKET}"
-
-    if ! command -v aws >/dev/null 2>&1; then
-        log_error "AWS CLI not found. Install it and configure credentials, then re-run."
-        exit 1
-    fi
-
-    mkdir -p "$RAW_CACHE_DIR"
-
-    aws s3 sync "s3://${CACHE_BUCKET}/" "$RAW_CACHE_DIR" \
-        --region "$CACHE_REGION" \
-        --exclude "hydrator_state/*" \
-        --exclude "artwork/*"
-
-    local object_count total_bytes
-    object_count=$(find "$RAW_CACHE_DIR" -type f | wc -l | tr -d ' ')
-    total_bytes=$(find "$RAW_CACHE_DIR" -type f -exec cat {} + 2>/dev/null | wc -c | tr -d ' ')
-
-    log_success "Cache synced: ${object_count} files, $(( total_bytes / 1024 )) KiB in ${RAW_CACHE_DIR}"
-}
-
-# ---------------------------------------------------------------------------
-# Step 2: Repack the raw per-appid dump into one compact bundle the client
-# fetches directly - see scripts/repack-steam-cache.sh and
-# docs/plans/release-pipeline-plan.md.
-# ---------------------------------------------------------------------------
-repack_cache() {
-    log_step "Repacking cache into a client-ready bundle"
-
-    if ! command -v jq >/dev/null 2>&1; then
-        log_error "jq not found. Install it and re-run."
-        exit 1
-    fi
-
-    "$REPO_ROOT/scripts/repack-steam-cache.sh" "$RAW_CACHE_DIR" "$BAKED_CACHE_DIR"
-}
-
-# ---------------------------------------------------------------------------
-# Step 2.5: Bake artwork for every F2P game in the bundle Step 2 just produced,
-# so it never touches Steam's CDN for those games. Must run after repack_cache -
-# reads app-details.json.gz and filters is_free == true itself (the only place
-# in this pipeline with F2P-shaped domain knowledge), then writes back
-# undesirable_for_demo: true onto any appid whose artwork 404'd. See
-# scripts/bake-f2p-artwork.sh and docs/plans/f2p-artwork-bake-plan.md.
-#
-# The per-appid images live in s3://$CACHE_BUCKET/artwork/, so Steam is asked for each one once.
-# sync skips files whose size and timestamp already match.
-# ---------------------------------------------------------------------------
-bake_f2p_artwork() {
-    log_step "Baking F2P artwork set"
-
-    local store="s3://${CACHE_BUCKET}/artwork/"
-    mkdir -p "$ARTWORK_STORE_DIR"
-    aws s3 sync "$store" "$ARTWORK_STORE_DIR" --region "$CACHE_REGION" --only-show-errors
-    "$REPO_ROOT/scripts/bake-f2p-artwork.sh" "$APP_DETAILS_BUNDLE" "$F2P_ARTWORK_DIR" "$ARTWORK_STORE_DIR"
-    aws s3 sync "$ARTWORK_STORE_DIR" "$store" --region "$CACHE_REGION" --only-show-errors
+build_demo_store() {
+    "$REPO_ROOT/scripts/build-demo-store.sh" --force
 }
 
 # ---------------------------------------------------------------------------
@@ -194,9 +125,7 @@ main() {
     mkdir -p "$RELEASE_OUT_DIR"
 
     if [ "$SKIP_DATA" = false ]; then
-        fetch_s3_cache
-        repack_cache
-        bake_f2p_artwork
+        build_demo_store
     fi
     build_web
     build_desktop
