@@ -7,9 +7,7 @@
 about feeding.
 
 **Act**: 2 · **Status**: 🟢 Built (2026-07-13) — bake script (grid-pack image), release.sh wiring, and
-client-side consumption (pre-seeding PixelDataCache under the real CDN URL, plus demo-store filtering)
-are all in place and verified live. Superseded the original per-appid-file + runtime-manifest design
-from 2026-07-12 - see "Client-side consumption" below for why.
+client-side consumption (pack tiles served on request, plus demo-store filtering) are all in place.
 
 ## Goal (one line)
 
@@ -104,51 +102,25 @@ piping through `tr -d '\r'`; (2) requires ImageMagick (`magick`/`convert` + `mon
 running `release.sh` - a new toolchain dependency, but a very standard, widely-packaged one (present on
 most CI images by default), consistent with "boring standard tools" over a bespoke image-packing format.
 
-## Client-side consumption (built) — pre-seed the pixel cache, don't teach the pipeline about "baked"
+## Client-side consumption (built) — serve pack tiles on request
 
-**First attempt (2026-07-12), since superseded**: shipped N individual `{appid}.jpg` files plus a
-`manifest.json`, and taught `GameArtworkProvider`/`LodArtworkOrchestrator` to check that manifest and
-prefer a local URL over the CDN one. Two problems surfaced on review: it made the artwork pipeline
-*aware* of "baked artwork" as a concept (leaking into `buildUrlStrategy()`/`resolveHighArtworkUrl()`),
-and it meant serving N individual files from our own host at runtime - not meaningfully different from
-running a small CDN ourselves, undercutting the exact request-volume concern this whole thread exists to
-solve, just aimed at our own host instead of Steam's.
+`BakedArtworkPack` (`client/src/scene/game-box/instancing/BakedArtworkPack.ts`) answers to the **real**
+Steam CDN library URL (`deriveArtworkFromAppId(appid).library`). On a `PixelDataCache` miss, the MID
+(`GameArtworkProvider`) and HIGH (`HighTextureCache`) loaders ask it for that URL at the size they
+want before going to the network:
 
-**Current design**: `ArtworkPackSeeder` (`client/src/scene/game-box/instancing/ArtworkPackSeeder.ts`)
-runs once at startup and pre-seeds `PixelDataCache` directly, keyed under the **real** Steam CDN URL
-(`deriveArtworkFromAppId(appid).library`) - not a synthetic local path:
+1. `pack-index.json` is read on the first ask.
+2. `pack.jpg` is downloaded and decoded in a worker of its own only once a URL matches, so a connected
+   library with no baked games never pays for it.
+3. Each tile is cut and resized when asked for, then stored in `PixelDataCache` like any other artwork.
 
-1. Fetches `pack-index.json` + `pack.jpg` (two requests total, not one per game).
-2. Skip check: if `PixelDataCache` already has an entry for the first indexed appid, assumes the whole
-   pack was already seeded this cache's lifetime and does nothing further.
-3. Otherwise, decodes the pack **once** in a worker (`TextureWorker.decodeArtworkPack()`, new method) -
-   one `createImageBitmap()` call, then crops+resizes each tile to both MID (150×225) and HIGH (300×450)
-   pixel arrays, off the main thread.
-4. Seeds `PixelDataCache.put(realCdnUrl, pixels, width, height)` for both sizes, per game.
+Requests arrive nearest first (`ArtworkPrefetchCoordinator`), and nothing waits at startup.
 
-Because the cache key is the real CDN URL, `GameArtworkProvider.fetchPixels()` and
-`LodArtworkOrchestrator.resolveHighArtworkUrl()` need **zero** awareness that any of this happened - a
-pre-seeded entry is just a cache hit, indistinguishable from a returning visitor's warm cache. The
-`getBakedArtworkUrl()`/`bakedArtworkAppIds`/manifest-checking code added in the first attempt was
-deleted, not extended, along with the now-unused `BakedArtworkManifest.ts` helper.
+Not used: one file per appid plus a manifest. That is N requests to our own host, the request volume
+this work exists to remove.
 
-Sizes are hardcoded to the *default* LOD tier sizes (`getDefaultLodTierSpecs()` in `LodTypes.ts`), not
-read from the user's current `AppSettings` ratio configuration - a user who has customized their LOD
-ratios away from default simply won't get pre-seeded entries at their custom size and falls through to
-a normal CDN fetch, same as before this existed. Not worth the cross-layer coupling to
-`LodArtworkOrchestrator`'s dynamic config for a niche settings tweak.
-
-Awaited (not fire-and-forget) before `SteamIntegration.loadDemoGames()` builds the demo list - see
-`SteamApiClient.getDemoGames()`, which awaits `artworkPackReady` alongside `appDetailsCacheReady` for
-the same reason. **Tracked fast-follow, not yet built**: a fully loose-coupled version that doesn't
-block on this seed at all, relying on the existing "wait to render the game box until its artwork is
-ready" machinery already in the placement pipeline instead. Deferred because it wasn't obviously already
-sufficient here and the await is assumed inconsequential (~2.6MB image, decoded once, off the main
-thread) but unmeasured either way.
-
-Verified live: 2 total requests for all 75 games' artwork (down from 75), zero requests to any
-`steamstatic.com` domain, `PixelDataCache` holds entries under the real CDN URL at both MID and HIGH
-sizes for every baked appid.
+The decoded pack stays in its worker until the page closes (roughly 290 MB for 542 games). Splitting
+the bake into smaller sheets would cut that.
 
 ## Deferred, explicitly not solved here: launch-day traffic burst
 
@@ -189,15 +161,11 @@ definition — F2P is `$0`, this is ranked among the rest), so it'd be its own b
 ## Open questions
 
 - ~~Exact client-side check mechanism (artwork URL preference)~~ — **resolved: pre-seed PixelDataCache
-  directly under the real CDN URL**, no manifest-aware branch anywhere in the artwork pipeline. See
-  "Client-side consumption" above.
+  answering to the real CDN URL**, no manifest of local URLs. See "Client-side consumption" above.
 - ~~Exact client-side check mechanism (demo-store inclusion)~~ — **resolved: build-time flag**
   (`undesirable_for_demo`), no runtime fetch. See "Client-side consumption" above.
 - ~~Fatal vs. skip-and-warn on bake failure~~ — **resolved: skip-and-warn.**
 - ~~Individual files vs. a packed bundle~~ — **resolved: one grid JPEG** (`pack.jpg` + `pack-index.json`).
-- **Fast-follow, tracked, not built**: loosen the `getDemoGames()` await on `artworkPackReady` to rely on
-  the existing artwork-ready render-gating machinery instead of blocking the demo list on the seed
-  finishing first.
 - Gamalytic's Terms of Service and bulk-access mechanism — unread/unconfirmed, needed before building
   Top-N from it.
 

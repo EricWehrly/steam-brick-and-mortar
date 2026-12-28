@@ -36,6 +36,7 @@ We don't have a concrete definition of what "correct" looks like yet. That needs
 - **Import-your-library affordance**: surface the manual library export/import channel (bookmarklet → JSON → file picker) as an onboarding option that also works for private profiles — see [`../archive/manual-library-export-feasibility.md`](../archive/manual-library-export-feasibility.md)
 - **Anonymous → connected transition**: what happens to the store when a Steam ID is entered mid-session?
 - **Performance baseline**: measure anonymous first-load time-to-interactive; tie into Key Metrics instrumentation
+- **First-load stall**: cut the freeze and the up-front artwork wait — [`../plans/first-load-stall-plan.md`](../plans/first-load-stall-plan.md)
 
 ## Notes / Open Questions
 
