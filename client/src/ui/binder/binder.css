@@ -511,6 +511,34 @@
     text-align: center;
 }
 
+/* Title art, low on the disc as printed discs carry it, clear of the hub */
+.game-disc-logo {
+    position: absolute;
+    left: 18%;
+    width: 64%;
+    bottom: 16%;
+    height: 24%;
+    object-fit: contain;
+    pointer-events: none;
+    z-index: 1;
+    filter: drop-shadow(0 0 6px rgba(0,0,0,0.7));
+}
+
+/* The logo already names the game */
+.game-slot.has-logo .game-name {
+    display: none;
+}
+
+.game-slot.has-logo .game-info {
+    bottom: 3%;
+    background: none;
+}
+
+.game-slot.has-logo .game-playtime {
+    color: white;
+    text-shadow: 0 0 3px black, 0 1px 3px black;
+}
+
 .game-name {
     font-size: 10px;
     color: white;
