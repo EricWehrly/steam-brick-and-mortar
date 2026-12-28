@@ -20,10 +20,36 @@ function discCanvas(panel: GameBoxStorePanel): HTMLCanvasElement {
     return (panel as any).discCanvas
 }
 
+function solidCanvas(width: number, height: number, color: string): HTMLImageElement {
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = color
+    ctx.fillRect(0, 0, width, height)
+    // A canvas draws like a decoded image and, unlike jsdom's Image, has pixels.
+    return canvas as unknown as HTMLImageElement
+}
+
 describe('GameBoxStorePanel disc texture', () => {
+    it('draws disc art as hero across the disc with the logo near the top', () => {
+        const panel = new GameBoxStorePanel(() => {})
+
+        panel.setDiscImage({ hero: solidCanvas(30, 10, '#0000ff'), logo: solidCanvas(8, 3, '#00ff00') })
+
+        const canvas = discCanvas(panel)
+        const ctx = canvas.getContext('2d')!
+        const pixelAt = (x: number, y: number) =>
+            Array.from(ctx.getImageData(Math.floor(x * canvas.width), Math.floor(y * canvas.width), 1, 1).data)
+        expect(pixelAt(0.5, 0.24)).toEqual([0, 255, 0, 255])
+        expect(pixelAt(0.08, 0.4)).toEqual([0, 0, 255, 255])
+
+        panel.dispose()
+    })
+
     it('clips the header image to a semicircle - fully opaque near top-center, fully transparent in the corners', () => {
         const panel = new GameBoxStorePanel(() => {})
-        panel.setHeaderImage(solidImage(4, 4, [200, 100, 50, 255]))
+        panel.setDiscImage(solidImage(4, 4, [200, 100, 50, 255]))
 
         const canvas = discCanvas(panel)
         const ctx = canvas.getContext('2d')!
@@ -45,9 +71,9 @@ describe('GameBoxStorePanel disc texture', () => {
 
     it('the placeholder (before any header image, or after clearing one) is opaque within the semicircle and transparent outside it - a real shape, not a blank rect', () => {
         const panel = new GameBoxStorePanel(() => {})
-        panel.setHeaderImage(solidImage(4, 4, [200, 100, 50, 255]))
+        panel.setDiscImage(solidImage(4, 4, [200, 100, 50, 255]))
 
-        panel.setHeaderImage(null)
+        panel.setDiscImage(null)
 
         const canvas = discCanvas(panel)
         const ctx = canvas.getContext('2d')!
@@ -62,7 +88,7 @@ describe('GameBoxStorePanel disc texture', () => {
 
     it('draws a spindle hole at the disc\'s center, like the binder UI\'s own disc cutout', () => {
         const panel = new GameBoxStorePanel(() => {})
-        panel.setHeaderImage(solidImage(4, 4, [200, 100, 50, 255]))
+        panel.setDiscImage(solidImage(4, 4, [200, 100, 50, 255]))
 
         const canvas = discCanvas(panel)
         const ctx = canvas.getContext('2d')!
@@ -91,7 +117,7 @@ describe('GameBoxStorePanel disc texture', () => {
         const panel = new GameBoxStorePanel(() => {})
         // Same ~2.14:1 aspect as a real Steam header image (460x215) - narrow enough that
         // fit-width scaling leaves height short of the disc's own semicircle bounding box.
-        panel.setHeaderImage(solidImage(46, 21, [200, 100, 50, 255]))
+        panel.setDiscImage(solidImage(46, 21, [200, 100, 50, 255]))
 
         const canvas = discCanvas(panel)
         const ctx = canvas.getContext('2d')!
@@ -113,9 +139,9 @@ describe('GameBoxStorePanel disc texture', () => {
         expect(disc.children).toHaveLength(1)
         const image = disc.children[0]
 
-        panel.setHeaderImage(solidImage(4, 4, [200, 100, 50, 255]))
-        panel.setHeaderImage(solidImage(4, 4, [10, 20, 30, 255]))
-        panel.setHeaderImage(null)
+        panel.setDiscImage(solidImage(4, 4, [200, 100, 50, 255]))
+        panel.setDiscImage(solidImage(4, 4, [10, 20, 30, 255]))
+        panel.setDiscImage(null)
 
         expect(disc.children).toHaveLength(1)
         expect(disc.children[0]).toBe(image)

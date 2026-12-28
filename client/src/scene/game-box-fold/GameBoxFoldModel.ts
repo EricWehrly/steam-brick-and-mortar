@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { GameDiscArt } from '../../ui/disc/GameDiscArt'
 import type { Container } from '@pmndrs/uikit'
 import { BOX_WIDTH, BOX_HEIGHT, BOX_DEPTH } from './GameBoxFoldDimensions'
 import type { GameBoxFoldContent, GameBoxFoldHeaderImage } from './GameBoxFoldContent'
@@ -178,10 +179,10 @@ export class GameBoxFoldModel {
         this.debugPanel.setContent(content)
     }
 
-    /** Hands header-art pixels to the store panel's disc. Pass null to clear back to a placeholder.
-     *  Caller owns the pixel data's lifecycle - a plain typed array, nothing to dispose. */
-    setHeaderImage(image: GameBoxFoldHeaderImage | null): void {
-        this.storePanel.setHeaderImage(image)
+    /** Hands art to the store panel's disc. Pass null to clear back to a placeholder.
+     *  Caller owns the data's lifecycle - nothing to dispose. */
+    setDiscImage(image: GameDiscArt | GameBoxFoldHeaderImage | null): void {
+        this.storePanel.setDiscImage(image)
     }
 
     dispose(): void {

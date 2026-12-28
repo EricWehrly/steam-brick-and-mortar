@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { loadGameDiscArt } from '../../ui/disc/GameDiscArt'
 import { DataManager } from '../../core/data/DataManager'
 import { DataKey } from '../../core/data/DataTypes'
 import { EventManager } from '../../core/EventManager'
@@ -218,7 +219,7 @@ export class GameBoxFoldCoordinator {
             metacritic: game.metacritic ? `Metacritic: ${game.metacritic.score}` : undefined,
             debugJson: JSON.stringify(game, null, 2)
         })
-        this.applyHeaderImage(game)
+        this.applyDiscImage(game)
         this.attachToAnchor()
 
         this.model.group.visible = true
@@ -338,15 +339,28 @@ export class GameBoxFoldCoordinator {
      * THREE texture: GameBoxFoldModel draws them into a canvas itself, sidestepping DataTexture's
      * flipY quirk (canvas ImageData is already top-down).
      */
+    /** Hero-and-logo disc art, falling back to the header for games without it. */
+    private async applyDiscImage(game: SteamGameData): Promise<void> {
+        const appid = String(game.appid)
+        this.model.setDiscImage(null)
+        const art = await loadGameDiscArt(Number(game.appid))
+        // A later selection may have taken the box while this loaded.
+        if (this.currentAppid !== appid) return
+        if (art) {
+            this.model.setDiscImage(art)
+            return
+        }
+        await this.applyHeaderImage(game)
+    }
+
     private async applyHeaderImage(game: SteamGameData): Promise<void> {
         const appid = String(game.appid)
         const cached = this.headerImageCache.get(appid)
         if (cached) {
-            this.model.setHeaderImage(cached)
+            this.model.setDiscImage(cached)
             return
         }
 
-        this.model.setHeaderImage(null)
         const { width, height } = ARTWORK_DIMENSIONS.header
         try {
             const artwork = this.artworkProvider.getArtwork(Number(game.appid), game.name, 'header', {
@@ -358,7 +372,7 @@ export class GameBoxFoldCoordinator {
             const headerImage: GameBoxFoldHeaderImage = { pixels, width, height }
             this.headerImageCache.set(appid, headerImage)
             if (this.currentAppid === appid) {
-                this.model.setHeaderImage(headerImage)
+                this.model.setDiscImage(headerImage)
             }
         } catch (error) {
             GameBoxFoldCoordinator.logger.warn(`Failed to load header art for appid ${appid}`, error)

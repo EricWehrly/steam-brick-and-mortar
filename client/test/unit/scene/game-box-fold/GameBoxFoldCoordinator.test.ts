@@ -1,3 +1,4 @@
+import { loadGameDiscArt } from '../../../../src/ui/disc/GameDiscArt'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import * as THREE from 'three'
 import { DataManager } from '../../../../src/core/data/DataManager'
@@ -14,7 +15,7 @@ const fakeModelInstances: Array<{
     onFullyClosed: ReturnType<typeof vi.fn>
     update: ReturnType<typeof vi.fn>
     setContent: ReturnType<typeof vi.fn>
-    setHeaderImage: ReturnType<typeof vi.fn>
+    setDiscImage: ReturnType<typeof vi.fn>
     getPanelRoots: ReturnType<typeof vi.fn>
     dispose: ReturnType<typeof vi.fn>
     fullyClosedCallback: (() => void) | null
@@ -33,7 +34,7 @@ vi.mock('../../../../src/scene/game-box-fold/GameBoxFoldModel', () => ({
             onFullyClosed: vi.fn((cb: () => void) => { instance.fullyClosedCallback = cb }),
             update: vi.fn(),
             setContent: vi.fn(),
-            setHeaderImage: vi.fn(),
+            setDiscImage: vi.fn(),
             getPanelRoots: vi.fn(() => []),
             dispose: vi.fn(),
             fullyClosedCallback: null as (() => void) | null,
@@ -47,6 +48,11 @@ vi.mock('../../../../src/scene/game-box-fold/GameBoxFoldModel', () => ({
 const fakePixels = new Uint8ClampedArray(4)
 const getPixelsAtSize = vi.fn().mockResolvedValue({ pixels: fakePixels, width: 1, height: 1, fromCache: false })
 const getArtwork = vi.fn(() => ({ getPixelsAtSize }))
+
+vi.mock('../../../../src/ui/disc/GameDiscArt', async (importOriginal) => ({
+    ...await importOriginal<typeof import('../../../../src/ui/disc/GameDiscArt')>(),
+    loadGameDiscArt: vi.fn().mockResolvedValue(null)
+}))
 
 vi.mock('../../../../src/scene/game-box/instancing/GameArtworkProvider', () => ({
     GameArtworkProvider: { getInstance: () => ({ getArtwork }) },
@@ -445,7 +451,21 @@ describe('GameBoxFoldCoordinator', () => {
         expect(getArtwork).toHaveBeenLastCalledWith(1, 'Half-Life 3', 'header', expect.anything())
 
         const model = fakeModelInstances[0]
-        expect(model.setHeaderImage).toHaveBeenLastCalledWith({ pixels: fakePixels, width: 1, height: 1 })
+        expect(model.setDiscImage).toHaveBeenLastCalledWith({ pixels: fakePixels, width: 1, height: 1 })
+    })
+
+    it('puts the hero-and-logo disc art on the box without fetching the header', async () => {
+        const art = { hero: new Image(), logo: new Image() }
+        vi.mocked(loadGameDiscArt).mockResolvedValueOnce(art)
+        getArtwork.mockClear()
+        coordinator = new GameBoxFoldCoordinator()
+
+        selectGame(1)
+        await Promise.resolve()
+        await Promise.resolve()
+
+        expect(fakeModelInstances[0].setDiscImage).toHaveBeenLastCalledWith(art)
+        expect(getArtwork).not.toHaveBeenCalled()
     })
 
     it('CancelPressed while nothing is summoned is a no-op', () => {

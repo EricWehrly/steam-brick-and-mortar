@@ -511,13 +511,10 @@
     text-align: center;
 }
 
-/* Title art, low on the disc as printed discs carry it, clear of the hub */
+/* Title art, above the hub */
 .game-disc-logo {
+    /* left/top/width/height come from DISC_LOGO_AREA (ui/disc/GameDiscArt.ts) */
     position: absolute;
-    left: 18%;
-    width: 64%;
-    bottom: 16%;
-    height: 24%;
     object-fit: contain;
     pointer-events: none;
     z-index: 1;

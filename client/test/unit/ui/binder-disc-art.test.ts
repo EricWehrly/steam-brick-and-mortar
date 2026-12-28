@@ -25,7 +25,11 @@ describe('applyBinderDiscArt', () => {
         await applyBinderDiscArt(slot, 440, HEADER_URL, 'Team Fortress 2')
 
         expect(slot.style.backgroundImage).toContain('440/library_hero.jpg')
-        expect(slot.querySelector('img')?.alt).toBe('Team Fortress 2')
+        const logo = slot.querySelector('img')
+        expect(logo?.alt).toBe('Team Fortress 2')
+        expect(logo?.style.top).toBe('12%')
+        // The game box draws these onto a canvas, which a non-CORS load would taint.
+        expect(logo?.crossOrigin).toBe('anonymous')
         expect(slot.classList.contains('has-logo')).toBe(true)
     })
 
