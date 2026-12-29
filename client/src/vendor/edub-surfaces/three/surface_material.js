@@ -11,31 +11,8 @@
 const HELPERS = /* glsl */ `
 uniform sampler2D sfHeight; uniform sampler2D sfFinish; uniform sampler2D sfTuft; uniform sampler2D sfPrint;
 uniform float sfTileM; uniform float sfBoards; uniform float sfHeightM; uniform float sfHeightFar; uniform float sfPrintM;
-const int SF_STEPS = 16;
 const float SF_TUFT_REACH = 0.02; // the same number as in surface_maps.gdshaderinc
 vec3 sfToLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
-// Which board, and how far along it, one board of the wall shows. Whole-number random, as in surface_core.gdshaderinc.
-vec2 sfPick(int board) {
-	uvec3 v = uvec3(uint(board + 4096), 0u, 77u) * 1664525u + 1013904223u;
-	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
-	v ^= v >> 16u;
-	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
-	return vec2(v.xy >> 8u) * (1.0 / 16777216.0);
-}
-// The same walk as sf_look_down in surface_parallax.gdshaderinc.
-vec2 sfLookDown(vec2 uv, vec2 dx, vec2 dy, vec3 view, float depth) {
-	vec2 shift = -view.xy / max(view.z, 0.26) * depth;
-	float ray = 0.0, was = 0.0;
-	float gap = 1.0 - textureGrad(sfHeight, uv, dx, dy).r;
-	float gapWas = gap;
-	for (int k = 0; k < SF_STEPS && ray < gap; ++k) {
-		was = ray; gapWas = gap;
-		ray += 1.0 / float(SF_STEPS);
-		gap = 1.0 - textureGrad(sfHeight, uv + shift * ray, dx, dy).r;
-	}
-	float over = gapWas - was, under = ray - gap;
-	return uv + shift * mix(was, ray, over / max(over + under, 1.0e-5));
-}
 `
 
 /** Runs first in main(): works out where on the tile this pixel looks. */
@@ -44,7 +21,8 @@ const FIND_UV = /* glsl */ `
 	vec2 sfDx = dFdx(sfUv), sfDy = dFdy(sfUv);
 #ifdef SF_SHUFFLE
 	{
-		vec2 pick = sfPick(int(floor(sfUv.x * sfBoards)));
+		// which board, and how far along it, one board of the wall shows
+		vec2 pick = sf_rand3(ivec2(int(floor(sfUv.x * sfBoards)) + 4096, 0), 77).xy;
 		sfUv = vec2((floor(pick.x * sfBoards) + fract(sfUv.x * sfBoards)) / sfBoards, sfUv.y + pick.y);
 	}
 #endif
@@ -59,7 +37,7 @@ const FIND_UV = /* glsl */ `
 			vec3 a = cross(py, out3), b = cross(out3, px);
 			vec3 t = a * sfDx.x + b * sfDy.x, u = a * sfDx.y + b * sfDy.y;
 			float scale = inversesqrt(max(max(dot(t, t), dot(u, u)), 1.0e-20));
-			sfUv = sfLookDown(sfUv, sfDx, sfDy, vec3(dot(eye, t * scale), dot(eye, u * scale), dot(eye, out3)), sfHeightM * near / sfTileM);
+			sfUv = sf_look_down(sfHeight, sfUv, sfDx, sfDy, vec3(dot(eye, t * scale), dot(eye, u * scale), dot(eye, out3)), sfHeightM * near / sfTileM, 16);
 		}
 	}
 #endif
@@ -109,6 +87,7 @@ const PHYSICAL = /* glsl */ `
 `
 
 /**
+ * @param stack what loadStack() or buildStack() returned
  * @param maps what bakeSurface() returned, or textures loaded from files the Godot command wrote (flipY left on)
  * @param tint colour of a surface baked in grey
  * @param shuffleBoards boards across the tile, to draw them in random order along a wall; boards must run along v
@@ -153,10 +132,12 @@ export function surfaceMaterial(THREE, stack, maps, options = {}) {
             if (!shader.fragmentShader.includes(include)) throw new Error(`surface material: this Three version has no ${chunk}`) // surface material: this Three version has no map_fragment
             shader.fragmentShader = shader.fragmentShader.replace(include, text(include))
         }
-        put('clipping_planes_pars_fragment', include => include + HELPERS)
+        put('clipping_planes_pars_fragment', include => include + stack.materialSource + HELPERS)
         put('clipping_planes_fragment', include => include + FIND_UV)
         put('map_fragment', () => ALBEDO)
         for (const chunk of ['roughnessmap_fragment', 'metalnessmap_fragment', 'normal_fragment_maps', 'aomap_fragment']) {
+            // READ_THERE only reaches a chunk that reads its map through this name
+            if (!THREE.ShaderChunk[chunk]?.includes('texture2D(')) throw new Error(`surface material: this Three version reads ${chunk} another way`) // surface material: this Three version reads aomap_fragment another way
             put(chunk, include => READ_THERE + include + READ_AS_USUAL)
         }
         put('lights_physical_fragment', include => include + PHYSICAL)

@@ -19,7 +19,7 @@ export function bakeSurface(
     three: typeof ThreeNamespace,
     renderer: ThreeNamespace.WebGLRenderer,
     stack: SurfaceStack,
-    options?: { size?: number, strips?: number, relief?: number, anisotropy?: number }
+    options?: { size?: number, strips?: number, anisotropy?: number }
 ): Promise<SurfaceMaps>
 
 export function surfaceMaterial(

@@ -24,8 +24,8 @@ export function parseStack(text) {
         if (!line.startsWith('//')) break
         const [key, value = ''] = line.slice(2).split(':').map(part => part.trim())
         const words = value.split(/\s+/).filter(Boolean)
-        if (key === 'tile_m') stack.tileM = Number(words[0])
-        if (key === 'height_mm') stack.heightMm = words.map(Number)
+        if (key === 'tile_m') stack.tileM = words.length === 1 ? Number(words[0]) : 0
+        if (key === 'height_mm') stack.heightMm = words.length === 2 ? words.map(Number) : []
         if (key === 'layers' || key === 'maps') {
             const known = key === 'layers' ? LAYERS : MAPS
             const wrong = words.find(word => !known.includes(word))
@@ -41,9 +41,11 @@ export function parseStack(text) {
 /** Joins the shared files and a stack into one piece of GLSL. `read` gives the text of a file in the surfaces folder. */
 export async function buildStack(read, text) {
     const stack = parseStack(text)
-    const files = ['surface_core.gdshaderinc', ...stack.layers.map(layer => `layers/${layer}.gdshaderinc`), 'surface_maps.gdshaderinc']
+    const files = ['surface_core.gdshaderinc', ...stack.layers.map(layer => `layers/${layer}.gdshaderinc`), 'surface_maps.gdshaderinc', 'surface_parallax.gdshaderinc']
     const parts = await Promise.all(files.map(read))
+    const parallax = parts.pop()
     const maps = parts.pop()
+    stack.materialSource = `${parts[0]}\n${parallax}` // what surfaceMaterial() shares with the Godot materials
     stack.source = [
         `#define SF_TILE_M ${stack.tileM.toFixed(6)}`, // #define SF_TILE_M 1.200000
         `#define SF_HEIGHT_LOW ${(stack.heightMm[0] / 1000).toFixed(6)}`, // #define SF_HEIGHT_LOW -0.004000
@@ -65,9 +67,9 @@ export async function loadStack(surfacesUrl, stackUrl) {
 }
 
 const FRAGMENT = `
-uniform int bake_which; uniform float bake_size; uniform float bake_relief;
+uniform int bake_which; uniform float bake_size;
 in vec2 at; out vec4 colour;
-void main() { colour = vec4(sf_map(vec2(at.x, 1.0 - at.y), bake_which, bake_size, bake_relief), 1.0); }`
+void main() { colour = vec4(sf_map(vec2(at.x, 1.0 - at.y), bake_which, bake_size), 1.0); }`
 
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve))
 
@@ -76,12 +78,12 @@ const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve))
  * The shader compiles in the background where the browser can. Then one strip of one map is drawn per frame, so a
  * slow card is never held for long: raise `strips` if it is. Call dispose() on the result when the game drops it.
  */
-export async function bakeSurface(THREE, renderer, stack, { size = 1024, strips = 4, relief = 1, anisotropy = 8 } = {}) {
+export async function bakeSurface(THREE, renderer, stack, { size = 1024, strips = 4, anisotropy = 8 } = {}) {
     const material = new THREE.ShaderMaterial({
         glslVersion: THREE.GLSL3,
         vertexShader: 'out vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
         fragmentShader: `precision highp int;\n${stack.source}${FRAGMENT}`, // precision highp int; #define SF_TILE_M ...
-        uniforms: { bake_which: { value: 0 }, bake_size: { value: size }, bake_relief: { value: relief } },
+        uniforms: { bake_which: { value: 0 }, bake_size: { value: size } },
         depthTest: false, depthWrite: false,
     })
     const scene = new THREE.Scene()

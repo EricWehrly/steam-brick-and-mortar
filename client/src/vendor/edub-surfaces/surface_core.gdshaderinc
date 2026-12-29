@@ -1,6 +1,6 @@
 // The parts every surface layer shares: what a surface is, colour conversion, noise.
 // Godot includes this file and Three.js reads it as text, so it holds only what both languages know:
-// no uniforms, textures, engine built-ins or derivatives. test_surface_sources.sh checks that.
+// no uniforms, textures, engine built-ins or derivatives. tools/surfaces/test/test_surface_sources.py checks that.
 // SF_TILE_M, the size of one tile in metres, is defined by the baker before this file.
 
 // Heights are metres and colours are linear. `form` is shape (a groove, a tuft, a coat's thickness);
