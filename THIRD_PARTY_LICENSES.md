@@ -12,6 +12,24 @@ This file documents third-party assets and libraries bundled with Steam Brick an
 
 ---
 
+## edub-toolkit surface shaders (carpet)
+
+**Files:** `client/src/vendor/edub-surfaces/`
+**License:** MIT
+**Copyright:** © 2026 Eric Wehrly
+**Source:** https://github.com/EricWehrly/edub-toolkit
+
+What those shaders reimplement:
+
+- pcg3d hash, *Hash Functions for GPU Rendering*, Mark Jarzynski and Marc Olano (JCGT 9.3, 2020),
+  https://www.jcgt.org/published/0009/03/02/paper.pdf. The paper is CC BY-ND 3.0; it states no
+  licence for the formula itself.
+- Distance to a cell's border in two passes, after Inigo Quilez, *Voronoi borders*,
+  https://iquilezles.org/articles/voronoilines/. Technique only; **the page's licence is unread,
+  check it before public release.**
+
+---
+
 ## Helvetiker Bold (font)
 
 **File:** `client/public/fonts/helvetiker_bold.typeface.json`  

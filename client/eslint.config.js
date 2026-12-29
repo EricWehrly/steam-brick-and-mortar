@@ -35,6 +35,8 @@ const SINGLETON_PARAM_SELECTORS = [
 ].map(selector => ({ selector, message: SINGLETON_MESSAGE }))
 
 export default [
+  // Copies of other projects' code, kept as they are upstream
+  { ignores: ['src/vendor/**'] },
   js.configs.recommended,
   {
     files: ['src/**/*.ts', 'src/**/*.tsx', 'test/**/*.ts'],

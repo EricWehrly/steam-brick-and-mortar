@@ -2,7 +2,7 @@
 
 import * as THREE from 'three'
 import type { BakedMaterialSpec } from '../bakedMaterial'
-import type { SurfaceMotif } from '../surfaceMotif'
+import type { StackSpec } from '../stackMaterial'
 import type { SurfaceVariation } from '../surfaceVariation'
 import type { ProceduralTextureWorker } from '../../textures/ProceduralTextureWorker'
 
@@ -17,15 +17,18 @@ interface SurfaceLook {
 
 export interface BakedSurfaceRecipe extends SurfaceLook {
     readonly maps: BakedMaterialSpec
-    /** Laid over the grey albedo */
-    readonly motif?: SurfaceMotif
 }
 
 export interface PaintedSurfaceRecipe extends SurfaceLook {
     readonly paint: (worker: ProceduralTextureWorker) => Promise<THREE.MeshStandardMaterial>
 }
 
-export type SurfaceRecipe = BakedSurfaceRecipe | PaintedSurfaceRecipe
+/** Drawn on the GPU at load, into a MeshPhysicalMaterial */
+export interface StackSurfaceRecipe extends SurfaceLook {
+    readonly stack: StackSpec
+}
+
+export type SurfaceRecipe = BakedSurfaceRecipe | PaintedSurfaceRecipe | StackSurfaceRecipe
 
 /** Wrap an ImageBitmap in a repeating THREE.Texture. */
 export function bitmapToTexture(bitmap: ImageBitmap, repeatX: number, repeatY: number): THREE.Texture {

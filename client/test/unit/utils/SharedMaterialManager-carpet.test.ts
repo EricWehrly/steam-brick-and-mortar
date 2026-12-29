@@ -3,47 +3,48 @@ import * as THREE from 'three'
 import { SharedMaterialManager, MaterialType } from '../../../src/utils/SharedMaterialManager'
 import { CARPET_SURFACE } from '../../../src/utils/materials/surfaces/carpetSurface'
 import type { SurfaceRecipe } from '../../../src/utils/materials/surfaces/surfaceRecipe'
-import { TextureLoader } from '../../../src/utils/materials/TextureLoader'
-import { FrameBudgetScheduler } from '../../../src/utils/FrameBudgetScheduler'
 import type { ProceduralTextureWorker } from '../../../src/utils/textures/ProceduralTextureWorker'
+import { DataDomain, DataKey, DataManager } from '../../../src/core/data'
 import { mockCanvas2d } from '../../mocks/canvas2d'
 
-interface PendingLoad {
-    resolve(texture: THREE.Texture): void
-    reject(error: Error): void
-}
+/** Drawing the maps needs a GPU; reading the stack and patching the material run for real */
+const bake = vi.hoisted(() => ({ surface: vi.fn(), disposed: vi.fn() }))
+vi.mock('../../../src/vendor/edub-surfaces/three/bake_surface.js', async importOriginal => ({
+    ...await importOriginal<object>(),
+    bakeSurface: bake.surface,
+}))
 
-describe('SharedMaterialManager baked carpet', () => {
+describe('SharedMaterialManager stack carpet', () => {
     let manager: SharedMaterialManager
-    let pending: Map<string, PendingLoad>
 
     function prewarmCarpet(): Promise<void> {
         const internals = manager as unknown as {
             prewarmSurface(type: MaterialType, surface: SurfaceRecipe, worker: ProceduralTextureWorker): Promise<void>
         }
-        // A baked surface loads from files and never touches the worker
+        // A stack is drawn by the renderer and never touches the worker
         return internals.prewarmSurface(MaterialType.Carpet, CARPET_SURFACE, {} as ProceduralTextureWorker)
     }
 
-    const requested = () => [...pending.keys()]
+    const floor = () => manager.getMaterial(MaterialType.Carpet) as THREE.MeshPhysicalMaterial
 
-    /** Delivers one map and lets the loader act on it */
-    async function arrive(file: string): Promise<THREE.Texture> {
-        const texture = new THREE.Texture()
-        pending.get(file)!.resolve(texture)
-        await Promise.resolve()
-        await Promise.resolve()
-        return texture
+    /** Runs the material's patches over three's own shader, which throws if a chunk has gone */
+    function compile(material: THREE.Material): THREE.WebGLProgramParametersWithUniforms {
+        const { vertexShader, fragmentShader } = THREE.ShaderLib.physical
+        const shader = { uniforms: {}, vertexShader, fragmentShader } as THREE.WebGLProgramParametersWithUniforms
+        material.onBeforeCompile(shader, {} as THREE.WebGLRenderer)
+        return shader
     }
 
     beforeEach(() => {
         mockCanvas2d()
+        bake.disposed = vi.fn()
+        bake.surface.mockReset().mockImplementation(async (_three, _renderer, stack: { maps: string[] }) => ({
+            ...Object.fromEntries(stack.maps.map(map => [map, new THREE.Texture()])),
+            dispose: bake.disposed,
+        }))
+        DataManager.getInstance().set(DataKey.Renderer, {} as THREE.WebGLRenderer, { domain: DataDomain.Scene })
         manager = SharedMaterialManager.getInstance()
         manager.initialize()
-        pending = new Map()
-        vi.spyOn(FrameBudgetScheduler.getInstance(), 'schedule').mockImplementation(task => task())
-        vi.spyOn(TextureLoader.getInstance(), 'loadTexture').mockImplementation(url =>
-            new Promise((resolve, reject) => pending.set(url.split('/').pop()!, { resolve, reject })))
     })
 
     afterEach(() => {
@@ -51,66 +52,60 @@ describe('SharedMaterialManager baked carpet', () => {
         vi.restoreAllMocks()
     })
 
-    it('colours the floor from the albedo before asking for the other maps', async () => {
-        const floorMaterial = manager.getMaterial(MaterialType.Carpet)
-        void prewarmCarpet()
-        expect(requested()).toEqual(['albedo.webp'])
+    it('turns the material the floor already holds into the baked one', async () => {
+        const floorMaterial = floor()
+        expect(floorMaterial).toBeInstanceOf(THREE.MeshPhysicalMaterial)
 
-        const albedo = await arrive('albedo.webp')
+        await prewarmCarpet()
 
-        expect(manager.getMaterial(MaterialType.Carpet)).toBe(floorMaterial)
-        expect(floorMaterial.map).toBe(albedo)
-        expect(albedo.colorSpace).toBe(THREE.SRGBColorSpace)
-        // The motif colours the grey albedo; the fallback tint must not multiply on top
-        expect(floorMaterial.customProgramCacheKey()).toContain('surface-motif')
+        expect(floor()).toBe(floorMaterial)
+        expect(floorMaterial.map).not.toBeNull()
         expect(floorMaterial.color.getHexString()).toBe('ffffff')
-        expect(floorMaterial.roughness).toBe(1)
-        expect(requested()).toEqual(['albedo.webp', 'normal.webp', 'orm.webp'])
+        expect(floorMaterial.sheen).toBeGreaterThan(0)
+        // three's own defines must survive beside the surface's
+        expect(floorMaterial.defines).toMatchObject({ STANDARD: '', PHYSICAL: '', SF_TUFT: '', SF_PRINT: '' })
     })
 
-    it('swaps in the other maps as each arrives, without a shader recompile', async () => {
-        const floorMaterial = manager.getMaterial(MaterialType.Carpet)
-        const done = prewarmCarpet()
-        await arrive('albedo.webp')
-        const standIn = floorMaterial.normalMap
-        const version = floorMaterial.version
-        expect(standIn).not.toBeNull()
+    it('runs the variation patch before the surface patch, which replaces a chunk it follows', async () => {
+        await prewarmCarpet()
 
-        const orm = await arrive('orm.webp')
-        expect(floorMaterial.roughnessMap).toBe(orm)
-        expect(floorMaterial.aoMap).toBe(orm)
-        expect(floorMaterial.normalMap).toBe(standIn)
+        const shader = compile(floor())
 
-        const normal = await arrive('normal.webp')
-        await done
-
-        expect(floorMaterial.normalMap).toBe(normal)
-        expect(floorMaterial.version).toBe(version)
+        const dyed = shader.fragmentShader.indexOf('diffuseColor.rgb *= sfToLinear')
+        const mottled = shader.fragmentShader.indexOf('float surfaceShade')
+        expect(dyed).toBeGreaterThan(-1)
+        expect(mottled).toBeGreaterThan(dyed)
+        expect(shader.uniforms.sfTileM.value).toBe(0.75)
+        expect(shader.uniforms.uSurfaceBrightness.value).toBe(CARPET_SURFACE.variation!.brightness)
+        expect(floor().customProgramCacheKey()).toContain('surface-variation+surface ')
     })
 
-    it('keeps the other maps when one of them fails', async () => {
-        const floorMaterial = manager.getMaterial(MaterialType.Carpet)
-        const done = prewarmCarpet()
-        const albedo = await arrive('albedo.webp')
+    it('frees the baked maps and the print with the material', async () => {
+        await prewarmCarpet()
+        const printFreed = vi.fn()
+        compile(floor()).uniforms.sfPrint.value.addEventListener('dispose', printFreed)
 
-        pending.get('normal.webp')!.reject(new Error('404'))
-        const orm = await arrive('orm.webp')
-        await expect(done).resolves.toBeUndefined()
+        floor().dispose()
 
-        expect(floorMaterial.map).toBe(albedo)
-        expect(floorMaterial.normalMap).toBeInstanceOf(THREE.DataTexture)
-        expect(floorMaterial.roughnessMap).toBe(orm)
+        expect(bake.disposed).toHaveBeenCalled()
+        expect(printFreed).toHaveBeenCalled()
     })
 
-    it('keeps the flat colour when the albedo fails to load', async () => {
-        const floorMaterial = manager.getMaterial(MaterialType.Carpet)
-        const done = prewarmCarpet()
+    it('frees a bake that finishes after the manager is disposed', async () => {
+        const prewarm = prewarmCarpet()
+        manager.dispose()
+        await prewarm
 
-        pending.get('albedo.webp')!.reject(new Error('404'))
-        await expect(done).resolves.toBeUndefined()
+        expect(bake.disposed).toHaveBeenCalled()
+    })
+
+    it('keeps the flat colour when the bake fails', async () => {
+        bake.surface.mockRejectedValue(new Error('shader did not compile'))
+        const floorMaterial = floor()
+
+        await expect(prewarmCarpet()).resolves.toBeUndefined()
 
         expect(floorMaterial.map).toBeNull()
         expect(floorMaterial.color.getHexString()).toBe(new THREE.Color(CARPET_SURFACE.fallbackColor).getHexString())
-        expect(requested()).toEqual(['albedo.webp'])
     })
 })

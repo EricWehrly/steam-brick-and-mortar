@@ -13,10 +13,25 @@ cleanup lands) had seven styles:
 - **80s arcade** (standard, bubble letters, escher, abstract): four neon colours, scattered and scaled.
 
 Ported: `standard`, `escher` and `abstract` (`arcadePrints.ts`), picked by the `CARPET_STYLE` constant in
-`carpetSurface.ts`. Every style keeps the baked pile, normal and roughness maps. Its print is a colour
-canvas of shapes only, with its own repeat (3 m for the arcade styles), which the shader lays over a field
-colour: dark navy under the arcade styles, no neon glow. Bubble letters are left out, as they read as
-random text on a floor. A menu option waits for themes.
+`carpetSurface.ts`. A style's print is a colour canvas of shapes only, with its own repeat (3 m for the
+arcade styles): dark navy under the arcade styles, no neon glow. Bubble letters are left out, as they read
+as random text on a floor. A menu option waits for themes.
+
+## Carpet pile
+
+The carpet is drawn by the edub-toolkit `carpet` surface stack (`client/src/vendor/edub-surfaces/`, copied
+from the toolkit, see its README), not by a Material Maker bake. The maps are drawn on the GPU at load by
+`stackMaterial.ts`, and the print is handed to the stack's material.
+
+Open:
+
+- `depthMetres` makes the pile look into itself, a 16-step march per pixel. Its cost on the headset is
+  unmeasured; 0 turns it off.
+- The old bake (`materials/src/carpet/`) still bakes and ships, for rolling back. Delete it once the new
+  carpet is accepted.
+- The toolkit's `wall_planks`, `shelf_veneer` and `shelf_paint` stacks are meant to replace the other
+  three bakes.
+- How the copy stays in step with the toolkit.
 
 ## Next surfaces
 
@@ -30,5 +45,5 @@ paint (`materials/src/shelf-paint/`) tinted for both the blue end panels and the
 Still painted on a canvas at startup: the **popcorn ceiling**, mostly a normal map, see
 [popcorn ceiling plan](popcorn-ceiling-plan.md).
 
-It will be a Material Maker graph in `materials/src/` and a surface recipe, as for the carpet. The
+It will be a surface recipe, drawn by a toolkit stack or a Material Maker graph in `materials/src/`. The
 `procedural-textures` branch has drywall, brick and paneling painters to use as references.
