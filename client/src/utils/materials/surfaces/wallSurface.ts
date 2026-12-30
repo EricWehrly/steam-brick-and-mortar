@@ -9,7 +9,7 @@ import type { StackSurfaceRecipe } from './surfaceRecipe'
 const TILE_METRES = 2.1
 const BOARDS_PER_TILE = 6
 
-/** The wood's colour is the stack's own stain: the token only colours the wall until the bake arrives */
+/** The wood's colour is the stack's own stain, warmed by the tint; the fallback shows until the bake arrives */
 export const WALL_WOOD_SURFACE: StackSurfaceRecipe = {
     stack: {
         stack: wallStack,
@@ -18,6 +18,7 @@ export const WALL_WOOD_SURFACE: StackSurfaceRecipe = {
             'layers/stain.gdshaderinc':   stainLayer,
             'layers/varnish.gdshaderinc': varnishLayer,
         },
+        tint: COLOR_TOKENS.wallWarmth,
         sizePixels: 1024,
         // The look down into the grooves costs texture reads on every wall pixel nearer than this; 0 drops it
         depthMetres: 2,

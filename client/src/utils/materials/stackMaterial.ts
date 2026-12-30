@@ -27,6 +27,8 @@ export interface StackSpec {
     readonly sizePixels: number
     /** Metres at which the look down into the surface has faded out; 0 turns off its per-pixel cost */
     readonly depthMetres: number
+    /** Multiplies the baked colour */
+    readonly tint?: string
     /** Gives each tuft of a carpet one colour */
     readonly print?: SurfaceMotif
     /** Boards across the tile, drawn in random order along the surface so the tile doesn't show */
@@ -53,7 +55,8 @@ export async function bakeStackMaterial(
     const print = spec.print && paintOpaquePrint(spec.print, anisotropy)
 
     const material = surfaceMaterial(THREE, stack, maps, {
-        print, printM: spec.print?.print.metres, heightFarM: spec.depthMetres, shuffleBoards: spec.shuffleBoards,
+        tint: spec.tint, print, printM: spec.print?.print.metres,
+        heightFarM: spec.depthMetres, shuffleBoards: spec.shuffleBoards,
     })
 
     return {

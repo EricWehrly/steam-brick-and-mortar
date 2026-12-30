@@ -52,6 +52,7 @@
 
     /* ─── Store walls ────────────────────────────────────────────────── */
     --color-wall-wood: #c6965a;
+    --color-wall-warmth: #ffc890;     /* Multiplies the baked planks, which the store's lighting greys */
 
     /* ─── Store signs ────────────────────────────────────────────────── */
     --color-sign-board:     #f2f0e8;

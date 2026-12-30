@@ -5,6 +5,7 @@ import { WALL_WOOD_SURFACE } from '../../../src/utils/materials/surfaces/wallSur
 import type { SurfaceRecipe } from '../../../src/utils/materials/surfaces/surfaceRecipe'
 import type { ProceduralTextureWorker } from '../../../src/utils/textures/ProceduralTextureWorker'
 import { DataDomain, DataKey, DataManager } from '../../../src/core/data'
+import { COLOR_TOKENS } from '../../../src/ui/ColorTokens'
 
 /** Drawing the maps needs a GPU; reading the stack and patching the material run for real */
 const bake = vi.hoisted(() => ({ surface: vi.fn() }))
@@ -47,7 +48,7 @@ describe('SharedMaterialManager stack wall', () => {
 
         expect(wall()).toBe(wallMaterial)
         expect(wallMaterial.map).not.toBeNull()
-        expect(wallMaterial.color.getHexString()).toBe('ffffff')
+        expect(wallMaterial.color.getHexString()).toBe(new THREE.Color(COLOR_TOKENS.wallWarmth).getHexString())
         expect(wallMaterial.clearcoat).toBe(1)
         expect(wallMaterial.defines).toMatchObject({ SF_SHUFFLE: '', SF_FINISH: '', SF_HEIGHT: '' })
     })
