@@ -11,6 +11,7 @@
  */
 
 export { surfaceMaterial } from './surface_material.js'
+export { SurfaceQuality, setMaps } from './surface_quality.js'
 
 /** In the order of `which` in surface_maps.gdshaderinc */
 export const MAPS = ['albedo', 'normal', 'orm', 'height', 'finish', 'tuft']
@@ -82,7 +83,7 @@ export async function bakeSurface(THREE, renderer, stack, { size = 1024, strips 
     const material = new THREE.ShaderMaterial({
         glslVersion: THREE.GLSL3,
         vertexShader: 'out vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-        fragmentShader: `precision highp int;\n${stack.source}${FRAGMENT}`, // precision highp int; #define SF_TILE_M ...
+        fragmentShader: `precision highp int;\n#define SF_BAKE_SIZE ${size}.0\n${stack.source}${FRAGMENT}`, // ... #define SF_BAKE_SIZE 1024.0 ...
         uniforms: { bake_which: { value: 0 }, bake_size: { value: size } },
         depthTest: false, depthWrite: false,
     })

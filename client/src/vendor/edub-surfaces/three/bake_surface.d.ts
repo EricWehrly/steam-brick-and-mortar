@@ -31,5 +31,6 @@ export function surfaceMaterial(
         print?: ThreeNamespace.Texture
         printM?: number
         heightFarM?: number
+        shuffleBoards?: number
     }
 ): ThreeNamespace.MeshPhysicalMaterial

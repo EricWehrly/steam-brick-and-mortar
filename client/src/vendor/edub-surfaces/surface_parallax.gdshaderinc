@@ -1,5 +1,8 @@
 // Looks down into a height map, so that a groove or the gap between tufts hides what is behind its edge.
 
+// Steps worth taking where the depth has faded to `near` (0 to 1) of itself: a shallower look needs fewer.
+int sf_steps_at(float near, int steps) { return max(4, int(ceil(float(steps) * near))); }
+
 // Where the line of sight meets the surface, in uv. `view` points at the eye: x along uv.x, y along uv.y, z out of the
 // surface. `depth` is the height map's range as a share of the tile. The mesh is the map's highest point.
 vec2 sf_look_down(sampler2D heights, vec2 uv, vec2 dx, vec2 dy, vec3 view, float depth, int steps) {

@@ -29,15 +29,16 @@ Open:
   unmeasured; 0 turns it off.
 - The old bake (`materials/src/carpet/`) still bakes and ships, for rolling back. Delete it once the new
   carpet is accepted.
-- The toolkit's `wall_planks`, `shelf_veneer` and `shelf_paint` stacks are meant to replace the other
-  three bakes.
+- The toolkit's `shelf_veneer` and `shelf_paint` stacks are meant to replace the two shelf bakes.
 - How the copy stays in step with the toolkit.
 
 ## Next surfaces
 
-The wall planks are baked (`materials/src/wall-planks/`): 6 boards across a 2.1 m tile, grey, tinted by
-`--color-wall-wood`. The grain repeats every 2.1 m up a board and every six boards along the wall, with
-the in-game variation over it. If that shows, offset each board's UV in the shader.
+The wall planks are the toolkit's `wall_planks` stack (6 boards across a 2.1 m tile, its own stain),
+with the boards shuffled along the wall. The grain still repeats every 2.1 m up a board. The old bake
+(`materials/src/wall-planks/`) still bakes and ships, for rolling back; delete it once the new wall is
+accepted. Open: `--color-wall-wood` no longer changes the wall, and the cost of `depthMetres` is
+unmeasured on the headset.
 
 The shelves are baked too: maple veneer on the boards (`materials/src/shelf-veneer/`), and one rolled
 paint (`materials/src/shelf-paint/`) tinted for both the blue end panels and the white liner.

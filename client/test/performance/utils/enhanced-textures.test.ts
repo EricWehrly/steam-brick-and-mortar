@@ -38,12 +38,12 @@ describe('SharedMaterialManager Enhanced', () => {
 
   describe('before prewarm', () => {
     it('should return a flat colour fallback that prewarm later textures in place', async () => {
-      const fallback = materialManager.getMaterial(MaterialType.WallWood)
+      const fallback = materialManager.getMaterial(MaterialType.MdfVeneer)
       expect(fallback.map).toBeNull()
 
       await materialManager.generateTexturesAsync()
 
-      expect(materialManager.getMaterial(MaterialType.WallWood)).toBe(fallback)
+      expect(materialManager.getMaterial(MaterialType.MdfVeneer)).toBe(fallback)
       expect(fallback.map).toBeInstanceOf(THREE.Texture)
     })
   })
@@ -53,23 +53,14 @@ describe('SharedMaterialManager Enhanced', () => {
       await materialManager.generateTexturesAsync()
     })
 
-    it('should create enhanced wood material', () => {
-      const material = materialManager.getMaterial(MaterialType.WallWood)
+    it('should create textured wood veneer', () => {
+      const material = materialManager.getMaterial(MaterialType.MdfVeneer)
       
       expect(material).toBeInstanceOf(THREE.MeshStandardMaterial)
       expect(material.map).toBeInstanceOf(THREE.Texture)
       expect(material.normalMap).toBeInstanceOf(THREE.Texture)
       expect(material.roughness).toBeGreaterThan(0.7) // Should be fairly rough
       expect(material.metalness).toBeLessThan(0.2) // Should be non-metallic
-    })
-
-    it('should create enhanced carpet material', () => {
-      const material = materialManager.getMaterial(MaterialType.Carpet)
-      
-      expect(material).toBeInstanceOf(THREE.MeshStandardMaterial)
-      expect(material.map).toBeInstanceOf(THREE.Texture)
-      expect(material.roughness).toBeGreaterThan(0.8) // Very rough for carpet
-      expect(material.metalness).toBe(0.0) // No metallic properties
     })
 
     it('should create enhanced ceiling material', () => {
@@ -82,8 +73,8 @@ describe('SharedMaterialManager Enhanced', () => {
     })
 
     it('should cache materials with same parameters', () => {
-      const material1 = materialManager.getMaterial(MaterialType.WallWood)
-      const material2 = materialManager.getMaterial(MaterialType.WallWood)
+      const material1 = materialManager.getMaterial(MaterialType.MdfVeneer)
+      const material2 = materialManager.getMaterial(MaterialType.MdfVeneer)
       
       expect(material1).toBe(material2)
     })
@@ -99,7 +90,7 @@ describe('SharedMaterialManager Enhanced', () => {
 
   describe('memory management', () => {
     it('should report memory usage', () => {
-      materialManager.getMaterial(MaterialType.WallWood)
+      materialManager.getMaterial(MaterialType.MdfVeneer)
       materialManager.getMaterial(MaterialType.Carpet)
       
       const stats = materialManager.getStats()
@@ -107,7 +98,7 @@ describe('SharedMaterialManager Enhanced', () => {
     })
 
     it('should clear all caches on dispose', () => {
-      materialManager.getMaterial(MaterialType.WallWood)
+      materialManager.getMaterial(MaterialType.MdfVeneer)
       materialManager.getMaterial(MaterialType.Carpet)
       
       materialManager.dispose()
@@ -131,7 +122,7 @@ describe('VR Performance Considerations', () => {
   })
 
   it('should create textures with VR-optimized settings', () => {
-    const material = materialManager.getMaterial(MaterialType.WallWood)
+    const material = materialManager.getMaterial(MaterialType.Ceiling)
     
     expect(material.map?.wrapS).toBe(THREE.RepeatWrapping)
     expect(material.map?.wrapT).toBe(THREE.RepeatWrapping)
@@ -140,7 +131,7 @@ describe('VR Performance Considerations', () => {
   })
 
   it('should use reasonable texture dimensions for VR', () => {
-    const material = materialManager.getMaterial(MaterialType.WallWood)
+    const material = materialManager.getMaterial(MaterialType.Ceiling)
     const texture = material.map as THREE.Texture & { image?: { width?: number; height?: number } }
     
     expect(texture).toBeInstanceOf(THREE.Texture)

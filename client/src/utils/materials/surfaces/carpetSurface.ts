@@ -1,8 +1,5 @@
 import carpetStack from '../../../vendor/edub-surfaces/stacks/carpet.stack.gdshaderinc?raw'
 import carpetLayer from '../../../vendor/edub-surfaces/layers/carpet.gdshaderinc?raw'
-import surfaceCore from '../../../vendor/edub-surfaces/surface_core.gdshaderinc?raw'
-import surfaceMaps from '../../../vendor/edub-surfaces/surface_maps.gdshaderinc?raw'
-import surfaceParallax from '../../../vendor/edub-surfaces/surface_parallax.gdshaderinc?raw'
 import { COLOR_TOKENS } from '../../../ui/ColorTokens'
 import { abstractPrint, escherPrint, standardArcadePrint } from '../arcadePrints'
 import { staggeredMotifPrint } from '../motifShapes'
@@ -42,12 +39,7 @@ export const CARPET_STYLE: keyof typeof CARPET_STYLES = 'standard'
 export const CARPET_SURFACE: StackSurfaceRecipe = {
     stack: {
         stack: carpetStack,
-        files: {
-            'surface_core.gdshaderinc':  surfaceCore,
-            'layers/carpet.gdshaderinc': carpetLayer,
-            'surface_maps.gdshaderinc':  surfaceMaps,
-            'surface_parallax.gdshaderinc': surfaceParallax,
-        },
+        files: { 'layers/carpet.gdshaderinc': carpetLayer },
         sizePixels: 1024,
         // The look down into the pile costs up to 18 texture reads per floor pixel; 0 drops it
         depthMetres: 2.5,

@@ -1,9 +1,6 @@
 export const blockLetterFontUrl = new URL('../../public/fonts/helvetiker_bold.typeface.json', import.meta.url).href
 export const neonSignFontUrl = new URL('../../public/fonts/Figtree-Bold.ttf', import.meta.url).href
 export const skyboxAuroraUrl = new URL('../../public/textures/skyboxes/aurorasky.png', import.meta.url).href
-export const wallPlanksAlbedoUrl = new URL('../../public/textures/materials/wall-planks/albedo.webp', import.meta.url).href
-export const wallPlanksNormalUrl = new URL('../../public/textures/materials/wall-planks/normal.webp', import.meta.url).href
-export const wallPlanksOrmUrl = new URL('../../public/textures/materials/wall-planks/orm.webp', import.meta.url).href
 export const shelfVeneerAlbedoUrl = new URL('../../public/textures/materials/shelf-veneer/albedo.webp', import.meta.url).href
 export const shelfVeneerNormalUrl = new URL('../../public/textures/materials/shelf-veneer/normal.webp', import.meta.url).href
 export const shelfVeneerOrmUrl = new URL('../../public/textures/materials/shelf-veneer/orm.webp', import.meta.url).href

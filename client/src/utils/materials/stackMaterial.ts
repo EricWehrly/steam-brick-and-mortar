@@ -1,24 +1,36 @@
 /**
- * Bakes an edub-surfaces stack on the GPU into a material, with a canvas-drawn colour print on it.
+ * Bakes an edub-surfaces stack on the GPU into a material, optionally with a canvas-drawn colour print on it.
  * The baker draws on window animation frames, which stop during an immersive XR session: a bake
  * begun before entering VR finishes after leaving it.
  */
 
 import * as THREE from 'three'
 import { bakeSurface, buildStack, surfaceMaterial } from '../../vendor/edub-surfaces/three/bake_surface.js'
+import surfaceCore from '../../vendor/edub-surfaces/surface_core.gdshaderinc?raw'
+import surfaceMaps from '../../vendor/edub-surfaces/surface_maps.gdshaderinc?raw'
+import surfaceParallax from '../../vendor/edub-surfaces/surface_parallax.gdshaderinc?raw'
 import type { SurfaceMotif } from './surfaceMotif'
 import { applySurfaceVariation, type SurfaceVariation } from './surfaceVariation'
+
+/** What every stack is built with, by its path in the surfaces folder */
+const SHARED_FILES: Readonly<Record<string, string>> = {
+    'surface_core.gdshaderinc':     surfaceCore,
+    'surface_maps.gdshaderinc':     surfaceMaps,
+    'surface_parallax.gdshaderinc': surfaceParallax,
+}
 
 export interface StackSpec {
     /** Text of the stack file */
     readonly stack: string
-    /** Text of each shared file the stack is built from, by its path in the surfaces folder */
+    /** Text of each layer file the stack names, by its path in the surfaces folder */
     readonly files: Readonly<Record<string, string>>
     readonly sizePixels: number
-    /** Metres at which the look down into the pile has faded out; 0 turns off its per-pixel cost */
+    /** Metres at which the look down into the surface has faded out; 0 turns off its per-pixel cost */
     readonly depthMetres: number
-    /** Gives each tuft one colour */
-    readonly print: SurfaceMotif
+    /** Gives each tuft of a carpet one colour */
+    readonly print?: SurfaceMotif
+    /** Boards across the tile, drawn in random order along the surface so the tile doesn't show */
+    readonly shuffleBoards?: number
 }
 
 export interface StackMaterial {
@@ -30,25 +42,25 @@ export interface StackMaterial {
 export async function bakeStackMaterial(
     spec: StackSpec, renderer: THREE.WebGLRenderer, anisotropy: number
 ): Promise<StackMaterial> {
-    function readSharedFile(name: string): string {
-        const text = spec.files[name]
+    function readStackFile(name: string): string {
+        const text = SHARED_FILES[name] ?? spec.files[name]
         if (text === undefined) throw new Error(`surface stack needs ${name}, which isn't bundled`)
         return text
     }
 
-    const stack = await buildStack(readSharedFile, spec.stack)
+    const stack = await buildStack(readStackFile, spec.stack)
     const maps = await bakeSurface(THREE, renderer, stack, { size: spec.sizePixels, anisotropy })
-    const print = paintOpaquePrint(spec.print, anisotropy)
+    const print = spec.print && paintOpaquePrint(spec.print, anisotropy)
 
     const material = surfaceMaterial(THREE, stack, maps, {
-        print, printM: spec.print.print.metres, heightFarM: spec.depthMetres,
+        print, printM: spec.print?.print.metres, heightFarM: spec.depthMetres, shuffleBoards: spec.shuffleBoards,
     })
 
     return {
         material,
         release(): void {
             maps.dispose()
-            print.dispose()
+            print?.dispose()
         },
     }
 }

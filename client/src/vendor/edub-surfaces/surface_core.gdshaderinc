@@ -53,6 +53,7 @@ vec2 sf_gradient(ivec2 c, ivec2 n, int seed) {
 	return vec2(cos(a), sin(a));
 }
 // Smooth noise with `n` cells across the tile, about -1 to 1, centred on 0, seamless.
+// A baker defines SF_BAKE_SIZE, its texels across the tile: cells finer than a texel only speckle, so they fade to 0.
 float sf_noise(vec2 uv, ivec2 n, int seed) {
 	vec2 p = uv * vec2(n);
 	ivec2 i = ivec2(floor(p));
@@ -62,7 +63,11 @@ float sf_noise(vec2 uv, ivec2 n, int seed) {
 	float b = dot(sf_gradient(i + ivec2(1, 0), n, seed), f - vec2(1.0, 0.0));
 	float c = dot(sf_gradient(i + ivec2(0, 1), n, seed), f - vec2(0.0, 1.0));
 	float d = dot(sf_gradient(i + ivec2(1, 1), n, seed), f - vec2(1.0, 1.0));
-	return 4.0 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+	float value = 4.0 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+#ifdef SF_BAKE_SIZE
+	value *= smoothstep(0.35, 1.0, SF_BAKE_SIZE / float(max(n.x, n.y)));
+#endif
+	return value;
 }
 // Layers of that noise, each twice as fine and `gain` times as strong as the last.
 float sf_fbm(vec2 uv, ivec2 n, int octaves, float gain, int seed) {
@@ -117,4 +122,16 @@ Plate sf_plates(vec2 uv, ivec2 n, vec2 size_m, float jitter, int seed) {
 	plate.border = border;
 	plate.random = sf_rand3(ivec2(sf_wrap(c.x, n.x), sf_wrap(c.y, n.y)), seed + 1);
 	return plate;
+}
+
+// Where one board of a wall reads the tile: at a random board of it, slid along by a random length. `boards` is how many
+// the tile has. `run` is the share of the tile's length after which another board takes over, along a ragged line; 0 is never.
+vec2 sf_shuffle(vec2 uv, float boards, float run) {
+	int column = int(floor(uv.x * boards)) + 4096;
+	vec3 pick = sf_rand3(ivec2(column, 0), 77);
+	if (run > 0.0) {
+		float ragged = 0.02 * sf_noise(uv, ivec2(90, 40), 91);
+		pick = sf_rand3(ivec2(column, int(floor((uv.y + ragged) / run + pick.y)) + 4096), 78);
+	}
+	return vec2((floor(pick.x * boards) + fract(uv.x * boards)) / boards, uv.y + pick.y);
 }

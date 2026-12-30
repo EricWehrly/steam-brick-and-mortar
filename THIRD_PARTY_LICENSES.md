@@ -12,7 +12,7 @@ This file documents third-party assets and libraries bundled with Steam Brick an
 
 ---
 
-## edub-toolkit surface shaders (carpet)
+## edub-toolkit surface shaders (carpet, wall planks)
 
 **Files:** `client/src/vendor/edub-surfaces/`
 **License:** MIT
