@@ -119,8 +119,14 @@ for the full task breakdown. Summary:
 - `GameLibraryBinderUI`'s in-binder browse-and-preview click path (clicking a slot while the 2D
   binder is open) is explicitly untouched by the fold-open plan — that's a separate desktop-only
   workflow, not shelf/VR selection
-- Binder disc art (hero art plus title logo, header fallback) and its open points:
-  [UI issues 2026-12-27](../playtest-notes/ui-26.12.27.md)
+- **Game disc:** the binder and the fold-open box draw the same disc
+  (`client/src/ui/disc/GameDiscArt.ts`): library hero with the title logo near the top, store header
+  when either is missing. Desktop reads Steam's `librarycache` first, else the CDN.
+  - Rejected: warping the portrait cover onto the disc (title position differs per cover, and the
+    warp bends faces).
+  - Open: the centre crop of some heroes is nearly empty (Counter-Strike 2, Half-Life 2).
+  - Open (web only): newer games keep these under hashed CDN paths, so they fall back to the header.
+    `IStoreBrowseService/GetItems` lists the hero path but not the logo.
 - Related plan: `docs/plans/feature-priority-spec.md` — Steam category priority system (co-op/VR/controller shown first; trading cards/cloud hidden); candidate consumer for face content once tag display exists
 - Related feature: `docs/features/user-screenshot-wall.md` — early Act 2 screenshot lane could feed this interaction's media richness pass
 - Related feature: [VR Support](vr-support.md) — this feature's VR half; see also

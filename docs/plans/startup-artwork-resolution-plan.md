@@ -605,8 +605,8 @@ librarycache/<appid>/logo.png                          legacy: flat, no hash
 librarycache/<appid>/<hash40>/library_600x900.jpg      hash-migrated: our `library` format
 librarycache/<appid>/<hash40>/library_header.jpg       hash-migrated: our `header` format
 librarycache/<appid>/<hash40>/library_capsule.jpg      hash-migrated: unverified, not our `capsule` field (see above) — skip
-librarycache/<appid>/<hash40>/library_hero.jpg (+_blur) hash-migrated: not currently rendered, out of scope
-librarycache/<appid>/<hash40>/logo.png                 hash-migrated: not currently rendered, out of scope
+librarycache/<appid>/<hash40>/library_hero.jpg (+_blur) hash-migrated: game disc art (_blur unused)
+librarycache/<appid>/<hash40>/logo.png                 hash-migrated: game disc art
 librarycache/<appid>/<hash40>.jpg                      small icon, distinct slot again — out of scope
 ```
 
@@ -669,7 +669,8 @@ questions) and stays out of scope, per Release Pipeline Step 2.4's own scope not
 ### Explicitly out of scope for this pass
 
 - `library_capsule.jpg` → not wired to anything; unverified against the API's capsule fields.
-- `library_hero`/`logo`/icon slots → not currently rendered by anything, no consumer yet.
+- icon slot → not rendered by anything, no consumer yet. (`library_hero`/`logo` are indexed for the
+  [game disc](../features/game-detail-screen.md#notes).)
 - Pushing discovered URLs to the *shared* Lambda cache (only the local `AppDetailsCache` write is
   in scope) — separate decision, separate scope.
 - Legacy-convention (flat, no hash) appids get the bytes-read benefit only — nothing to backfill to
