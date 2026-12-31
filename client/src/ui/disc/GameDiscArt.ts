@@ -3,6 +3,8 @@
  * transparent title logo near the top. This owns loading the two images and where they sit.
  */
 
+import { GameArtworkProvider, type DiscArtAsset } from '../../scene/game-box/instancing/GameArtworkProvider'
+import { AppDetailsCache } from '../../steam/cache/AppDetailsCache'
 import { deriveDiscArtFromAppId } from '../../steam/utils/ArtworkUrls'
 
 /** Where the logo sits, as fractions of the disc's diameter from its top-left. */
@@ -15,6 +17,8 @@ export interface GameDiscArt {
     readonly logo: HTMLImageElement
 }
 
+const ignoreBestEffortPersistenceFailure = (): void => {}
+
 async function loadImage(url: string): Promise<HTMLImageElement> {
     const image = new Image()
     // Without this the game box's canvas is tainted and can't become a texture.
@@ -24,11 +28,40 @@ async function loadImage(url: string): Promise<HTMLImageElement> {
     return image
 }
 
+/** The decoded image outlives its object URL, so don't reuse `src` to load it a second time. */
+async function loadImageFromBytes(bytes: Uint8Array<ArrayBuffer>): Promise<HTMLImageElement> {
+    const url = URL.createObjectURL(new Blob([bytes]))
+    try {
+        return await loadImage(url)
+    } finally {
+        URL.revokeObjectURL(url)
+    }
+}
+
+/** Steam's local copy when there is one, else the CDN. */
+async function loadDiscImage(appid: number, asset: DiscArtAsset): Promise<HTMLImageElement> {
+    const localBytes = await GameArtworkProvider.getInstance().readLocalDiscArt(appid, asset)
+    if (localBytes) {
+        return loadImageFromBytes(localBytes)
+    }
+
+    const url = deriveDiscArtFromAppId(appid)[asset]
+    const deadPaths = await AppDetailsCache.getDeadArtworkPaths(appid)
+    if (deadPaths.has(url)) {
+        throw new Error(`Disc art previously failed: ${url}`)
+    }
+    try {
+        return await loadImage(url)
+    } catch (error) {
+        await AppDetailsCache.markArtworkPathDead(appid, url).catch(ignoreBestEffortPersistenceFailure)
+        throw error
+    }
+}
+
 /** Null unless both load: a hero without its logo is a disc with no title. */
 export async function loadGameDiscArt(appid: number): Promise<GameDiscArt | null> {
-    const urls = deriveDiscArtFromAppId(appid)
     try {
-        const [hero, logo] = await Promise.all([loadImage(urls.hero), loadImage(urls.logo)])
+        const [hero, logo] = await Promise.all([loadDiscImage(appid, 'hero'), loadDiscImage(appid, 'logo')])
         return { hero, logo }
     } catch {
         return null

@@ -11,17 +11,19 @@
 //!   against live `store.steampowered.com/api/appdetails` responses and direct CDN requests - see
 //!   the plan doc), so callers can build a real CDN URL from it without any network round trip.
 //!
-//! Only `library` (`library_600x900.jpg`) and `header` slots are wired up - `library_capsule.jpg`
-//! (hash-migrated only) is a different asset than the Store API's `capsule_image`/`capsule_imagev5`
-//! fields, unverified as anything else, and out of scope; `library_hero`/`logo`/the small root-level
-//! icon aren't rendered by anything yet.
+//! The `library`, `header`, `hero` and `logo` slots are wired up (the last two are the game disc's
+//! art). `library_capsule.jpg` (hash-migrated only) is a different asset than the Store API's
+//! `capsule_image`/`capsule_imagev5` fields, unverified as anything else, and out of scope, as is
+//! the small root-level icon.
 
 use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Identical filename in both conventions - only `header` differs by convention (see below).
+/// These filenames are identical in both conventions - only `header` differs (see below).
 const LIBRARY_FILENAME: &str = "library_600x900.jpg";
+const HERO_FILENAME: &str = "library_hero.jpg";
+const LOGO_FILENAME: &str = "logo.png";
 const HEADER_FLAT_FILENAME: &str = "header.jpg";
 const HEADER_HASHED_FILENAME: &str = "library_header.jpg";
 
@@ -40,6 +42,8 @@ pub struct LocalLibraryArtEntry {
     pub appid: u32,
     pub library: Option<LocalArtSlot>,
     pub header: Option<LocalArtSlot>,
+    pub hero: Option<LocalArtSlot>,
+    pub logo: Option<LocalArtSlot>,
 }
 
 fn librarycache_dir(steam_root: &Path) -> PathBuf {
@@ -68,11 +72,14 @@ fn find_entry(base: &Path, appid: u32) -> Option<LocalLibraryArtEntry> {
     let library = find_slot(&appid_dir, LIBRARY_FILENAME, LIBRARY_FILENAME);
     let header = find_slot(&appid_dir, HEADER_FLAT_FILENAME, HEADER_HASHED_FILENAME);
 
-    if library.is_none() && header.is_none() {
+    let hero = find_slot(&appid_dir, HERO_FILENAME, HERO_FILENAME);
+    let logo = find_slot(&appid_dir, LOGO_FILENAME, LOGO_FILENAME);
+
+    if [&library, &header, &hero, &logo].into_iter().all(Option::is_none) {
         return None;
     }
 
-    Some(LocalLibraryArtEntry { appid, library, header })
+    Some(LocalLibraryArtEntry { appid, library, header, hero, logo })
 }
 
 /// Checks the legacy flat filename first, then scans hash-named subfolders for the hash-migrated
@@ -214,6 +221,18 @@ mod tests {
         let entry = find_entry(dir.path(), 10600).unwrap();
         assert!(entry.library.is_none());
         assert!(entry.header.is_some());
+    }
+
+    #[test]
+    fn finds_disc_art_in_either_convention() {
+        let dir = TempDir::new().unwrap();
+        let hero_hash = "a58588d857b8683f8065e55f97ab82ad8a945c51";
+        write_fixture_file(&dir.path().join("620").join(hero_hash).join(HERO_FILENAME));
+        write_fixture_file(&dir.path().join("620").join(LOGO_FILENAME));
+
+        let entry = find_entry(dir.path(), 620).unwrap();
+        assert_eq!(entry.hero.unwrap().relative_path, format!("{hero_hash}/{HERO_FILENAME}"));
+        assert_eq!(entry.logo.unwrap().relative_path, LOGO_FILENAME);
     }
 
     #[test]

@@ -330,15 +330,6 @@ export class GameBoxFoldCoordinator {
         return games.find(g => String(g.appid) === appid)
     }
 
-    /**
-     * Goes through the same GameArtworkProvider pixel pipeline the shelf's instanced boxes use,
-     * rather than a plain THREE.TextureLoader/<img> load - a raw cross-origin <img> load fails for
-     * CDN artwork with no CORS headers, while GameArtworkProvider already resolves it for the
-     * shelf instance (and this reuses whatever it already fetched/cached). Header format, not
-     * library - the store panel presents it as a disc. Hands the model plain pixels rather than a
-     * THREE texture: GameBoxFoldModel draws them into a canvas itself, sidestepping DataTexture's
-     * flipY quirk (canvas ImageData is already top-down).
-     */
     /** Hero-and-logo disc art, falling back to the header for games without it. */
     private async applyDiscImage(game: SteamGameData): Promise<void> {
         const appid = String(game.appid)
@@ -353,6 +344,15 @@ export class GameBoxFoldCoordinator {
         await this.applyHeaderImage(game)
     }
 
+    /**
+     * Goes through the same GameArtworkProvider pixel pipeline the shelf's instanced boxes use,
+     * rather than a plain THREE.TextureLoader/<img> load - a raw cross-origin <img> load fails for
+     * CDN artwork with no CORS headers, while GameArtworkProvider already resolves it for the
+     * shelf instance (and this reuses whatever it already fetched/cached). Header format, not
+     * library - the store panel presents it as a disc. Hands the model plain pixels rather than a
+     * THREE texture: GameBoxFoldModel draws them into a canvas itself, sidestepping DataTexture's
+     * flipY quirk (canvas ImageData is already top-down).
+     */
     private async applyHeaderImage(game: SteamGameData): Promise<void> {
         const appid = String(game.appid)
         const cached = this.headerImageCache.get(appid)
