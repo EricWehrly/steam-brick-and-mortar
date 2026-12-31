@@ -18,6 +18,8 @@ export interface LocalLibraryArtEntry {
     appid: number
     library?: LocalArtSlot
     header?: LocalArtSlot
+    hero?: LocalArtSlot
+    logo?: LocalArtSlot
 }
 
 export class LocalLibraryArtReader {

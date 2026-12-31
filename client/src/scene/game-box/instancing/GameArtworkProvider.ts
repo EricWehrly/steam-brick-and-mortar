@@ -36,6 +36,8 @@ import { LocalLibraryArtReader, type LocalArtSlot, type LocalLibraryArtEntry } f
 /** Supported artwork formats */
 export type ArtworkFormat = 'library' | 'header' | 'capsule'
 
+export type DiscArtAsset = 'hero' | 'logo'
+
 /** Artwork dimensions for each format */
 export const ARTWORK_DIMENSIONS: Record<ArtworkFormat, { width: number; height: number }> = {
     library: { width: 300, height: 450 },   // Portrait (2:3 aspect)
@@ -304,6 +306,23 @@ export class GameArtworkProvider {
      */
     public hasLocalArt(appId: number, format: ArtworkFormat): boolean {
         return this.getLocalArtSlot(appId, format) !== undefined
+    }
+
+    /**
+     * The game disc's art from Steam's own local librarycache, as file bytes (the disc needs each
+     * image at its native size). Null when there is no local copy or it can't be read.
+     */
+    public async readLocalDiscArt(appId: number, asset: DiscArtAsset): Promise<Uint8Array<ArrayBuffer> | null> {
+        const slot = this.localArtIndex.get(appId)?.[asset]
+        if (!slot) {
+            return null
+        }
+        try {
+            return await LocalLibraryArtReader.readArtBytes(appId, slot.relative_path)
+        } catch (err) {
+            GameArtworkProvider.logger.warn(`Local disc art read failed for appId ${appId} (${slot.relative_path}):`, err)
+            return null
+        }
     }
 
     /**
