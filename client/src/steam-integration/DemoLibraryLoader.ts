@@ -16,9 +16,6 @@ import { Logger } from '../utils/Logger'
 
 const logger = Logger.createLogFunctions('DemoLibraryLoader')
 
-const EMPTY_DEMO_STORE_WARNING = 'Demo store is empty: the baked steam-cache bundle is missing or has no free games. ' +
-    'Build it with yarn build:demo-store (needs AWS access).'
-
 export interface DemoLibraryLoaderDeps {
     readonly steamClient: SteamApiClient
     readonly gameLibrary: GameLibraryManager
@@ -56,7 +53,7 @@ export async function loadDemoLibrary(deps: DemoLibraryLoaderDeps): Promise<void
         await deps.emitGamesInBatches(games)
 
         if (games.length === 0) {
-            logger.warn(EMPTY_DEMO_STORE_WARNING)
+            logger.warn('Demo store is empty')
             return
         }
         logger.info(`Demo store loaded: ${games.length} games`)
