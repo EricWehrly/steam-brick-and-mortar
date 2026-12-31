@@ -58,7 +58,8 @@ publishes `release-out/web` to `gh-pages`. Zipping the exe saves only about 8%.
 `yarn build:assets` (run first by `yarn dev`, `yarn start` and `yarn build`) bakes the
 materials and calls `scripts/build-demo-store.sh`, which builds only what is missing. Without
 `--force` it never writes to S3, and where it cannot build (no AWS access, `jq` or ImageMagick) it
-warns and carries on. The script does steps 1, 2 and 2.5:
+warns and carries on. On Windows it needs Git Bash: from PowerShell or cmd, `bash` is WSL's, and
+the yarn script only says it did not run. The script does steps 1, 2 and 2.5:
 
 1. Pull the app-details cache from `s3://steam-brick-and-mortar-dev-game-cache/` (read-only, all but
    `hydrator_state/` and `artwork/`) into `.release-cache/raw/`.

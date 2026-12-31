@@ -10,6 +10,11 @@ TypeScript WebXR application — Vite + Three.js. See root `CLAUDE.md` for proje
 
 (Named-function and comment conventions are covered by the global TypeScript instructions — not repeated here.)
 
+## No dev or backend details in the client
+
+UI text and log messages say nothing about development or the backend: no build commands, credentials,
+cloud services or pipeline steps, even where harmless. That belongs in docs and scripts.
+
 ## UI Development
 
 Use `UIComponentUtils` for form controls — see `src/utils/UIComponentUtils.ts` for patterns.
