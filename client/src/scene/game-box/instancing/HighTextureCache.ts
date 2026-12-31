@@ -13,6 +13,7 @@ import { UrlUtils } from '../../../utils/UrlUtils'
 import { TextureWorker, type FetchAndProcessResult } from './TextureWorker'
 import { PixelDataCache } from './PixelDataCache'
 import { GameArtworkProvider } from './GameArtworkProvider'
+import { BakedArtworkPack } from './BakedArtworkPack'
 import { AppDetailsCache } from '../../../steam/cache/AppDetailsCache'
 import { FrameBudgetScheduler } from '../../../utils/FrameBudgetScheduler'
 import { ManagedTextureArray } from './ManagedTextureArray'
@@ -457,8 +458,9 @@ export class HighTextureCache {
 
     /**
      * Local disk first (zero-network, same precedence GameArtworkProvider gives the MID tier),
-     * then the pixel cache. On a full miss, releases the slot and defers to background caching,
-     * leaving entry in CACHING state to be re-requested once caching completes - returns null.
+     * then the pixel cache, then the baked artwork pack. On a full miss, releases the slot and
+     * defers to background caching, leaving entry in CACHING state to be re-requested once
+     * caching completes - returns null.
      */
     private async resolvePixelSource(
         entry: GameEntry
@@ -479,6 +481,14 @@ export class HighTextureCache {
         }
 
         this.stats.pixelCacheMisses++
+
+        const cacheKeyUrl = this.cacheKeyFor(entry.artworkUrl)
+        const packPixels = await BakedArtworkPack.getInstance().getPixels(cacheKeyUrl, this.config.textureWidth, this.config.textureHeight)
+        if (packPixels) {
+            await this.pixelCache.put(cacheKeyUrl, packPixels, this.config.textureWidth, this.config.textureHeight)
+            return { imageData: packPixels, pixelCacheHit: false }
+        }
+
         HighTextureCache.logger.debug(`PIXEL CACHE MISS ${entry.gameIndex} "${entry.gameName.slice(0, 15)}" → deferring to background caching`)
 
         this.releaseSlot(entry)

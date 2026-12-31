@@ -29,6 +29,7 @@ import type { FetchAndProcessResult } from './TextureWorker'
 import { PixelDataCache } from './PixelDataCache'
 import { GameArtworkRequest } from './GameArtworkRequest'
 import { resizePixels } from './ArtworkPixelUtils'
+import { BakedArtworkPack } from './BakedArtworkPack'
 import { LocalLibraryArtReader, type LocalArtSlot, type LocalLibraryArtEntry } from '../../../steam/LocalLibraryArtReader'
 
 // Class-scoped logger will be attached to the class
@@ -163,7 +164,9 @@ export class GameArtworkProvider {
     private persistedPixelCacheHits = 0
     private networkFetches = 0
     private sourceBytesReuses = 0
+    private bakedPackReads = 0
 
+    private readonly artworkPack = BakedArtworkPack.getInstance()
     private readonly boundLogRunSummary: () => void
 
     private constructor() {
@@ -357,7 +360,7 @@ export class GameArtworkProvider {
             )
 
             if (this.pixelCache) {
-                await this.pixelCache.put(sizedCacheUrl, result.imageData, targetWidth, targetHeight)
+                await this.pixelCache.put(cacheKeyUrl, result.imageData, targetWidth, targetHeight)
             }
 
             this.localDiskHits++
@@ -414,28 +417,45 @@ export class GameArtworkProvider {
             }
         }
 
-        // Same source already fetched this session at a different size (the normal MID-then-HIGH
-        // sequence) - decode from those bytes instead of fetching over the network again.
-        const cachedBytes = this.sourceBytesCache.get(cacheKeyUrl)
-        if (cachedBytes) this.sourceBytesReuses++
-        const result = cachedBytes
-            ? await this.textureWorkerPool.processLocalBytes(
-                cachedBytes, url, 0, cacheKey,
-                { textureWidth: targetWidth, textureHeight: targetHeight }
-            )
-            : await this.fetchAndCacheSourceBytes(url, cacheKeyUrl, cacheKey, targetWidth, targetHeight)
+        const packPixels = await this.artworkPack.getPixels(cacheKeyUrl, targetWidth, targetHeight)
+        if (packPixels) this.bakedPackReads++
+        const pixels = packPixels
+            ?? (await this.decodeSource(url, cacheKeyUrl, cacheKey, targetWidth, targetHeight)).imageData
 
-        // Always store using size-qualified key
+        // put() qualifies the key by size itself, matching the sized get() above
         if (this.pixelCache) {
-            await this.pixelCache.put(sizedCacheUrl, result.imageData, targetWidth, targetHeight)
+            await this.pixelCache.put(cacheKeyUrl, pixels, targetWidth, targetHeight)
         }
 
         return {
-            pixels: result.imageData,
+            pixels,
             width: targetWidth,
             height: targetHeight,
             fromCache: false
         }
+    }
+
+    /**
+     * Same source already fetched this session at a different size (the normal MID-then-HIGH
+     * sequence) - decode from those bytes instead of fetching over the network again.
+     */
+    private async decodeSource(
+        url: string,
+        cacheKeyUrl: string,
+        cacheKey: string,
+        targetWidth: number,
+        targetHeight: number
+    ): Promise<FetchAndProcessResult> {
+        const cachedBytes = this.sourceBytesCache.get(cacheKeyUrl)
+        if (!cachedBytes) {
+            return this.fetchAndCacheSourceBytes(url, cacheKeyUrl, cacheKey, targetWidth, targetHeight)
+        }
+
+        this.sourceBytesReuses++
+        return this.textureWorkerPool.processLocalBytes(
+            cachedBytes, url, 0, cacheKey,
+            { textureWidth: targetWidth, textureHeight: targetHeight }
+        )
     }
 
     /**
@@ -672,6 +692,7 @@ export class GameArtworkProvider {
         const sourceParts: string[] = []
         if (this.localDiskHits > 0) sourceParts.push(`${this.localDiskHits} local-disk`)
         if (this.persistedPixelCacheHits > 0) sourceParts.push(`${this.persistedPixelCacheHits} persisted-cache`)
+        if (this.bakedPackReads > 0) sourceParts.push(`${this.bakedPackReads} baked-pack`)
         if (this.networkFetches > 0) sourceParts.push(`${this.networkFetches} network`)
         if (this.sourceBytesReuses > 0) sourceParts.push(`${this.sourceBytesReuses} bytes-reused`)
 

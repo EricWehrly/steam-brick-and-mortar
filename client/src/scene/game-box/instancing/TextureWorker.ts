@@ -11,16 +11,14 @@ import type {
     TextureLocalBlobMessage,
     TextureProcessingResult,
     TextureProcessingError,
-    ArtworkPackDecodeMessage,
-    ArtworkPackDecodeResult,
-    ArtworkPackEntry,
-    ArtworkPackTileResult
+    ArtworkPackOpenMessage,
+    ArtworkPackOpenResult,
+    ArtworkPackTileMessage,
+    ArtworkPackTile
 } from './texture-processing.worker'
 import { Logger } from '../../../utils/Logger'
 import { ManagedWorker } from '../../../utils/ManagedWorker'
 import TextureProcessingWorker from './texture-processing.worker?worker'
-
-export type { ArtworkPackEntry, ArtworkPackTileResult }
 
 export interface FetchAndProcessResult {
     imageData: Uint8ClampedArray
@@ -43,8 +41,9 @@ export interface FetchAndProcessOptions {
     timeout?: number
 }
 
-type TWIn = TextureProcessingMessage | TextureFetchMessage | TextureLocalBlobMessage | ArtworkPackDecodeMessage
-type TWOut = TextureProcessingResult | TextureProcessingError | ArtworkPackDecodeResult
+type TWIn = TextureProcessingMessage | TextureFetchMessage | TextureLocalBlobMessage
+    | ArtworkPackOpenMessage | ArtworkPackTileMessage
+type TWOut = TextureProcessingResult | TextureProcessingError | ArtworkPackOpenResult
 
 export class TextureWorker extends ManagedWorker<TWIn, TWOut> {
     public static logger = Logger.createLogFunctions(TextureWorker.name)
@@ -178,40 +177,37 @@ export class TextureWorker extends ManagedWorker<TWIn, TWOut> {
         }
     }
 
-    /**
-     * Decode one "pack" grid image (see scripts/bake-f2p-artwork.sh) and crop+resize every tile
-     * to both MID and HIGH sizes in a single worker round-trip. Used for pre-seeding
-     * PixelDataCache at startup - see ArtworkPackSeeder.
-     */
-    public async decodeArtworkPack(
-        packBlob: Blob,
-        entries: ArtworkPackEntry[],
-        tileWidth: number,
-        tileHeight: number,
-        midWidth: number,
-        midHeight: number,
-        highWidth: number,
-        highHeight: number
-    ): Promise<ArtworkPackTileResult[]> {
-        const messageId = this.nextMsgId('pack')
-        const result = await this.send<ArtworkPackDecodeResult>({
-            type: 'DECODE_ARTWORK_PACK',
+    /** Decode a pack grid image and hold it in this worker - see cutArtworkPackTile. */
+    public async openArtworkPack(packBlob: Blob): Promise<void> {
+        const result = await this.send<ArtworkPackOpenResult>({
+            type: 'OPEN_ARTWORK_PACK',
             packBlob,
-            entries,
-            tileWidth,
-            tileHeight,
-            midWidth,
-            midHeight,
-            highWidth,
-            highHeight,
-            messageId
-        } as ArtworkPackDecodeMessage)
+            messageId: this.nextMsgId('pack')
+        } as ArtworkPackOpenMessage)
 
-        if (result.type !== 'ARTWORK_PACK_DECODED') {
+        if (result.type !== 'ARTWORK_PACK_OPENED') {
+            throw new Error((result as unknown as TextureProcessingError).error)
+        }
+    }
+
+    public async cutArtworkPackTile(
+        tile: ArtworkPackTile,
+        textureWidth: number,
+        textureHeight: number
+    ): Promise<Uint8ClampedArray> {
+        const result = await this.send<TextureProcessingResult>({
+            type: 'CUT_ARTWORK_PACK_TILE',
+            tile,
+            textureWidth,
+            textureHeight,
+            messageId: this.nextMsgId('tile')
+        } as ArtworkPackTileMessage)
+
+        if (result.type !== 'TEXTURE_PROCESSED') {
             throw new Error((result as unknown as TextureProcessingError).error)
         }
 
-        return result.tiles
+        return result.imageData
     }
 
     public override dispose(): void {

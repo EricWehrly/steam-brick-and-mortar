@@ -156,6 +156,20 @@ describe('RenderPipelineManager', () => {
         expect(capturedComposer!.render).toHaveBeenCalledOnce()
     })
 
+    it('keeps the last frame while a newly lit scene links its shaders', () => {
+        Object.assign(renderer, {
+            info: { programs: [{ isReady: () => false }] },
+            compile: vi.fn(),
+            getRenderTarget: vi.fn().mockReturnValue(null),
+            setRenderTarget: vi.fn(),
+        })
+        scene.add(new THREE.PointLight())
+
+        pipeline.render()
+
+        expect(capturedComposer!.render).not.toHaveBeenCalled()
+    })
+
     it('delegates setSize() to EffectComposer only (composer fans out to registered passes)', () => {
         pipeline.setSize(1280, 720)
         expect(capturedComposer!.setSize).toHaveBeenCalledWith(1280, 720)

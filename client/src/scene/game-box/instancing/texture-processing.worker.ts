@@ -64,42 +64,33 @@ export interface TextureLocalBlobMessage {
     gameName: string
 }
 
-/** One tile's position within an artwork pack grid image. */
-export interface ArtworkPackEntry {
-    appid: number
+/** One tile's rectangle within an artwork pack grid image (see scripts/bake-f2p-artwork.sh). */
+export interface ArtworkPackTile {
     x: number
     y: number
+    width: number
+    height: number
 }
 
-/**
- * Decode a single "pack" image (a grid of uniformly-sized tiles - see
- * scripts/bake-f2p-artwork.sh) once, crop out each tile, and resize each crop to both the MID
- * and HIGH LOD target sizes - all in one worker round-trip instead of N.
- */
-export interface ArtworkPackDecodeMessage {
-    type: 'DECODE_ARTWORK_PACK'
+/** Decode a pack image and keep it in this worker for ArtworkPackTileMessage to cut from. */
+export interface ArtworkPackOpenMessage {
+    type: 'OPEN_ARTWORK_PACK'
     packBlob: Blob
-    entries: ArtworkPackEntry[]
-    tileWidth: number
-    tileHeight: number
-    midWidth: number
-    midHeight: number
-    highWidth: number
-    highHeight: number
     messageId: string
 }
 
-export interface ArtworkPackTileResult {
-    appid: number
-    midPixels: Uint8ClampedArray
-    highPixels: Uint8ClampedArray
+export interface ArtworkPackOpenResult {
+    type: 'ARTWORK_PACK_OPENED'
+    messageId: string
 }
 
-export interface ArtworkPackDecodeResult {
-    type: 'ARTWORK_PACK_DECODED'
+/** Crop one tile from the opened pack and resize it. Answered with TEXTURE_PROCESSED. */
+export interface ArtworkPackTileMessage {
+    type: 'CUT_ARTWORK_PACK_TILE'
+    tile: ArtworkPackTile
+    textureWidth: number
+    textureHeight: number
     messageId: string
-    tiles: ArtworkPackTileResult[]
-    processingTime: number
 }
 
 export interface TextureProcessingResult {
@@ -123,8 +114,9 @@ export interface TextureProcessingError {
     gameName?: string
 }
 
-export type WorkerMessage = TextureProcessingMessage | TextureFetchMessage | TextureLocalBlobMessage | ArtworkPackDecodeMessage
-export type WorkerResponse = TextureProcessingResult | TextureProcessingError | ArtworkPackDecodeResult
+export type WorkerMessage = TextureProcessingMessage | TextureFetchMessage | TextureLocalBlobMessage
+    | ArtworkPackOpenMessage | ArtworkPackTileMessage
+export type WorkerResponse = TextureProcessingResult | TextureProcessingError | ArtworkPackOpenResult
 
 // Worker state
 let offscreenCanvas: OffscreenCanvas | null = null
@@ -298,43 +290,17 @@ async function processBlobWithDimensions(
     }
 }
 
-/**
- * Decode one pack image (see scripts/bake-f2p-artwork.sh) once, then crop+resize each tile to
- * both the MID and HIGH LOD target sizes. One bitmap decode instead of N, off the main thread.
- */
-async function decodeArtworkPack(
-    packBlob: Blob,
-    entries: ArtworkPackEntry[],
-    tileWidth: number,
-    tileHeight: number,
-    midWidth: number,
-    midHeight: number,
-    highWidth: number,
-    highHeight: number
-): Promise<ArtworkPackTileResult[]> {
-    const packBitmap = await createBitmapPreservingSourceColor(packBlob)
-    const tiles: ArtworkPackTileResult[] = []
+/** Set by OPEN_ARTWORK_PACK; only the worker that opened the pack holds one. */
+let artworkPackBitmap: ImageBitmap | null = null
 
-    for (const entry of entries) {
-        ensureCanvas(midWidth, midHeight)
-        offscreenContext!.clearRect(0, 0, midWidth, midHeight)
-        offscreenContext!.drawImage(packBitmap, entry.x, entry.y, tileWidth, tileHeight, 0, 0, midWidth, midHeight)
-        const midData = offscreenContext!.getImageData(0, 0, midWidth, midHeight)
-
-        ensureCanvas(highWidth, highHeight)
-        offscreenContext!.clearRect(0, 0, highWidth, highHeight)
-        offscreenContext!.drawImage(packBitmap, entry.x, entry.y, tileWidth, tileHeight, 0, 0, highWidth, highHeight)
-        const highData = offscreenContext!.getImageData(0, 0, highWidth, highHeight)
-
-        tiles.push({
-            appid: entry.appid,
-            midPixels: midData.data,
-            highPixels: highData.data
-        })
+function cutArtworkPackTile(tile: ArtworkPackTile, width: number, height: number): Uint8ClampedArray {
+    if (!artworkPackBitmap) {
+        throw new Error('No artwork pack is open in this worker')
     }
-
-    packBitmap.close()
-    return tiles
+    ensureCanvas(width, height)
+    offscreenContext!.clearRect(0, 0, width, height)
+    offscreenContext!.drawImage(artworkPackBitmap, tile.x, tile.y, tile.width, tile.height, 0, 0, width, height)
+    return offscreenContext!.getImageData(0, 0, width, height).data
 }
 
 /**
@@ -458,21 +424,26 @@ async function handleTextureRequest(event: MessageEvent<WorkerMessage>): Promise
 
             ctx.postMessage(result, [processed.imageData.buffer])
 
-        } else if (type === 'DECODE_ARTWORK_PACK') {
-            const { packBlob, entries, tileWidth, tileHeight, midWidth, midHeight, highWidth, highHeight } = event.data as ArtworkPackDecodeMessage
+        } else if (type === 'OPEN_ARTWORK_PACK') {
+            const { packBlob } = event.data as ArtworkPackOpenMessage
+            artworkPackBitmap = await createBitmapPreservingSourceColor(packBlob)
+            ctx.postMessage({ type: 'ARTWORK_PACK_OPENED', messageId } satisfies ArtworkPackOpenResult)
 
-            const tiles = await decodeArtworkPack(packBlob, entries, tileWidth, tileHeight, midWidth, midHeight, highWidth, highHeight)
-            const processingTime = performance.now() - startTime
+        } else if (type === 'CUT_ARTWORK_PACK_TILE') {
+            const { tile, textureWidth, textureHeight } = event.data as ArtworkPackTileMessage
+            const imageData = cutArtworkPackTile(tile, textureWidth, textureHeight)
 
-            const result: ArtworkPackDecodeResult = {
-                type: 'ARTWORK_PACK_DECODED',
+            const result: TextureProcessingResult = {
+                type: 'TEXTURE_PROCESSED',
+                imageData,
+                textureIndex: 0,
                 messageId,
-                tiles,
-                processingTime
+                processingTime: performance.now() - startTime,
+                width: textureWidth,
+                height: textureHeight
             }
 
-            const transferList = tiles.flatMap(tile => [tile.midPixels.buffer, tile.highPixels.buffer])
-            ctx.postMessage(result, transferList)
+            ctx.postMessage(result, [imageData.buffer])
 
         } else {
             console.log('Worker ignoring unknown message type:', type)

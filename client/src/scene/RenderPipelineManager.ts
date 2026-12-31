@@ -15,6 +15,7 @@ import { AppSettings, QUALITY_LEVEL, type QualityLevel, type SettingChangedEvent
 import { EventManager } from '../core/EventManager'
 import { AppSettingsEventTypes } from '../types/InteractionEvents'
 import { SceneLayer } from './SceneLayers'
+import { ShaderWarmupGate } from './ShaderWarmupGate'
 
 /**
  * Owns the rendering pipeline from base scene render through all post-processing passes.
@@ -118,6 +119,7 @@ export class RenderPipelineManager {
     protected readonly toneMappingPass: EffectPass
     private readonly camera: THREE.PerspectiveCamera
     protected smaaPass: EffectPass
+    private readonly shaderWarmup: ShaderWarmupGate
 
     constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
         this.camera = camera
@@ -126,6 +128,7 @@ export class RenderPipelineManager {
         })
         const msaaLevel = AppSettings.get('msaaLevel') as QualityLevel
         this.composer.multisampling = MSAA_SAMPLE_MAP[msaaLevel]
+        this.shaderWarmup = new ShaderWarmupGate(renderer, scene, camera, this.composer)
 
         this.renderPass = new RenderPass(scene, camera)
         this.composer.addPass(this.renderPass)
@@ -195,6 +198,7 @@ export class RenderPipelineManager {
     }
 
     render(): void {
+        if (!this.shaderWarmup.isReadyToDraw()) return
         this.composer.render()
     }
 
