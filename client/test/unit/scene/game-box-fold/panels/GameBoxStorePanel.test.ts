@@ -20,6 +20,22 @@ function discCanvas(panel: GameBoxStorePanel): HTMLCanvasElement {
     return (panel as any).discCanvas
 }
 
+describe('GameBoxStorePanel without a Steam profile', () => {
+    it.each([
+        [false, 'none'],
+        [true, 'flex']
+    ])('hasSteamProfile %s sets the playtime column to display %s', (hasSteamProfile, display) => {
+        const panel = new GameBoxStorePanel(() => {})
+        panel.setContent({ name: 'Portal 3', hasSteamProfile })
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const column = (panel as any).playtimeColumn
+        expect(column.inputProperties.display).toBe(display)
+
+        panel.dispose()
+    })
+})
+
 describe('GameBoxStorePanel disc texture', () => {
     it('clips the header image to a semicircle - fully opaque near top-center, fully transparent in the corners', () => {
         const panel = new GameBoxStorePanel(() => {})

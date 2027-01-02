@@ -6,11 +6,11 @@ import {
 import { BOX_WIDTH } from '../../../../src/scene/game-box-fold/GameBoxFoldDimensions'
 
 // Matches GameBoxFoldModel's own SUMMON_DURATION_S/FRONT_COVER_DURATION_S/SECOND_FLAP_DURATION_S
-// (0.2s each) - kept here only as named waypoints for stepping the mixer in tests, not duplicated
+// (0.4s each) - kept here only as named waypoints for stepping the mixer in tests, not duplicated
 // production logic.
-const SUMMON_END_S = 0.2
-const FRONT_COVER_END_S = 0.4
-const FULL_OPEN_S = 0.6
+const SUMMON_END_S = 0.4
+const FRONT_COVER_END_S = 0.8
+const FULL_OPEN_S = 1.2
 
 function buildModel(): GameBoxFoldModel {
     return new GameBoxFoldModel(() => {})
@@ -40,9 +40,8 @@ describe('GameBoxFoldModel', () => {
         model.dispose()
     })
 
-    it('playOpen() ends with the front cover just PAST a flat 180 and the second flap just SHORT '
-        + 'of it (mirror-image offsets, not the same angle - see FRONT_COVER_OPEN_ROTATION\'s own '
-        + 'comment for why) and the group scaled to 1', () => {
+    it('playOpen() ends with both flaps just short of a flat 180, rotated in opposite directions, '
+        + 'and the group scaled to 1', () => {
         const model = buildModel()
         const [leftHinge, rightHinge] = getHinges(model)
 
@@ -51,7 +50,7 @@ describe('GameBoxFoldModel', () => {
 
         expect(leftHinge.rotation.y).toBeCloseTo(FRONT_COVER_OPEN_ROTATION)
         expect(rightHinge.rotation.y).toBeCloseTo(SECOND_FLAP_OPEN_ROTATION)
-        expect(leftHinge.rotation.y).toBeGreaterThan(Math.PI)
+        expect(leftHinge.rotation.y).toBeGreaterThan(-Math.PI)
         expect(rightHinge.rotation.y).toBeLessThan(Math.PI)
         expect(model.group.scale.x).toBeCloseTo(1)
 
@@ -93,9 +92,28 @@ describe('GameBoxFoldModel', () => {
         model.playOpen()
         model.update(SUMMON_END_S + (FRONT_COVER_END_S - SUMMON_END_S) / 2) // mid front-cover swing
 
-        expect(leftHinge.rotation.y).toBeGreaterThan(0)
-        expect(leftHinge.rotation.y).toBeLessThan(Math.PI)
+        expect(leftHinge.rotation.y).toBeLessThan(0)
+        expect(leftHinge.rotation.y).toBeGreaterThan(-Math.PI)
         expect(rightHinge.rotation.y).toBe(0)
+
+        model.dispose()
+    })
+
+    it.each([
+        ['front cover', 0, (SUMMON_END_S + FRONT_COVER_END_S) / 2],
+        ['second flap', 1, (FRONT_COVER_END_S + FULL_OPEN_S) / 2]
+    ])('swings the %s out the near (viewer) side, not back through the box', (_name, hingeIndex, midSwingS) => {
+        const model = buildModel()
+        const hinge = getHinges(model)[hingeIndex]
+
+        model.playOpen()
+        model.update(midSwingS)
+        model.group.updateMatrixWorld(true)
+
+        // -Z is toward the viewer in the model's own frame.
+        const meshZ = hinge.children[0].getWorldPosition(new THREE.Vector3()).z
+        const hingeZ = hinge.getWorldPosition(new THREE.Vector3()).z
+        expect(meshZ).toBeLessThan(hingeZ)
 
         model.dispose()
     })

@@ -16,6 +16,7 @@ import { OPEN_BOX_HALF_WIDTH } from './GameBoxFoldDimensions'
 import type { GameBoxFoldHeaderImage } from './GameBoxFoldContent'
 import { GameArtworkProvider, ARTWORK_DIMENSIONS } from '../game-box/instancing/GameArtworkProvider'
 import { formatRating } from '../categorization/RatingFormat'
+import { SteamIntegration } from '../../steam-integration/SteamIntegration'
 import { getTopSteamSpyTags } from '../../steam/utils/SteamSpyTags'
 
 // Community tags (SteamSpy) can run long - capped so the second flap's face stays legible.
@@ -201,10 +202,11 @@ export class GameBoxFoldCoordinator {
         this.model.setContent({
             name: game.name,
             // undefined (no rating data) is distinct from Steam's real "0/no reviews" value -
-            // collapsing both to 0 made "no data" and "confirmed unrated" render the same
-            // misleading "Unrated" text. Omitting the field (GameBoxFoldContent.rating is
+            // collapsing both to 0 made "no data" and "zero score" render the same
+            // misleading "Rating unknown" text. Omitting the field (GameBoxFoldContent.rating is
             // optional) makes the debug panel skip the row instead.
             rating: game.userscore !== undefined ? formatRating(game.userscore) : undefined,
+            hasSteamProfile: !SteamIntegration.getInstance().isAnonymous(),
             playtimeHours: game.playtime_forever ? Math.round(game.playtime_forever / 60) : undefined,
             recentPlaytimeHours: game.playtime_2weeks ? Math.round(game.playtime_2weeks / 60) : undefined,
             genres: dedupe(game.genres?.map(g => g.description) ?? []),

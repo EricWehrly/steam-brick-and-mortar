@@ -6,6 +6,55 @@ import { describe, it, expect } from 'vitest'
 import { Text } from '@pmndrs/uikit'
 import { GameBoxDebugPanel } from '../../../../../src/scene/game-box-fold/panels/GameBoxDebugPanel'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function card(panel: GameBoxDebugPanel): any {
+    return panel.container.children[panel.container.children.length - 1]
+}
+
+// The card is [pull tab, body], the body wrapping the scrolling viewport
+function cacheViewport(panel: GameBoxDebugPanel): unknown {
+    return card(panel).children[1].children[0]
+}
+
+describe('GameBoxDebugPanel cache entry card', () => {
+    function cardBottom(panel: GameBoxDebugPanel): number {
+        return card(panel).inputProperties.positionBottom
+    }
+
+    function clickTab(panel: GameBoxDebugPanel): void {
+        card(panel).children[0].inputProperties.onClick()
+    }
+
+    it('starts below the page and slides up when its tab is clicked, then back down', () => {
+        const panel = new GameBoxDebugPanel()
+        const lowered = cardBottom(panel)
+        expect(lowered).toBeLessThan(0)
+
+        clickTab(panel)
+        panel.update(0.1)
+        expect(cardBottom(panel)).toBeGreaterThan(lowered)
+        expect(cardBottom(panel)).toBeLessThan(0)
+        panel.update(1)
+        expect(cardBottom(panel)).toBeCloseTo(0)
+
+        clickTab(panel)
+        panel.update(1)
+        expect(cardBottom(panel)).toBeCloseTo(lowered)
+    })
+
+    it('is lowered again for the next game', () => {
+        const panel = new GameBoxDebugPanel()
+        const lowered = cardBottom(panel)
+        clickTab(panel)
+        panel.update(1)
+
+        panel.setContent({ name: 'Portal 3' })
+        panel.update(1)
+
+        expect(cardBottom(panel)).toBeCloseTo(lowered)
+    })
+})
+
 describe('GameBoxDebugPanel layout', () => {
     it('sets the description Text to top-aligned, not left at the default vertical-center', () => {
         const panel = new GameBoxDebugPanel()
@@ -23,7 +72,7 @@ describe('GameBoxDebugPanel layout', () => {
     it('gives the cache-entry viewport a fixed height, not a flexGrow share of remaining space', () => {
         const panel = new GameBoxDebugPanel()
 
-        const viewport = panel.container.children[panel.container.children.length - 1] as unknown as {
+        const viewport = cacheViewport(panel) as unknown as {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             inputProperties: any
         }
@@ -51,7 +100,7 @@ describe('GameBoxDebugPanel layout', () => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             inputProperties: any
         }
-        const viewport = panel.container.children[panel.container.children.length - 1] as unknown as {
+        const viewport = cacheViewport(panel) as unknown as {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             inputProperties: any
         }

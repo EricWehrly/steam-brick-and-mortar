@@ -1,5 +1,5 @@
 <div class="game-settings-content">
-    <div class="settings-section">
+    <div class="settings-section" data-profile-only>
         <h4>🔗 Steam Profile</h4>
         <div class="setting-item">
             <label class="setting-label">
@@ -37,12 +37,12 @@
             <label class="setting-label">Default sort order:</label>
             <select id="default-sort-order" class="setting-select">
                 <option value="name" {{#sortByName}}selected{{/sortByName}}>Alphabetical</option>
-                <option value="playtime" {{#sortByPlaytime}}selected{{/sortByPlaytime}}>Most Played</option>
-                <option value="recent" {{#sortByRecent}}selected{{/sortByRecent}}>Recently Played</option>
+                <option value="playtime" data-profile-only {{#sortByPlaytime}}selected{{/sortByPlaytime}}>Most Played</option>
+                <option value="recent" data-profile-only {{#sortByRecent}}selected{{/sortByRecent}}>Recently Played</option>
                 <option value="rating" {{#sortByRating}}selected{{/sortByRating}}>Highest Rated</option>
             </select>
         </div>
-        <div class="setting-item">
+        <div class="setting-item" data-profile-only>
             <label class="setting-label">
                 <input type="checkbox" id="show-unplayed" {{#showUnplayedGames}}checked{{/showUnplayedGames}}>
                 <span class="checkmark"></span>
@@ -50,7 +50,7 @@
             </label>
             <p class="setting-description">Include games with 0 minutes played in the library</p>
         </div>
-        <div class="setting-item">
+        <div class="setting-item" data-profile-only>
             <label class="setting-label">
                 <input type="checkbox" id="show-hidden" {{#showHiddenGames}}checked{{/showHiddenGames}}>
                 <span class="checkmark"></span>
@@ -58,7 +58,7 @@
             </label>
             <p class="setting-description">Include games marked as hidden in Steam</p>
         </div>
-        <div class="setting-item">
+        <div class="setting-item" data-profile-only>
             <label class="setting-label">Minimum playtime filter:</label>
             <div class="input-group">
                 <input type="number" id="minimum-playtime" class="setting-input" 

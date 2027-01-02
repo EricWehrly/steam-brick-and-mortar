@@ -85,7 +85,7 @@ export const RATING_TIERS = [
     { minScore: 80, key: 'very-positive',           label: 'Very Positive' },
     { minScore: 70, key: 'mostly-positive',         label: 'Mostly Positive' },
     { minScore:  1, key: 'mixed',                   label: 'Mixed or Lower' },
-    { minScore:  0, key: 'unrated',                 label: 'Unrated' },
+    { minScore:  0, key: 'unrated',                 label: 'Rating unknown' },
 ] as const
 
 
