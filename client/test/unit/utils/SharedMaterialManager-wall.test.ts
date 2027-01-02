@@ -3,14 +3,18 @@ import * as THREE from 'three'
 import { SharedMaterialManager, MaterialType } from '../../../src/utils/SharedMaterialManager'
 import { WALL_WOOD_SURFACE } from '../../../src/utils/materials/surfaces/wallSurface'
 import type { SurfaceRecipe } from '../../../src/utils/materials/surfaces/surfaceRecipe'
-import { TextureLoader } from '../../../src/utils/materials/TextureLoader'
-import { FrameBudgetScheduler } from '../../../src/utils/FrameBudgetScheduler'
 import type { ProceduralTextureWorker } from '../../../src/utils/textures/ProceduralTextureWorker'
+import { DataDomain, DataKey, DataManager } from '../../../src/core/data'
 import { COLOR_TOKENS } from '../../../src/ui/ColorTokens'
-import wallTile from '../../../../materials/src/wall-planks/tile.json'
-import { mockCanvas2d } from '../../mocks/canvas2d'
 
-describe('SharedMaterialManager baked wall', () => {
+/** Drawing the maps needs a GPU; reading the stack and patching the material run for real */
+const bake = vi.hoisted(() => ({ surface: vi.fn() }))
+vi.mock('../../../src/vendor/edub-surfaces/three/bake_surface.js', async importOriginal => ({
+    ...await importOriginal<object>(),
+    bakeSurface: bake.surface,
+}))
+
+describe('SharedMaterialManager stack wall', () => {
     let manager: SharedMaterialManager
 
     function prewarmWall(): Promise<void> {
@@ -20,12 +24,16 @@ describe('SharedMaterialManager baked wall', () => {
         return internals.prewarmSurface(MaterialType.WallWood, WALL_WOOD_SURFACE, {} as ProceduralTextureWorker)
     }
 
+    const wall = () => manager.getMaterial(MaterialType.WallWood) as THREE.MeshPhysicalMaterial
+
     beforeEach(() => {
-        mockCanvas2d()
+        bake.surface.mockReset().mockImplementation(async (_three, _renderer, stack: { maps: string[] }) => ({
+            ...Object.fromEntries(stack.maps.map(map => [map, new THREE.Texture()])),
+            dispose: vi.fn(),
+        }))
+        DataManager.getInstance().set(DataKey.Renderer, {} as THREE.WebGLRenderer, { domain: DataDomain.Scene })
         manager = SharedMaterialManager.getInstance()
         manager.initialize()
-        vi.spyOn(FrameBudgetScheduler.getInstance(), 'schedule').mockImplementation(task => task())
-        vi.spyOn(TextureLoader.getInstance(), 'loadTexture').mockImplementation(async () => new THREE.Texture())
     })
 
     afterEach(() => {
@@ -33,14 +41,25 @@ describe('SharedMaterialManager baked wall', () => {
         vi.restoreAllMocks()
     })
 
-    it('tints the grey albedo so the wall averages to its colour token', async () => {
-        const wall = manager.getMaterial(MaterialType.WallWood)
+    it('turns the material the walls already hold into varnished, shuffled planks', async () => {
+        const wallMaterial = wall()
 
         await prewarmWall()
 
-        const grey = new THREE.Color().setRGB(
-            wallTile.albedoGrey, wallTile.albedoGrey, wallTile.albedoGrey, THREE.SRGBColorSpace)
-        const onScreen = wall.color.clone().multiply(grey)
-        expect(onScreen.getHexString()).toBe(new THREE.Color(COLOR_TOKENS.wallWood).getHexString())
+        expect(wall()).toBe(wallMaterial)
+        expect(wallMaterial.map).not.toBeNull()
+        expect(wallMaterial.color.getHexString()).toBe(new THREE.Color(COLOR_TOKENS.wallWarmth).getHexString())
+        expect(wallMaterial.clearcoat).toBe(1)
+        expect(wallMaterial.defines).toMatchObject({ SF_SHUFFLE: '', SF_FINISH: '', SF_HEIGHT: '' })
+    })
+
+    it('tones each plank of its metre UVs', async () => {
+        await prewarmWall()
+
+        const { vertexShader, fragmentShader } = THREE.ShaderLib.physical
+        const shader = { uniforms: {}, vertexShader, fragmentShader } as THREE.WebGLProgramParametersWithUniforms
+        wall().onBeforeCompile(shader, {} as THREE.WebGLRenderer)
+
+        expect(shader.uniforms.uPlanksPerTile.value).toBeCloseTo(shader.uniforms.sfBoards.value / shader.uniforms.sfTileM.value)
     })
 })

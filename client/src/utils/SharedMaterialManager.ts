@@ -9,7 +9,7 @@
  * Performance:
  * - Initialization: Near-instant (empty pool)
  * - Simple materials (glass, fallback): sync, instant
- * - Textured surfaces (shelves, walls, carpet, ceiling): baked maps, or painted via
+ * - Textured surfaces (shelves, walls, carpet, ceiling): baked maps, maps drawn on the GPU at load, or painted via
  *   ProceduralTextureWorker. Call prewarm() at startup so by the time
  *   getMaterial() is called they are already cached.
  */
@@ -23,8 +23,10 @@ import { AppEventTypes } from '../types/InteractionEvents'
 import { FrameBudgetScheduler } from './FrameBudgetScheduler'
 import { loadBakedMaterial } from './materials/bakedMaterial'
 import { applySurfaceVariation } from './materials/surfaceVariation'
-import { applySurfaceMotif } from './materials/surfaceMotif'
-import { TEXTURE_ANISOTROPY, type SurfaceRecipe } from './materials/surfaces/surfaceRecipe'
+import { TEXTURE_ANISOTROPY, type StackSurfaceRecipe, type SurfaceRecipe } from './materials/surfaces/surfaceRecipe'
+import { adoptStackMaterial, bakeStackMaterial } from './materials/stackMaterial'
+import { DataManager } from '../core/data/DataManager'
+import { DataKey } from '../core/data/DataTypes'
 import { CARPET_SURFACE } from './materials/surfaces/carpetSurface'
 import { CEILING_SURFACE } from './materials/surfaces/ceilingSurface'
 import { WALL_WOOD_SURFACE } from './materials/surfaces/wallSurface'
@@ -195,12 +197,37 @@ export class SharedMaterialManager {
             return
         }
 
+        if ('stack' in surface) {
+            await this.prewarmStack(type, surface)
+            return
+        }
+
         const material = await surface.paint(worker)
         const applyPaintedMaterial = () => upsert(material)
         FrameBudgetScheduler.getInstance().schedule(
             applyPaintedMaterial,
             { priority: 'normal', estimatedMs: 2, maxDeferMs: 0 }
         )
+    }
+
+    /** A failed bake keeps the flat fallback */
+    private async prewarmStack(type: MaterialType, surface: StackSurfaceRecipe): Promise<void> {
+        const renderer = DataManager.getInstance().get<THREE.WebGLRenderer>(DataKey.Renderer)
+        if (!renderer) {
+            SharedMaterialManager.logger.warn(`${type} needs a renderer to bake, keeping the flat colour`)
+            return
+        }
+        try {
+            const baked = await bakeStackMaterial(surface.stack, renderer, TEXTURE_ANISOTROPY)
+            if (this.disposed) {
+                baked.release()
+                return
+            }
+            const pooled = this.getMaterial(type) as THREE.MeshPhysicalMaterial
+            adoptStackMaterial(pooled, baked, surface.variation)
+        } catch (error) {
+            SharedMaterialManager.logger.warn(`${type} failed to bake, keeping the flat colour:`, error)
+        }
     }
 
     /**
@@ -216,9 +243,6 @@ export class SharedMaterialManager {
 
         const surface = SURFACES[type]
         if (surface?.variation) applySurfaceVariation(existing ?? material, surface.variation)
-        if (surface && 'maps' in surface && surface.motif) {
-            applySurfaceMotif(existing ?? material, surface.motif, surface.maps.tileMetres, TEXTURE_ANISOTROPY)
-        }
 
         if (!existing) {
             this.materialPool!.materials.set(type, material)
@@ -268,7 +292,7 @@ export class SharedMaterialManager {
      */
     private createMaterialSync(type: MaterialType): THREE.MeshStandardMaterial {
         const surface = SURFACES[type]
-        if (surface) return this.createSurfaceFallback(type, surface.fallbackColor)
+        if (surface) return this.createSurfaceFallback(type, surface)
 
         switch (type) {
             case MaterialType.FallbackGameBox:
@@ -288,12 +312,14 @@ export class SharedMaterialManager {
     }
 
     /** Flat-colour stand-in for a surface whose textures haven't arrived. */
-    private createSurfaceFallback(type: MaterialType, color: THREE.ColorRepresentation): THREE.MeshStandardMaterial {
+    private createSurfaceFallback(type: MaterialType, surface: SurfaceRecipe): THREE.MeshStandardMaterial {
         SharedMaterialManager.logger.debug(
             `getMaterial(${type}) called before prewarm() — returning flat-color fallback (prewarm not yet complete)`
         )
-        return new THREE.MeshStandardMaterial({
-            color,
+        // Meshes keep this instance, so it must already be of the class the textures will need
+        const Material = 'stack' in surface ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial
+        return new Material({
+            color: surface.fallbackColor,
             roughness: 0.8,
             metalness: 0.0,
             name:      `${type}-sync-fallback`,

@@ -29,6 +29,11 @@ declare module '*.glsl?raw' {
     export default content
 }
 
+declare module '*.gdshaderinc?raw' {
+    const content: string
+    export default content
+}
+
 // Type declarations for Vite worker imports
 declare module '*?worker' {
     const WorkerConstructor: {

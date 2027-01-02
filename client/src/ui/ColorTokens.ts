@@ -40,6 +40,7 @@ const CSS_VAR_NAMES = {
     carpetYellow: '--color-carpet-yellow',
 
     wallWood: '--color-wall-wood',
+    wallWarmth: '--color-wall-warmth',
 
     signBoard: '--color-sign-board',
     signLettering: '--color-sign-lettering',
